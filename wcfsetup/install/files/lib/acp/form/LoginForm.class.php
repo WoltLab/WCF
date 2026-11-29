@@ -248,10 +248,20 @@ class LoginForm extends AbstractFormBuilderForm
             }
         }
 
-        if (!WCF::getSession()->hasValidCookie()) {
+        if (!$this->hasCookieSupport()) {
             $this->form->invalid();
             $this->form->errorMessage('wcf.user.login.error.cookieRequired');
         }
+    }
+
+    /**
+     * Returns true if the request proves that the client accepts cookies.
+     *
+     * @since 6.3
+     */
+    protected function hasCookieSupport(): bool
+    {
+        return WCF::getSession()->hasValidCookie();
     }
 
     protected function tryAuthenticationByEmail(

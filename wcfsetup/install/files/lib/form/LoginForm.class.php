@@ -5,6 +5,7 @@ namespace wcf\form;
 use wcf\event\user\authentication\UserLoggedIn;
 use wcf\system\event\EventHandler;
 use wcf\system\form\builder\TemplateFormNode;
+use wcf\system\user\authentication\LoginRedirect;
 use wcf\system\WCF;
 
 /**
@@ -26,9 +27,17 @@ class LoginForm extends \wcf\acp\form\LoginForm
             return;
         }
 
-        // Guests with on-demand sessions have none yet, but submitting the form
-        // requires the session cookie to tell whether cookies are accepted.
-        WCF::getSession()->persist();
+        // A POST must keep the URL that was stored by the preceding GET.
+        if ($_POST === []) {
+            LoginRedirect::ensureCookie();
+        }
+    }
+
+    #[\Override]
+    protected function hasCookieSupport(): bool
+    {
+        // Guests without a session only carry the cookie sent by `readParameters()`.
+        return WCF::getSession()->hasValidCookie() || LoginRedirect::hasCookie();
     }
 
     #[\Override]

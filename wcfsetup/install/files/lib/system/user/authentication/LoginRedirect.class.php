@@ -27,6 +27,8 @@ final class LoginRedirect
      */
     private const COOKIE_MAXIMUM_LENGTH = 2048;
 
+    private static bool $cookieSent = false;
+
     public static function setUrl(string $url): void
     {
         // Discard URL if it is not an absolute URL of local content.
@@ -50,6 +52,24 @@ final class LoginRedirect
         }
 
         HeaderUtil::setCookie(self::COOKIE_NAME, $url);
+        self::$cookieSent = true;
+    }
+
+    /**
+     * Sends the cookie with the landing page as the redirect URL for a guest without a
+     * session, unless `setUrl()` already sent it during this request. This replaces a URL
+     * left over from an earlier visit and lets the next request prove that cookies work.
+     *
+     * @since 6.3
+     */
+    public static function ensureCookie(): void
+    {
+        if (WCF::getSession()->isPersisted() || self::$cookieSent) {
+            return;
+        }
+
+        HeaderUtil::setCookie(self::COOKIE_NAME, LinkHandler::getInstance()->getLink());
+        self::$cookieSent = true;
     }
 
     public static function getUrl(): string
