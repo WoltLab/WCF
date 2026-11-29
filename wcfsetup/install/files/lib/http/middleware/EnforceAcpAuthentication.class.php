@@ -22,6 +22,7 @@ use wcf\http\error\PermissionDeniedHandler;
 use wcf\http\Helper;
 use wcf\system\request\LinkHandler;
 use wcf\system\request\RequestHandler;
+use wcf\system\request\RouteHandler;
 use wcf\system\WCF;
 use wcf\system\WCFACP;
 use wcf\util\HeaderUtil;
@@ -87,6 +88,13 @@ final class EnforceAcpAuthentication implements MiddlewareInterface
     {
         if (Helper::isAjaxRequest($request)) {
             return new PermissionDeniedHandler()->handle($request);
+        }
+
+        // The login redirects to the start page of the ACP by default.
+        if (RouteHandler::getInstance()->isDefaultController() && $request->getUri()->getQuery() === '') {
+            return new RedirectResponse(
+                LinkHandler::getInstance()->getControllerLink(LoginForm::class)
+            );
         }
 
         return new RedirectResponse(
