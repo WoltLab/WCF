@@ -35,6 +35,7 @@ use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\option\user\TUserOptionFormFields;
 use wcf\system\language\LanguageFactory;
+use wcf\system\nonce\UsedNonce;
 use wcf\system\request\LinkHandler;
 use wcf\system\user\authentication\configuration\UserAuthenticationConfigurationFactory;
 use wcf\system\user\authentication\LoginRedirect;
@@ -69,8 +70,7 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
     private const REGISTRATION_TOKEN_PREFIX = self::class . "\0";
 
     /**
-     * Matches the lifetime of guest sessions, which held the start time before. The token
-     * is not consumed on use, so a short lifetime limits how long it can be replayed.
+     * Also determines how long the nonce of a used token is retained.
      */
     private const REGISTRATION_TOKEN_LIFETIME = 2 * 3600;
 
@@ -104,6 +104,8 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
     private RegistrationSpamChecking $spamCheckEvent;
 
     private HiddenFormField $registrationTokenField;
+
+    private bool $registrationTokenWasUsed = false;
 
     #[\Override]
     public function readParameters(): void
@@ -435,8 +437,15 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
         parent::validate();
 
         if (!$this->isExternalAuthentication) {
-            $startTime = $this->getRegistrationStartTime();
-            if ($startTime === null || (\TIME_NOW - $startTime) < self::$minRegistrationTime) {
+            $token = $this->parseRegistrationToken();
+            if ($token === null || (\TIME_NOW - $token['startTime']) < self::$minRegistrationTime) {
+                $this->form->invalid();
+
+                throw new UserInputException($this->form->getPrefixedId());
+            }
+
+            if (!UsedNonce::markAsUsed($token['nonce'], $token['startTime'] + self::REGISTRATION_TOKEN_LIFETIME)) {
+                $this->registrationTokenWasUsed = true;
                 $this->form->invalid();
 
                 throw new UserInputException($this->form->getPrefixedId());
@@ -457,10 +466,12 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
     }
 
     /**
-     * Returns the time the registration form was requested at, or `null` if the
-     * submitted token is missing, invalid or expired.
+     * Returns the time the registration form was requested at and the nonce of the
+     * submitted token, or `null` if the token is missing, invalid or expired.
+     *
+     * @return ?array{startTime: int, nonce: string}
      */
-    private function getRegistrationStartTime(): ?int
+    private function parseRegistrationToken(): ?array
     {
         $token = $this->registrationTokenField->getValue();
         if (!\is_string($token)) {
@@ -472,23 +483,33 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
             return null;
         }
 
-        if (\strlen($value) !== \strlen(self::REGISTRATION_TOKEN_PREFIX) + 4) {
+        if (\strlen($value) !== \strlen(self::REGISTRATION_TOKEN_PREFIX) + 20) {
             return null;
         }
 
-        ['startTime' => $startTime] = \unpack('NstartTime', $value, \strlen(self::REGISTRATION_TOKEN_PREFIX));
+        [
+            'startTime' => $startTime,
+            'nonce' => $nonce,
+        ] = \unpack('NstartTime/a16nonce', $value, \strlen(self::REGISTRATION_TOKEN_PREFIX));
 
         $age = \TIME_NOW - $startTime;
         if ($age < 0 || $age > self::REGISTRATION_TOKEN_LIFETIME) {
             return null;
         }
 
-        return $startTime;
+        return [
+            'startTime' => $startTime,
+            'nonce' => $nonce,
+        ];
     }
 
     private static function createRegistrationToken(): string
     {
-        return CryptoUtil::createSignedString(self::REGISTRATION_TOKEN_PREFIX . \pack('N', \TIME_NOW));
+        return CryptoUtil::createSignedString(
+            self::REGISTRATION_TOKEN_PREFIX
+                . \pack('N', \TIME_NOW)
+                . \random_bytes(16)
+        );
     }
 
     #[\Override]
@@ -497,7 +518,10 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
         parent::readData();
 
         // Not done in `validate()`, because field errors end it before the token is checked.
-        if (!$this->isExternalAuthentication && $this->getRegistrationStartTime() === null) {
+        if (
+            !$this->isExternalAuthentication
+            && ($this->registrationTokenWasUsed || $this->parseRegistrationToken() === null)
+        ) {
             $this->registrationTokenField->value(self::createRegistrationToken());
         }
     }

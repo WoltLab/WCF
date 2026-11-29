@@ -482,7 +482,7 @@ return [
         ->columns([
             JsonDatabaseTableColumn::create('conditions'),
         ]),
-    DatabaseTable::create('wcf1_captcha_question_token')
+    DatabaseTable::create('wcf1_used_nonce')
         ->columns([
             BinaryDatabaseTableColumn::create('nonce')
                 ->notNull()

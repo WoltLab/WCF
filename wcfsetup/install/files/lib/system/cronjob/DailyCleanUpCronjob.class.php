@@ -5,8 +5,8 @@ namespace wcf\system\cronjob;
 use wcf\command\email\log\entry\PruneEmailLogEntries;
 use wcf\data\cronjob\Cronjob;
 use wcf\data\edit\history\entry\EditHistoryEntryBuilder;
-use wcf\system\captcha\CaptchaQuestionHandler;
 use wcf\system\flood\FloodControl;
+use wcf\system\nonce\UsedNonce;
 use wcf\system\user\multifactor\EmailMultifactorMethod;
 use wcf\system\visitTracker\VisitTracker;
 use wcf\system\WCF;
@@ -204,7 +204,7 @@ class DailyCleanUpCronjob extends AbstractCronjob
         }
 
         FloodControl::getInstance()->prune();
-        CaptchaQuestionHandler::pruneUsedTokens();
+        UsedNonce::prune();
         EmailMultifactorMethod::prune();
         new PruneEmailLogEntries()();
     }

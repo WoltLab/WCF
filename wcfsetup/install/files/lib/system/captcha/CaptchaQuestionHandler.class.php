@@ -7,6 +7,7 @@ use wcf\data\captcha\question\CaptchaQuestion;
 use wcf\data\captcha\question\CaptchaQuestionEditor;
 use wcf\system\cache\builder\CaptchaQuestionCacheBuilder;
 use wcf\system\exception\UserInputException;
+use wcf\system\nonce\UsedNonce;
 use wcf\system\session\SessionHandler;
 use wcf\system\WCF;
 use wcf\util\CryptoUtil;
@@ -166,25 +167,6 @@ final class CaptchaQuestionHandler implements ICaptchaHandler
         ];
     }
 
-    /**
-     * Records the token as used, returns false if it was used before.
-     *
-     * @param array{questionID: int, expires: int, nonce: string} $token
-     */
-    private function markTokenAsUsed(array $token): bool
-    {
-        $sql = "INSERT IGNORE INTO  wcf1_captcha_question_token
-                                    (nonce, expires)
-                VALUES              (?, ?)";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([
-            $token['nonce'],
-            $token['expires'],
-        ]);
-
-        return $statement->getAffectedRows() === 1;
-    }
-
     #[\Override]
     public function validate()
     {
@@ -217,7 +199,7 @@ final class CaptchaQuestionHandler implements ICaptchaHandler
             throw new UserInputException('captchaAnswer', 'false');
         }
 
-        if ($token !== null && !$this->markTokenAsUsed($token)) {
+        if ($token !== null && !UsedNonce::markAsUsed($token['nonce'], $token['expires'])) {
             // This token can no longer be answered, so the re-rendered form must ask a new question.
             unset($this->question);
 
@@ -229,18 +211,5 @@ final class CaptchaQuestionHandler implements ICaptchaHandler
         ]);
 
         WCF::getSession()->register('captchaQuestionSolved_' . $this->captchaQuestion, true);
-    }
-
-    /**
-     * Deletes the records of used tokens that have expired.
-     *
-     * @since 6.3
-     */
-    public static function pruneUsedTokens(): void
-    {
-        $sql = "DELETE FROM wcf1_captcha_question_token
-                WHERE       expires < ?";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([\TIME_NOW]);
     }
 }
