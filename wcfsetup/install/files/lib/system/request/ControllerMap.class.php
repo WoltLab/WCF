@@ -301,6 +301,11 @@ final class ControllerMap extends SingletonFactory
         }
 
         if ($className === CmsPage::class) {
+            // The controller can be requested by its name, which yields no meta data.
+            if (!isset($metaData['cms'])) {
+                return false;
+            }
+
             // check if page id matches
             if ($this->landingPages['wcf']['routePart'] !== '__WCF_CMS__' . $metaData['cms']['pageID']) {
                 return false;
