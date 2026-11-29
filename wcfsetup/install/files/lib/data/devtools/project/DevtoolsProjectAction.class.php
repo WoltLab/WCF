@@ -4,7 +4,7 @@ namespace wcf\data\devtools\project;
 
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\package\installation\queue\PackageInstallationQueue;
-use wcf\data\package\installation\queue\PackageInstallationQueueEditor;
+use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 use wcf\system\devtools\pip\DevtoolsPip;
 use wcf\system\devtools\pip\IGuiPackageInstallationPlugin;
 use wcf\system\exception\IllegalLinkException;
@@ -208,16 +208,14 @@ class DevtoolsProjectAction extends AbstractDatabaseObjectAction
         $packageArchive = $this->getSingleObject()->getPackageArchive();
         $packageArchive->openArchive();
 
-        $this->queue = PackageInstallationQueueEditor::create([
-            'processNo' => PackageInstallationQueue::getNewProcessNo(),
-            'userID' => WCF::getUser()->userID,
-            'package' => $packageArchive->getPackageInfo('name'),
-            'packageName' => $packageArchive->getLocalizedPackageInfo('packageName'),
-            'packageID' => null,
-            'archive' => '',
-            'action' => 'install',
-            'isApplication' => $packageArchive->getPackageInfo('isApplication') === 1 ? 1 : 0,
-        ]);
+        $this->queue = PackageInstallationQueueBuilder::forCreate()
+            ->setProcessNo(PackageInstallationQueue::getNewProcessNo())
+            ->setUserID(WCF::getUser()->userID)
+            ->setPackage($packageArchive->getPackageInfo('name'))
+            ->setPackageName($packageArchive->getLocalizedPackageInfo('packageName'))
+            ->setAction('install')
+            ->setIsApplication($packageArchive->getPackageInfo('isApplication') === 1)
+            ->create();
 
         return [
             'isApplication' => $this->queue->isApplication,

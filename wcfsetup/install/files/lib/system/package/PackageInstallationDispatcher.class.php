@@ -8,7 +8,7 @@ use wcf\data\devtools\project\DevtoolsProjectAction;
 use wcf\data\language\category\LanguageCategory;
 use wcf\data\language\LanguageList;
 use wcf\data\package\installation\queue\PackageInstallationQueue;
-use wcf\data\package\installation\queue\PackageInstallationQueueEditor;
+use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 use wcf\data\package\Package;
 use wcf\data\package\PackageEditor;
 use wcf\data\user\UserBuilder;
@@ -648,11 +648,9 @@ class PackageInstallationDispatcher
             $package = $this->createPackage($nodeData);
 
             // update package id for current queue
-            $queueEditor = new PackageInstallationQueueEditor($this->queue);
-            $queueEditor->update(['packageID' => $package->packageID]);
-
-            // reload queue
-            $this->queue = new PackageInstallationQueue($this->queue->queueID);
+            $this->queue = PackageInstallationQueueBuilder::forUpdate($this->queue)
+                ->setPackageID($package->packageID)
+                ->update();
             $this->package = null;
 
             if ($package->isApplication !== 0) {
@@ -932,15 +930,14 @@ class PackageInstallationDispatcher
                         $shiftNodes = true;
                     }
 
-                    $queue = PackageInstallationQueueEditor::create([
-                        'parentQueueID' => $queue->queueID,
-                        'processNo' => $this->queue->processNo,
-                        'userID' => WCF::getUser()->userID,
-                        'package' => $package['package'],
-                        'packageName' => $package['packageName'],
-                        'archive' => $package['archive'],
-                        'action' => $queue->action,
-                    ]);
+                    $queue = PackageInstallationQueueBuilder::forCreate()
+                        ->setParentQueue($queue)
+                        ->setUserID(WCF::getUser()->userID)
+                        ->setPackage($package['package'])
+                        ->setPackageName($package['packageName'])
+                        ->setArchive($package['archive'])
+                        ->setAction($queue->action)
+                        ->create();
 
                     $installation = new self($queue);
                     $installation->nodeBuilder->setParentNode($node);
@@ -1221,13 +1218,9 @@ class PackageInstallationDispatcher
     public function updatePackage()
     {
         if (empty($this->queue->packageName)) {
-            $queueEditor = new PackageInstallationQueueEditor($this->queue);
-            $queueEditor->update([
-                'packageName' => $this->getArchive()->getLocalizedPackageInfo('packageName'),
-            ]);
-
-            // reload queue
-            $this->queue = new PackageInstallationQueue($this->queue->queueID);
+            $this->queue = PackageInstallationQueueBuilder::forUpdate($this->queue)
+                ->setPackageName($this->getArchive()->getLocalizedPackageInfo('packageName'))
+                ->update();
         }
     }
 }

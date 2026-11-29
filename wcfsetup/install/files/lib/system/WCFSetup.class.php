@@ -7,7 +7,7 @@ use Laminas\HttpHandlerRunner\Emitter\SapiEmitter;
 use Psr\Http\Message\ResponseInterface;
 use wcf\data\language\LanguageEditor;
 use wcf\data\language\SetupLanguage;
-use wcf\data\package\installation\queue\PackageInstallationQueueEditor;
+use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 use wcf\data\user\User;
 use wcf\data\user\UserBuilder;
 use wcf\system\cache\eager\LanguageCache;
@@ -1025,15 +1025,15 @@ final class WCFSetup extends WCF
         \rename($from, $to);
 
         // register essential wcf package
-        $queue = PackageInstallationQueueEditor::create([
-            'queueID' => 1,
-            'processNo' => $processNo,
-            'userID' => $admin->userID,
-            'package' => 'com.woltlab.wcf',
-            'packageName' => 'WoltLab Suite Core',
-            'archive' => $to,
-            'isApplication' => 1,
-        ]);
+        $queue = PackageInstallationQueueBuilder::forCreate()
+            ->setID(1)
+            ->setProcessNo($processNo)
+            ->setUserID($admin->userID)
+            ->setPackage('com.woltlab.wcf')
+            ->setPackageName('WoltLab Suite Core')
+            ->setArchive($to)
+            ->setIsApplication(true)
+            ->create();
         if ($queue->queueID !== 1) {
             throw new \LogicException("Failed to register queue for 'com.woltlab.wcf'.");
         }
@@ -1050,15 +1050,14 @@ final class WCFSetup extends WCF
 
             \rename($from, $to);
 
-            $queue = PackageInstallationQueueEditor::create([
-                'parentQueueID' => $queue->queueID,
-                'processNo' => $processNo,
-                'userID' => $admin->userID,
-                'package' => $packageName,
-                'packageName' => $archive->getLocalizedPackageInfo('packageName'),
-                'archive' => $to,
-                'isApplication' => 1,
-            ]);
+            $queue = PackageInstallationQueueBuilder::forCreate()
+                ->setParentQueue($queue)
+                ->setUserID($admin->userID)
+                ->setPackage($packageName)
+                ->setPackageName($archive->getLocalizedPackageInfo('packageName'))
+                ->setArchive($to)
+                ->setIsApplication(true)
+                ->create();
         }
 
         // determine the (randomized) cookie prefix

@@ -2,7 +2,7 @@
 
 namespace wcf\system\package;
 
-use wcf\data\package\installation\queue\PackageInstallationQueueEditor;
+use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 use wcf\data\package\installation\queue\PackageInstallationQueueList;
 use wcf\data\package\Package;
 use wcf\system\exception\SystemException;
@@ -629,16 +629,15 @@ class PackageInstallationNodeBuilder
             }
 
             // create new queue
-            $queue = PackageInstallationQueueEditor::create([
-                'parentQueueID' => $queue->queueID,
-                'processNo' => $queue->processNo,
-                'userID' => WCF::getUser()->userID,
-                'package' => $archive->getPackageInfo('name'),
-                'packageID' => $packageID,
-                'packageName' => $archive->getLocalizedPackageInfo('packageName'),
-                'archive' => $fileName,
-                'action' => $packageID !== null ? 'update' : 'install',
-            ]);
+            $queue = PackageInstallationQueueBuilder::forCreate()
+                ->setParentQueue($queue)
+                ->setUserID(WCF::getUser()->userID)
+                ->setPackage($archive->getPackageInfo('name'))
+                ->setPackageID($packageID)
+                ->setPackageName($archive->getLocalizedPackageInfo('packageName'))
+                ->setArchive($fileName)
+                ->setAction($packageID !== null ? 'update' : 'install')
+                ->create();
 
             // spawn nodes
             $installation = new PackageInstallationDispatcher($queue);

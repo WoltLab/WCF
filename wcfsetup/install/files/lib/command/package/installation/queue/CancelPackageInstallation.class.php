@@ -3,7 +3,7 @@
 namespace wcf\command\package\installation\queue;
 
 use wcf\data\package\installation\queue\PackageInstallationQueue;
-use wcf\data\package\installation\queue\PackageInstallationQueueEditor;
+use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 
 /**
  * Cancels a package installation that has not been started yet.
@@ -21,6 +21,6 @@ final class CancelPackageInstallation
     {
         @\unlink($this->queue->archive);
 
-        new PackageInstallationQueueEditor($this->queue)->delete();
+        PackageInstallationQueueBuilder::delete($this->queue);
     }
 }

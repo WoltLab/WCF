@@ -5,7 +5,7 @@ namespace wcf\acp\form;
 use Laminas\Diactoros\Response\RedirectResponse;
 use wcf\acp\page\PackageInstallationConfirmPage;
 use wcf\data\package\installation\queue\PackageInstallationQueue;
-use wcf\data\package\installation\queue\PackageInstallationQueueEditor;
+use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 use wcf\data\package\Package;
 use wcf\form\AbstractForm;
 use wcf\system\exception\IllegalLinkException;
@@ -194,7 +194,7 @@ class PackageStartInstallForm extends AbstractForm
         // obey foreign key
         $packageID = $this->package !== null ? $this->package->packageID : null;
 
-        $archive = null;
+        $archive = '';
         if ($this->stylePackageImportLocation !== '') {
             $archive = $this->stylePackageImportLocation;
         } elseif (!empty($this->uploadPackage['tmp_name'])) {
@@ -203,16 +203,16 @@ class PackageStartInstallForm extends AbstractForm
 
         // insert queue
         $isApplication = PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getPackageInfo('isApplication');
-        $this->queue = PackageInstallationQueueEditor::create([
-            'processNo' => $processNo,
-            'userID' => WCF::getUser()->userID,
-            'package' => PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getPackageInfo('name'),
-            'packageName' => PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getLocalizedPackageInfo('packageName'),
-            'packageID' => $packageID,
-            'archive' => $archive,
-            'action' => $this->package !== null ? 'update' : 'install',
-            'isApplication' => $isApplication === 1 ? '1' : '0',
-        ]);
+        $this->queue = PackageInstallationQueueBuilder::forCreate()
+            ->setProcessNo($processNo)
+            ->setUserID(WCF::getUser()->userID)
+            ->setPackage(PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getPackageInfo('name'))
+            ->setPackageName(PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getLocalizedPackageInfo('packageName'))
+            ->setPackageID($packageID)
+            ->setArchive($archive)
+            ->setAction($this->package !== null ? 'update' : 'install')
+            ->setIsApplication($isApplication === 1)
+            ->create();
 
         $this->saved();
 
