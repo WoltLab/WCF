@@ -27,7 +27,9 @@ use wcf\system\WCF;
 class CoreObjectPackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin implements
     IGuiPackageInstallationPlugin
 {
-    use TXmlGuiPackageInstallationPlugin;
+    use TXmlGuiPackageInstallationPlugin {
+        saveObject as private traitSaveObject;
+    }
 
     /**
      * @inheritDoc
@@ -229,5 +231,17 @@ class CoreObjectPackageInstallationPlugin extends AbstractXMLPackageInstallation
         $name = $element->getElementsByTagName('objectname')->item(0)->nodeValue;
 
         $this->handleDelete([['attributes' => ['name' => $name]]]);
+
+        new CoreObjectCache()->rebuild();
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveObject(\DOMElement $newElement, ?\DOMElement $oldElement = null)
+    {
+        $this->traitSaveObject($newElement, $oldElement);
+
+        new CoreObjectCache()->rebuild();
     }
 }

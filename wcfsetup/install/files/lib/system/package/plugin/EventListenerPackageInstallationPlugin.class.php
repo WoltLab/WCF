@@ -2,7 +2,8 @@
 
 namespace wcf\system\package\plugin;
 
-use wcf\data\event\listener\EventListenerEditor;
+use wcf\data\event\listener\EventListener;
+use wcf\data\event\listener\EventListenerBuilder;
 use wcf\data\event\listener\EventListenerList;
 use wcf\event\IPsr14Event;
 use wcf\system\cache\eager\EventListenerCache;
@@ -41,12 +42,14 @@ class EventListenerPackageInstallationPlugin extends AbstractXMLPackageInstallat
     use TXmlGuiPackageInstallationPlugin {
         setEntryData as private traitSetEntryData;
         editEntry as private traitEditEntry;
+        saveObject as private traitSaveObject;
+        deleteObject as private traitDeleteObject;
     }
 
     /**
      * @inheritDoc
      */
-    public $className = EventListenerEditor::class;
+    public $tableName = 'event_listener';
 
     /**
      * @inheritDoc
@@ -115,6 +118,40 @@ class EventListenerPackageInstallationPlugin extends AbstractXMLPackageInstallat
             'options' => isset($data['elements']['options']) ? StringUtil::normalizeCsv($data['elements']['options']) : '',
             'permissions' => isset($data['elements']['permissions']) ? StringUtil::normalizeCsv($data['elements']['permissions']) : '',
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
+    #[\Override]
+    protected function import(array $row, array $data): EventListener
+    {
+        if ($row === []) {
+            $this->prepareCreate($data);
+
+            $builder = EventListenerBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $builder = EventListenerBuilder::forUpdate(new EventListener(null, $row));
+        }
+
+        $builder
+            ->setListenerName($data['listenerName'])
+            ->setEnvironment($data['environment'])
+            ->setEventClassName($data['eventClassName'])
+            ->setEventName($data['eventName'])
+            ->setListenerClassName($data['listenerClassName'])
+            ->setInherit((int)$data['inherit'] === 1)
+            ->setNiceValue($data['niceValue'])
+            ->setOptions($data['options'])
+            ->setPermissions($data['permissions']);
+
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        return $builder->create();
     }
 
     /**
@@ -291,6 +328,26 @@ class EventListenerPackageInstallationPlugin extends AbstractXMLPackageInstallat
                 ))
                 ->available($form->getFormMode() !== IFormDocument::FORM_MODE_CREATE),
         ]);
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveObject(\DOMElement $newElement, ?\DOMElement $oldElement = null)
+    {
+        $this->traitSaveObject($newElement, $oldElement);
+
+        new EventListenerCache()->rebuild();
+    }
+
+    /**
+     * @return void
+     */
+    protected function deleteObject(\DOMElement $element)
+    {
+        $this->traitDeleteObject($element);
+
+        new EventListenerCache()->rebuild();
     }
 
     /**
