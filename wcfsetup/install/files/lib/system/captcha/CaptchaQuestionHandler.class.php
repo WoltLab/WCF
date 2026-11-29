@@ -102,6 +102,9 @@ final class CaptchaQuestionHandler implements ICaptchaHandler
     {
         WCF::getSession()->unregister('captchaQuestion_' . $this->captchaQuestion);
         WCF::getSession()->unregister('captchaQuestionSolved_' . $this->captchaQuestion);
+
+        // A re-rendered form must ask a new question, the answered token can no longer be used.
+        unset($this->question);
     }
 
     /**
