@@ -62,7 +62,7 @@ class UserGroup extends DatabaseObject implements ITitledObject, \Stringable
 
     /**
      * group cache
-     * @var array{groups: array<int, UserGroup>, types: array<int, int[]>}|null
+     * @var array{groups: array<int, UserGroup>, types: array<int, int[]>, adminGroupIDs: list<int>}|null
      */
     protected static $cache;
 
@@ -342,11 +342,9 @@ class UserGroup extends DatabaseObject implements ITitledObject, \Stringable
             return true;
         }
 
-        $groupIDs = \array_keys(self::getGroupsByType([], [self::OWNER]));
-        $accessibleGroupIDs = \explode(',', (string)$this->getGroupOption('admin.user.accessibleGroups'));
+        self::getCache();
 
-        // no differences -> all groups are included
-        return \count(\array_diff($groupIDs, $accessibleGroupIDs)) === 0 ? true : false;
+        return \in_array($this->groupID, self::$cache['adminGroupIDs'], true);
     }
 
     /**

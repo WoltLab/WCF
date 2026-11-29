@@ -2,7 +2,9 @@
 
 namespace wcf\system\cache\builder;
 
+use wcf\data\user\group\UserGroup;
 use wcf\data\user\group\UserGroupList;
+use wcf\system\WCF;
 
 /**
  * Caches all user groups.
@@ -35,6 +37,50 @@ class UserGroupCacheBuilder extends AbstractCacheBuilder
             $data['groups'][$group->groupID] = $group;
         }
 
+        $data['adminGroupIDs'] = $this->getAdminGroupIDs($groups);
+
         return $data;
+    }
+
+    /**
+     * Returns the ids of the 'Owner' group and of the user groups that can
+     * access all other user groups.
+     *
+     * @param array<int, UserGroup> $groups
+     * @return list<int>
+     */
+    private function getAdminGroupIDs(array $groups): array
+    {
+        $sql = "SELECT      option_value.groupID, option_value.optionValue
+                FROM        wcf1_user_group_option_value option_value
+                INNER JOIN  wcf1_user_group_option group_option
+                ON          group_option.optionID = option_value.optionID
+                WHERE       group_option.optionName = ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute(['admin.user.accessibleGroups']);
+        $accessibleGroupIDs = $statement->fetchMap('groupID', 'optionValue');
+
+        $groupIDs = [];
+        foreach ($groups as $group) {
+            if ($group->groupType !== UserGroup::OWNER) {
+                $groupIDs[] = $group->groupID;
+            }
+        }
+
+        $adminGroupIDs = [];
+        foreach ($groups as $group) {
+            if ($group->groupType === UserGroup::OWNER) {
+                $adminGroupIDs[] = $group->groupID;
+
+                continue;
+            }
+
+            $values = \explode(',', (string)($accessibleGroupIDs[$group->groupID] ?? ''));
+            if (\array_diff($groupIDs, $values) === []) {
+                $adminGroupIDs[] = $group->groupID;
+            }
+        }
+
+        return $adminGroupIDs;
     }
 }
