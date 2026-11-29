@@ -128,6 +128,11 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
             ));
         }
 
+        // `ensureCookie()` would overwrite a URL stored by a preceding login page.
+        if (!LoginRedirect::hasCookie()) {
+            LoginRedirect::ensureCookie();
+        }
+
         if (WCF::getSession()->getVar('__3rdPartyProvider') !== null) {
             $this->isExternalAuthentication = true;
         }
@@ -435,6 +440,14 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
     public function validate(): void
     {
         parent::validate();
+
+        // Checked before the token, whose nonce must stay unused when the form is shown again.
+        if (!WCF::getSession()->hasValidCookie() && !LoginRedirect::hasCookie()) {
+            $this->form->invalid();
+            $this->form->errorMessage('wcf.user.login.error.cookieRequired');
+
+            throw new UserInputException($this->form->getPrefixedId());
+        }
 
         if (!$this->isExternalAuthentication) {
             $token = $this->parseRegistrationToken();

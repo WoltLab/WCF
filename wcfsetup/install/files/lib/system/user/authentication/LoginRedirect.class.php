@@ -43,10 +43,9 @@ final class LoginRedirect
         }
 
         if (\strlen(\rawurlencode($url)) > self::COOKIE_MAXIMUM_LENGTH) {
-            // A URL from an earlier visit must not take the place of the discarded one.
-            if (self::hasCookie()) {
-                self::expireCookie();
-            }
+            // A URL from an earlier visit must not take the place of the discarded one. Expiring
+            // the cookie instead would make the next request fail the cookie support check.
+            self::ensureCookie();
 
             return;
         }

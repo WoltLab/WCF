@@ -4649,7 +4649,7 @@ Attachments:
 		<item name="wcf.user.ipAddress.searchEngine"><![CDATA[Search for {if !$ipAddress|empty}{$ipAddress}{else}this IP address{/if} {if !$host|empty}on {$host}{/if}]]></item>
 		<item name="wcf.user.userAgent"><![CDATA[User Agent]]></item>
 		<item name="wcf.user.login"><![CDATA[Login]]></item>
-		<item name="wcf.user.login.error.cookieRequired"><![CDATA[The login requires the acceptance of cookies, please enable cookies to proceed.]]></item>
+		<item name="wcf.user.login.error.cookieRequired"><![CDATA[Cookies are required to proceed, please enable them in your browser.]]></item>
 		<item name="wcf.user.login.forceLogin"><![CDATA[You must be logged-in to access this page.]]></item>
 		<item name="wcf.user.login.register.teaser"><![CDATA[Don’t have an account yet? <a href="{link controller='Register'}{/link}">Register yourself now</a> and be a part of our community!]]></item>
 		<item name="wcf.user.login.register.registerNow"><![CDATA[Register Yourself]]></item>
