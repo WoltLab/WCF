@@ -7,7 +7,6 @@ use wcf\data\user\User;
 use wcf\data\user\UserBuilder;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\NamedUserException;
-use wcf\system\exception\PermissionDeniedException;
 use wcf\system\form\builder\container\FormContainer;
 use wcf\system\form\builder\field\PasswordFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
@@ -42,46 +41,30 @@ final class NewPasswordForm extends AbstractFormBuilderForm
     {
         parent::readParameters();
 
-        if (isset($_GET['id']) && isset($_GET['k'])) {
-            $this->userID = \intval($_GET['id']);
-            $this->lostPasswordKey = StringUtil::trim($_GET['k']);
-            if ($this->userID === 0 || $this->lostPasswordKey === '') {
-                throw new IllegalLinkException();
-            }
+        if (!\is_string($_GET['id'] ?? null) || !\is_string($_GET['k'] ?? null)) {
+            throw new IllegalLinkException();
+        }
 
-            $this->user = new User($this->userID);
-            if ($this->user->isGuest()) {
-                throw new IllegalLinkException();
-            }
+        $this->userID = \intval($_GET['id']);
+        $this->lostPasswordKey = StringUtil::trim($_GET['k']);
+        if ($this->userID === 0 || $this->lostPasswordKey === '') {
+            throw new IllegalLinkException();
+        }
 
-            if ($this->user->lostPasswordKey === null || $this->user->lostPasswordKey === '') {
-                $this->throwInvalidLinkException();
-            }
-            if (!\hash_equals($this->user->lostPasswordKey, \hash('sha256', $this->lostPasswordKey))) {
-                $this->throwInvalidLinkException();
-            }
-            // expire lost password requests after a day
-            if ($this->user->lastLostPasswordRequestTime < \TIME_NOW - 86400) {
-                $this->throwInvalidLinkException();
-            }
+        $this->user = new User($this->userID);
+        if ($this->user->isGuest()) {
+            throw new IllegalLinkException();
+        }
 
-            WCF::getSession()->register('lostPasswordRequest', [
-                'userID' => $this->user->userID,
-                'key' => $this->lostPasswordKey,
-            ]);
-        } else {
-            if (!\is_array(WCF::getSession()->getVar('lostPasswordRequest'))) {
-                throw new PermissionDeniedException();
-            }
-            $this->userID = \intval(WCF::getSession()->getVar('lostPasswordRequest')['userID']);
-
-            $this->user = new User($this->userID);
-            if ($this->user->isGuest()) {
-                throw new IllegalLinkException();
-            }
-            if (!\hash_equals($this->user->lostPasswordKey, \hash('sha256', WCF::getSession()->getVar('lostPasswordRequest')['key']))) {
-                $this->throwInvalidLinkException();
-            }
+        if ($this->user->lostPasswordKey === null || $this->user->lostPasswordKey === '') {
+            $this->throwInvalidLinkException();
+        }
+        if (!\hash_equals($this->user->lostPasswordKey, \hash('sha256', $this->lostPasswordKey))) {
+            $this->throwInvalidLinkException();
+        }
+        // expire lost password requests after a day
+        if ($this->user->lastLostPasswordRequestTime < \TIME_NOW - 86400) {
+            $this->throwInvalidLinkException();
         }
     }
 
@@ -109,6 +92,16 @@ final class NewPasswordForm extends AbstractFormBuilderForm
                         )),
                 ])
         );
+    }
+
+    #[\Override]
+    protected function setFormAction(): void
+    {
+        $this->form->action(LinkHandler::getInstance()->getControllerLink(
+            static::class,
+            ['object' => $this->user],
+            'k=' . \rawurlencode($this->lostPasswordKey)
+        ));
     }
 
     private function validatePassword(PasswordFormField $formField): void
@@ -146,7 +139,6 @@ final class NewPasswordForm extends AbstractFormBuilderForm
     {
         AbstractForm::save();
 
-        WCF::getSession()->unregister('lostPasswordRequest');
         $this->updateUser();
         $this->saved();
         $this->forwardToIndexPage();

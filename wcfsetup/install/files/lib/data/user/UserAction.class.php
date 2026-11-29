@@ -341,11 +341,11 @@ class UserAction extends AbstractDatabaseObjectAction implements ISearchAction
                 && \array_key_exists('password', $this->parameters['data'])
                 && $this->parameters['data']['password'] !== ''
             ) {
+                // Reading the session ID starts a session, which must not happen for a guest without one.
+                $session = SessionHandler::getInstance();
+                $sessionID = $session->isPersisted() ? $session->sessionID : null;
                 foreach ($this->getObjects() as $object) {
-                    SessionHandler::getInstance()->deleteUserSessionsExcept(
-                        $object->getDecoratedObject(),
-                        SessionHandler::getInstance()->sessionID
-                    );
+                    $session->deleteUserSessionsExcept($object->getDecoratedObject(), $sessionID);
                 }
             }
         } else {

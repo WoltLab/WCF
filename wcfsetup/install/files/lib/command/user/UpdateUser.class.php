@@ -42,9 +42,11 @@ final class UpdateUser
         }
 
         if ($this->builder->isPasswordChanged()) {
-            SessionHandler::getInstance()->deleteUserSessionsExcept(
+            // Reading the session ID starts a session, which a guest setting a new password lacks.
+            $session = SessionHandler::getInstance();
+            $session->deleteUserSessionsExcept(
                 $user,
-                SessionHandler::getInstance()->sessionID
+                $session->isPersisted() ? $session->sessionID : null
             );
         }
 
