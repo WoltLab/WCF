@@ -25,6 +25,7 @@ use wcf\system\form\builder\field\AbstractFormField;
 use wcf\system\form\builder\field\BooleanFormField;
 use wcf\system\form\builder\field\CaptchaFormField;
 use wcf\system\form\builder\field\EmailFormField;
+use wcf\system\form\builder\field\HiddenFormField;
 use wcf\system\form\builder\field\IFormField;
 use wcf\system\form\builder\field\MultipleSelectionFormField;
 use wcf\system\form\builder\field\PasswordFormField;
@@ -39,6 +40,7 @@ use wcf\system\user\authentication\configuration\UserAuthenticationConfiguration
 use wcf\system\user\authentication\LoginRedirect;
 use wcf\system\user\group\assignment\UserGroupAssignmentHandler;
 use wcf\system\WCF;
+use wcf\util\CryptoUtil;
 use wcf\util\DateUtil;
 use wcf\util\HeaderUtil;
 use wcf\util\HtmlString;
@@ -60,6 +62,17 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
     use TUserOptionFormFields {
         getUserOptionFormField as getDefaultUserOptionFormField;
     }
+
+    /**
+     * Separates the signed registration start time from other values signed with `CryptoUtil`.
+     */
+    private const REGISTRATION_TOKEN_PREFIX = self::class . "\0";
+
+    /**
+     * Matches the lifetime of guest sessions, which held the start time before. The token
+     * is not consumed on use, so a short lifetime limits how long it can be replayed.
+     */
+    private const REGISTRATION_TOKEN_LIFETIME = 2 * 3600;
 
     /**
      * min number of seconds between form request and submit
@@ -90,6 +103,8 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
 
     private RegistrationSpamChecking $spamCheckEvent;
 
+    private HiddenFormField $registrationTokenField;
+
     #[\Override]
     public function readParameters(): void
     {
@@ -119,10 +134,6 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
             'profile',
             $this->isAskedDuringRegistration(...)
         );
-
-        if ($_POST === []) {
-            WCF::getSession()->register('registrationStartTime', \TIME_NOW);
-        }
     }
 
     /**
@@ -217,6 +228,11 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
 
         $this->form->appendChild($this->getGeneralFormContainer());
         $this->form->appendChildren($this->getUserOptionFormContainers($this->options));
+
+        if (!$this->isExternalAuthentication) {
+            $this->registrationTokenField = HiddenFormField::create('registrationToken');
+            $this->form->appendChild($this->registrationTokenField);
+        }
 
         if (
             \REGISTER_USE_CAPTCHA !== 0
@@ -418,17 +434,13 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
     {
         parent::validate();
 
-        // validate registration time
-        if (
-            !$this->isExternalAuthentication
-            && (
-                WCF::getSession()->getVar('registrationStartTime') === null
-                || (\TIME_NOW - WCF::getSession()->getVar('registrationStartTime')) < self::$minRegistrationTime
-            )
-        ) {
-            $this->form->invalid();
+        if (!$this->isExternalAuthentication) {
+            $startTime = $this->getRegistrationStartTime();
+            if ($startTime === null || (\TIME_NOW - $startTime) < self::$minRegistrationTime) {
+                $this->form->invalid();
 
-            throw new UserInputException($this->form->getPrefixedId());
+                throw new UserInputException($this->form->getPrefixedId());
+            }
         }
 
         $this->spamCheckEvent = new RegistrationSpamChecking(
@@ -441,6 +453,52 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
             throw new NamedUserException(HtmlString::fromSafeHtml(
                 WCF::getLanguage()->getDynamicVariable('wcf.user.register.error.blacklistMatches')
             ));
+        }
+    }
+
+    /**
+     * Returns the time the registration form was requested at, or `null` if the
+     * submitted token is missing, invalid or expired.
+     */
+    private function getRegistrationStartTime(): ?int
+    {
+        $token = $this->registrationTokenField->getValue();
+        if (!\is_string($token)) {
+            return null;
+        }
+
+        $value = CryptoUtil::getValueFromSignedString($token);
+        if ($value === null || !\str_starts_with($value, self::REGISTRATION_TOKEN_PREFIX)) {
+            return null;
+        }
+
+        if (\strlen($value) !== \strlen(self::REGISTRATION_TOKEN_PREFIX) + 4) {
+            return null;
+        }
+
+        ['startTime' => $startTime] = \unpack('NstartTime', $value, \strlen(self::REGISTRATION_TOKEN_PREFIX));
+
+        $age = \TIME_NOW - $startTime;
+        if ($age < 0 || $age > self::REGISTRATION_TOKEN_LIFETIME) {
+            return null;
+        }
+
+        return $startTime;
+    }
+
+    private static function createRegistrationToken(): string
+    {
+        return CryptoUtil::createSignedString(self::REGISTRATION_TOKEN_PREFIX . \pack('N', \TIME_NOW));
+    }
+
+    #[\Override]
+    public function readData(): void
+    {
+        parent::readData();
+
+        // Not done in `validate()`, because field errors end it before the token is checked.
+        if (!$this->isExternalAuthentication && $this->getRegistrationStartTime() === null) {
+            $this->registrationTokenField->value(self::createRegistrationToken());
         }
     }
 
@@ -467,7 +525,6 @@ final class RegisterForm extends AbstractDatabaseObjectBuilderForm
 
         $this->form->cleanup();
         WCF::getSession()->unregister('noRegistrationCaptcha');
-        WCF::getSession()->unregister('registrationStartTime');
 
         HeaderUtil::delayedRedirect(
             LoginRedirect::getUrl(),
