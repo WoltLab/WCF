@@ -8,7 +8,6 @@ use wcf\data\captcha\question\CaptchaQuestionEditor;
 use wcf\system\cache\builder\CaptchaQuestionCacheBuilder;
 use wcf\system\exception\UserInputException;
 use wcf\system\nonce\UsedNonce;
-use wcf\system\session\SessionHandler;
 use wcf\system\WCF;
 use wcf\util\CryptoUtil;
 use wcf\util\StringUtil;
@@ -116,7 +115,7 @@ final class CaptchaQuestionHandler implements ICaptchaHandler
         $questionID = \array_rand($this->questions);
         $this->question = new CaptchaQuestionEditor($this->questions[$questionID]);
 
-        if (SessionHandler::hasOnDemandGuestSessions()) {
+        if (WCF::getSession()->isOnDemand()) {
             // The question is carried by a signed token, because rendering a form must not
             // start a session. The random bytes make every token unique, they are recorded
             // once the question was answered to prevent the token from being reused.
@@ -171,7 +170,7 @@ final class CaptchaQuestionHandler implements ICaptchaHandler
     public function validate()
     {
         $token = null;
-        if (SessionHandler::hasOnDemandGuestSessions()) {
+        if (WCF::getSession()->isOnDemand()) {
             $token = $this->parseToken();
             $questionID = $token['questionID'] ?? null;
         } else {

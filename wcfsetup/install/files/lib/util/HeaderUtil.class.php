@@ -231,7 +231,7 @@ final class HeaderUtil
         // https://github.com/WoltLab/WCF/issues/2568
         // On-demand sessions must not be started by a redirect, a guest without
         // a stored session remains on their first visit anyway.
-        if (!SessionHandler::hasOnDemandGuestSessions() && SessionHandler::getInstance()->isFirstVisit()) {
+        if (!SessionHandler::getInstance()->isOnDemand() && SessionHandler::getInstance()->isFirstVisit()) {
             SessionHandler::getInstance()->register('__wcfIsFirstVisit', true);
         }
 

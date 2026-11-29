@@ -34,13 +34,6 @@ class LoginForm extends \wcf\acp\form\LoginForm
     }
 
     #[\Override]
-    protected function hasCookieSupport(): bool
-    {
-        // Guests without a session only carry the cookie sent by `readParameters()`.
-        return WCF::getSession()->hasValidCookie() || LoginRedirect::hasCookie();
-    }
-
-    #[\Override]
     protected function createForm()
     {
         parent::createForm();

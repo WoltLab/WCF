@@ -206,14 +206,16 @@ final class SessionHandler extends SingletonFactory
         $this->isACP = (\class_exists(WCFACP::class, false) || \PACKAGE_ID === 0);
 
         // The CLI authenticates after it already printed output, a session can no
-        // longer be started on demand at that point.
-        $this->onDemand = !$this->isACP
+        // longer be started on demand at that point. The setup relies on the session
+        // existing from the start.
+        $this->onDemand = \PACKAGE_ID !== 0
             && !\class_exists(CLIWCF::class, false)
-            && self::hasOnDemandGuestSessions();
+            && ($this->isACP || self::hasOnDemandGuestSessions());
     }
 
     /**
-     * Returns true if guests receive a session only once something needs to be stored.
+     * Returns true if guests in the frontend receive a session only once something needs
+     * to be stored. Guests in the ACP always do.
      *
      * @since 6.3
      */
@@ -221,6 +223,18 @@ final class SessionHandler extends SingletonFactory
     {
         // The option does not exist yet while the update to 6.3 is running.
         return \defined('VISITOR_ON_DEMAND_SESSION') && \VISITOR_ON_DEMAND_SESSION !== 0;
+    }
+
+    /**
+     * Returns true if a guest of the current request receives a session only once something
+     * needs to be stored. This applies to the ACP and, if `hasOnDemandGuestSessions()` is
+     * true, to the frontend.
+     *
+     * @since 6.3
+     */
+    public function isOnDemand(): bool
+    {
+        return $this->onDemand;
     }
 
     /**

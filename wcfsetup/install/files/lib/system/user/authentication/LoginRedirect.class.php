@@ -42,6 +42,12 @@ final class LoginRedirect
             return;
         }
 
+        // The cookie is read by the frontend login, which must not redirect into the ACP.
+        // The ACP login carries the URL in its form action instead.
+        if (RequestHandler::getInstance()->isACPRequest()) {
+            return;
+        }
+
         if (\strlen(\rawurlencode($url)) > self::COOKIE_MAXIMUM_LENGTH) {
             // A URL from an earlier visit must not take the place of the discarded one. Expiring
             // the cookie instead would make the next request fail the cookie support check.
@@ -67,7 +73,8 @@ final class LoginRedirect
             return;
         }
 
-        HeaderUtil::setCookie(self::COOKIE_NAME, LinkHandler::getInstance()->getLink());
+        // Inside the ACP the link would point to the ACP, the frontend login reads the value.
+        HeaderUtil::setCookie(self::COOKIE_NAME, LinkHandler::getInstance()->getLink(null, ['forceFrontend' => true]));
         self::$cookieSent = true;
     }
 

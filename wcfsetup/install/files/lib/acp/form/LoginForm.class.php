@@ -12,6 +12,7 @@ use wcf\event\user\authentication\UserLoggedIn;
 use wcf\form\AbstractForm;
 use wcf\form\AbstractFormBuilderForm;
 use wcf\form\LostPasswordForm;
+use wcf\system\application\ApplicationHandler;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\NamedUserException;
 use wcf\system\exception\UserInputException;
@@ -45,6 +46,12 @@ class LoginForm extends AbstractFormBuilderForm
 {
     protected bool $useCaptcha = false;
     protected ?User $user = null;
+
+    /**
+     * URL to redirect to after the login in the ACP, carried in the form action because a
+     * guest without a session has nowhere else to keep it
+     */
+    private ?string $redirectUrl = null;
 
     #[\Override]
     protected function createForm()
@@ -106,7 +113,15 @@ class LoginForm extends AbstractFormBuilderForm
 
         $url = $_REQUEST['url'] ?? null;
         if (\is_string($url) && $url !== '') {
-            LoginRedirect::setUrl(StringUtil::trim($url));
+            $url = StringUtil::trim($url);
+            LoginRedirect::setUrl($url);
+
+            if (
+                RequestHandler::getInstance()->isACPRequest()
+                && ApplicationHandler::getInstance()->isInternalURL($url)
+            ) {
+                $this->redirectUrl = $url;
+            }
         }
 
         if (!WCF::getUser()->isGuest()) {
@@ -144,6 +159,25 @@ class LoginForm extends AbstractFormBuilderForm
                     }
                 }
             }
+        }
+
+        // The cookie proves cookie support on submit for guests without a session, it must
+        // not replace a URL that the frontend login stored in it. A submit that lacks the
+        // cookie receives it too, otherwise every further attempt would be rejected.
+        if (!LoginRedirect::hasCookie()) {
+            LoginRedirect::ensureCookie();
+        }
+    }
+
+    #[\Override]
+    protected function setFormAction()
+    {
+        if ($this->redirectUrl !== null) {
+            $this->form->action(LinkHandler::getInstance()->getControllerLink(static::class, [
+                'url' => $this->redirectUrl,
+            ]));
+        } else {
+            parent::setFormAction();
         }
     }
 
@@ -261,7 +295,8 @@ class LoginForm extends AbstractFormBuilderForm
      */
     protected function hasCookieSupport(): bool
     {
-        return WCF::getSession()->hasValidCookie();
+        // Guests without a session only carry the cookie sent by `readParameters()`.
+        return WCF::getSession()->hasValidCookie() || LoginRedirect::hasCookie();
     }
 
     protected function tryAuthenticationByEmail(
@@ -303,6 +338,13 @@ class LoginForm extends AbstractFormBuilderForm
         AbstractForm::save();
 
         $needsMultifactor = WCF::getSession()->changeUserAfterMultifactorAuthentication($this->user);
+
+        // A guest without a session had the URL in the form action only, but the multi-factor
+        // authentication reads it from the session, which exists by now.
+        if ($this->redirectUrl !== null) {
+            LoginRedirect::setUrl($this->redirectUrl);
+        }
+
         if (!$needsMultifactor) {
             WCF::getSession()->registerReauthentication();
 
