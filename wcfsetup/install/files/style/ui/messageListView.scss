@@ -508,12 +508,8 @@
 	}
 }
 
-@include screen-sm-down {
-	.messageListView,
-	.messageListView__item {
-		--messageListView-padding: 10px;
-	}
-
+/* Shows the sidebar as a reduced row above the message, used on small screens and by `.messageListView--sidebarTop`. */
+@mixin messageListViewSidebarTop {
 	.messageListView__item {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -568,6 +564,45 @@
 	.messageListView__item__main {
 		border-bottom-left-radius: calc(var(--messageListView-radius) - 1px);
 		border-bottom-right-radius: calc(var(--messageListView-radius) - 1px);
+	}
+}
+
+@include screen-sm-down {
+	.messageListView,
+	.messageListView__item {
+		--messageListView-padding: 10px;
+	}
+
+	@include messageListViewSidebarTop;
+}
+
+/* Uses the reduced sidebar on all screen sizes, e.g. in narrow containers. Resets the properties of the column layout from `screen-md-up`. */
+.messageListView--sidebarTop {
+	@include messageListViewSidebarTop;
+
+	.messageListView__item__sidebar {
+		border-bottom-left-radius: 0;
+		border-right: 0;
+	}
+
+	.messageListView__item__author {
+		flex-direction: row;
+		position: static;
+		text-align: start;
+	}
+
+	.messageListView__item__userBadges {
+		justify-content: normal;
+		margin-top: 0;
+	}
+
+	.messageListView__item__main {
+		border-top-right-radius: 0;
+	}
+
+	/* Aligns the icon with the start of the message text: card border + main padding. */
+	.messageListView__modificationLog {
+		padding-left: calc(1px + var(--messageListView-padding));
 	}
 }
 
