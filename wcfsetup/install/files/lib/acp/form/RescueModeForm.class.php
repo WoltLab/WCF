@@ -149,8 +149,20 @@ final class RescueModeForm extends AbstractForm
         if (isset($_POST['domainName'])) {
             $this->domainName = StringUtil::trim($_POST['domainName']);
         }
-        if (isset($_POST['applicationValues']) && \is_array($_POST['applicationValues'])) {
-            $this->applicationValues = $_POST['applicationValues'];
+
+        $applicationValues = $_POST['applicationValues'] ?? [];
+        if (!\is_array($applicationValues)) {
+            $applicationValues = [];
+        }
+
+        // The validation and the template expect a path for every application, a request
+        // can omit some of them or send something other than a string.
+        foreach ($this->applications as $application) {
+            $domainPath = $applicationValues[$application->packageID] ?? '';
+
+            $this->applicationValues[$application->packageID] = \is_string($domainPath)
+                ? StringUtil::trim($domainPath)
+                : '';
         }
     }
 
@@ -216,6 +228,10 @@ final class RescueModeForm extends AbstractForm
         $usedPaths = [];
         foreach ($this->applications as $application) {
             $packageID = $application->packageID;
+
+            if ($this->applicationValues[$packageID] === '') {
+                throw new UserInputException("application_{$packageID}");
+            }
 
             $domainPath = FileUtil::addLeadingSlash(FileUtil::addTrailingSlash($this->applicationValues[$packageID]));
 
