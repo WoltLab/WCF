@@ -159,6 +159,14 @@ class LoginForm extends AbstractFormBuilderForm
         $this->validatePassword($passwordFormField);
 
         if ($this->form->hasValidationErrors()) {
+            // The cleanup on destruction runs after the session has been written, so a solved
+            // captcha would otherwise cover every further password attempt of this session.
+            $captchaFormField = $this->form->getFormField('captcha');
+            \assert($captchaFormField instanceof CaptchaFormField);
+            if ($captchaFormField->isAvailable()) {
+                $captchaFormField->cleanup();
+            }
+
             throw new UserInputException($this->form->getPrefixedId());
         }
     }
