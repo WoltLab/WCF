@@ -19,6 +19,13 @@
 	}
 }
 
+/* The scroll padding that keeps focused elements clear of the bar must not
+   apply to the bar itself, otherwise Chrome and Safari scroll the page when an
+   element in the stuck bar receives the focus. */
+html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
+	scroll-padding-top: 0;
+}
+
 /* Leaves the viewport when the bar starts to stick, see `Component/PageHeaderShadow`. */
 .pageHeaderSentinel {
 	height: 1px;
