@@ -2,7 +2,8 @@
 
 namespace wcf\system\package\plugin;
 
-use wcf\data\core\object\CoreObjectEditor;
+use wcf\data\core\object\CoreObject;
+use wcf\data\core\object\CoreObjectBuilder;
 use wcf\data\core\object\CoreObjectList;
 use wcf\system\cache\eager\CoreObjectCache;
 use wcf\system\devtools\pip\IDevtoolsPipEntryList;
@@ -31,7 +32,7 @@ class CoreObjectPackageInstallationPlugin extends AbstractXMLPackageInstallation
     /**
      * @inheritDoc
      */
-    public $className = CoreObjectEditor::class;
+    public $tableName = 'core_object';
 
     #[\Override]
     protected function handleDelete(array $items)
@@ -54,6 +55,31 @@ class CoreObjectPackageInstallationPlugin extends AbstractXMLPackageInstallation
         return [
             'objectName' => $data['elements']['objectname'],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
+    #[\Override]
+    protected function import(array $row, array $data): CoreObject
+    {
+        if ($row === []) {
+            $this->prepareCreate($data);
+
+            $builder = CoreObjectBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $builder = CoreObjectBuilder::forUpdate(new CoreObject(null, $row));
+        }
+
+        $builder->setObjectName($data['objectName']);
+
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        return $builder->create();
     }
 
     /**
