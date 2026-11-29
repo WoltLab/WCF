@@ -6,6 +6,7 @@ use wcf\system\application\ApplicationHandler;
 use wcf\system\request\LinkHandler;
 use wcf\system\request\RequestHandler;
 use wcf\system\WCF;
+use wcf\util\HeaderUtil;
 
 /**
  * Manages the URL to which the user should be redirected after login.
@@ -19,6 +20,13 @@ final class LoginRedirect
 {
     public const SESSION_VAR_KEY = 'login__redirect__url';
 
+    private const COOKIE_NAME = 'login_redirect';
+
+    /**
+     * Upper bound for the encoded URL, browsers reject cookies above 4 KB including their attributes.
+     */
+    private const COOKIE_MAXIMUM_LENGTH = 2048;
+
     public static function setUrl(string $url): void
     {
         // Discard URL if it is not an absolute URL of local content.
@@ -26,12 +34,43 @@ final class LoginRedirect
             return;
         }
 
-        WCF::getSession()->register(self::SESSION_VAR_KEY, $url);
+        if (WCF::getSession()->isPersisted()) {
+            WCF::getSession()->register(self::SESSION_VAR_KEY, $url);
+
+            return;
+        }
+
+        if (\strlen(\rawurlencode($url)) > self::COOKIE_MAXIMUM_LENGTH) {
+            // A URL from an earlier visit must not take the place of the discarded one.
+            if (self::hasCookie()) {
+                self::expireCookie();
+            }
+
+            return;
+        }
+
+        HeaderUtil::setCookie(self::COOKIE_NAME, $url);
     }
 
     public static function getUrl(): string
     {
-        $url = WCF::getSession()->getVar(self::SESSION_VAR_KEY);
+        $cookieUrl = null;
+        if (self::hasCookie()) {
+            $value = $_COOKIE[\COOKIE_PREFIX . self::COOKIE_NAME];
+            // The cookie stores a URL of the frontend, which must not leak into the ACP login,
+            // just like the session variables of both are kept apart.
+            if (
+                !RequestHandler::getInstance()->isACPRequest()
+                && \is_string($value)
+                && ApplicationHandler::getInstance()->isInternalURL($value)
+            ) {
+                $cookieUrl = $value;
+            }
+
+            self::expireCookie();
+        }
+
+        $url = WCF::getSession()->getVar(self::SESSION_VAR_KEY) ?? $cookieUrl;
         if ($url === null) {
             if (RequestHandler::getInstance()->isACPRequest()) {
                 $application = ApplicationHandler::getInstance()->getActiveApplication();
@@ -45,5 +84,21 @@ final class LoginRedirect
         WCF::getSession()->unregister(self::SESSION_VAR_KEY);
 
         return $url;
+    }
+
+    /**
+     * Returns true if the request carried the cookie that stores the redirect URL for
+     * guests without a session.
+     *
+     * @since 6.3
+     */
+    public static function hasCookie(): bool
+    {
+        return isset($_COOKIE[\COOKIE_PREFIX . self::COOKIE_NAME]);
+    }
+
+    private static function expireCookie(): void
+    {
+        HeaderUtil::setCookie(self::COOKIE_NAME, '', \TIME_NOW - 86400);
     }
 }
