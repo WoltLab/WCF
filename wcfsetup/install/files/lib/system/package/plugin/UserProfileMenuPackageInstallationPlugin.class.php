@@ -2,8 +2,10 @@
 
 namespace wcf\system\package\plugin;
 
-use wcf\data\user\profile\menu\item\UserProfileMenuItemEditor;
+use wcf\data\user\profile\menu\item\UserProfileMenuItem;
+use wcf\data\user\profile\menu\item\UserProfileMenuItemBuilder;
 use wcf\data\user\profile\menu\item\UserProfileMenuItemList;
+use wcf\system\cache\builder\UserProfileMenuCacheBuilder;
 use wcf\system\devtools\pip\IDevtoolsPipEntryList;
 use wcf\system\devtools\pip\IGuiPackageInstallationPlugin;
 use wcf\system\devtools\pip\TXmlGuiPackageInstallationPlugin;
@@ -31,12 +33,10 @@ class UserProfileMenuPackageInstallationPlugin extends AbstractXMLPackageInstall
     IGuiPackageInstallationPlugin,
     IUniqueNameXMLPackageInstallationPlugin
 {
-    use TXmlGuiPackageInstallationPlugin;
-
-    /**
-     * @inheritDoc
-     */
-    public $className = UserProfileMenuItemEditor::class;
+    use TXmlGuiPackageInstallationPlugin {
+        saveObject as private traitSaveObject;
+        deleteObject as private traitDeleteObject;
+    }
 
     /**
      * @inheritDoc
@@ -78,6 +78,40 @@ class UserProfileMenuPackageInstallationPlugin extends AbstractXMLPackageInstall
             'showOrder' => $showOrder,
             'className' => $data['elements']['classname'],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
+    #[\Override]
+    protected function import(array $row, array $data): UserProfileMenuItem
+    {
+        if ($row === []) {
+            $this->prepareCreate($data);
+
+            $builder = UserProfileMenuItemBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $builder = UserProfileMenuItemBuilder::forUpdate(new UserProfileMenuItem(null, $row));
+        }
+
+        $builder
+            ->setMenuItem($data['menuItem'])
+            ->setOptions($data['options'])
+            ->setPermissions($data['permissions'])
+            ->setClassName($data['className']);
+
+        // The GUI omits the show order when editing an entry without an explicit value.
+        if (isset($data['showOrder'])) {
+            $builder->setShowOrder($data['showOrder']);
+        }
+
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        return $builder->create();
     }
 
     #[\Override]
@@ -275,5 +309,25 @@ class UserProfileMenuPackageInstallationPlugin extends AbstractXMLPackageInstall
         );
 
         return $userProfileMenuItem;
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveObject(\DOMElement $newElement, ?\DOMElement $oldElement = null)
+    {
+        $this->traitSaveObject($newElement, $oldElement);
+
+        UserProfileMenuCacheBuilder::getInstance()->reset();
+    }
+
+    /**
+     * @return void
+     */
+    protected function deleteObject(\DOMElement $element)
+    {
+        $this->traitDeleteObject($element);
+
+        UserProfileMenuCacheBuilder::getInstance()->reset();
     }
 }
