@@ -245,7 +245,7 @@ abstract class DatabaseObjectBuilder
             return $this->create();
         } catch (DatabaseQueryExecutionException $e) {
             // Error code 23000 = duplicate key
-            if (\intval($e->getCode()) === 23000 && $e->getDriverCode() === '1062') {
+            if (\intval($e->getCode()) === 23000 && (int)$e->getDriverCode() === 1062) {
                 return null;
             }
 
