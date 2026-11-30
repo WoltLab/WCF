@@ -4,7 +4,8 @@ namespace wcf\system\package\plugin;
 
 use wcf\data\acp\template\ACPTemplate;
 use wcf\data\acp\template\ACPTemplateList;
-use wcf\data\template\listener\TemplateListenerEditor;
+use wcf\data\template\listener\TemplateListener;
+use wcf\data\template\listener\TemplateListenerBuilder;
 use wcf\data\template\listener\TemplateListenerList;
 use wcf\data\template\Template;
 use wcf\data\template\TemplateList;
@@ -25,6 +26,7 @@ use wcf\system\form\builder\field\user\group\option\UserGroupOptionFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\IFormDocument;
+use wcf\system\language\LanguageFactory;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
 
@@ -41,12 +43,13 @@ class TemplateListenerPackageInstallationPlugin extends AbstractXMLPackageInstal
     use TXmlGuiPackageInstallationPlugin {
         setEntryData as defaultSetEntryData;
         editEntry as private traitEditEntry;
+        saveObject as private traitSaveObject;
     }
 
     /**
      * @inheritDoc
      */
-    public $className = TemplateListenerEditor::class;
+    public $tableName = 'template_listener';
 
     #[\Override]
     protected function handleDelete(array $items)
@@ -89,6 +92,39 @@ class TemplateListenerPackageInstallationPlugin extends AbstractXMLPackageInstal
             'templateCode' => $data['elements']['templatecode'],
             'templateName' => $data['elements']['templatename'],
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
+    #[\Override]
+    protected function import(array $row, array $data): TemplateListener
+    {
+        if ($row === []) {
+            $this->prepareCreate($data);
+
+            $builder = TemplateListenerBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $builder = TemplateListenerBuilder::forUpdate(new TemplateListener(null, $row));
+        }
+
+        $builder
+            ->setName($data['name'])
+            ->setEnvironment($data['environment'])
+            ->setTemplateName($data['templateName'])
+            ->setEventName($data['eventName'])
+            ->setTemplateCode($data['templateCode'])
+            ->setNiceValue((int)$data['niceValue'])
+            ->setOptions($data['options'])
+            ->setPermissions($data['permissions']);
+
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        return $builder->create();
     }
 
     /**
@@ -579,5 +615,27 @@ class TemplateListenerPackageInstallationPlugin extends AbstractXMLPackageInstal
                 'elements' => $elements,
             ],
         ]);
+
+        $this->resetCache();
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveObject(\DOMElement $newElement, ?\DOMElement $oldElement = null)
+    {
+        $this->traitSaveObject($newElement, $oldElement);
+
+        $this->resetCache();
+    }
+
+    /**
+     * Resets the template listener code cache and deletes the compiled templates,
+     * which embed the code of the template listeners.
+     */
+    private function resetCache(): void
+    {
+        TemplateListenerCodeCacheBuilder::getInstance()->reset();
+        LanguageFactory::getInstance()->deleteLanguageCache();
     }
 }
