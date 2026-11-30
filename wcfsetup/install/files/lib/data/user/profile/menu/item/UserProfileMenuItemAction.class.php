@@ -2,9 +2,9 @@
 
 namespace wcf\data\user\profile\menu\item;
 
+use wcf\command\user\profile\menu\item\SetUserProfileMenuItemShowOrder;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\ISortableAction;
-use wcf\system\cache\builder\UserProfileMenuCacheBuilder;
 use wcf\system\cache\runtime\UserProfileRuntimeCache;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
@@ -19,6 +19,7 @@ use wcf\util\ArrayUtil;
  * @author  Alexander Ebert
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated 6.3 Use `UserProfileMenuItemBuilder` and the `SetUserProfileMenuItemShowOrder` command instead.
  *
  * @extends AbstractDatabaseObjectAction<UserProfileMenuItem, UserProfileMenuItemEditor>
  */
@@ -124,24 +125,12 @@ class UserProfileMenuItemAction extends AbstractDatabaseObjectAction implements 
         }
     }
 
+    /**
+     * @deprecated 6.3 use the `SetUserProfileMenuItemShowOrder` command instead.
+     */
     #[\Override]
     public function updatePosition()
     {
-        $sql = "UPDATE  wcf1_user_profile_menu_item
-                SET     showOrder = ?
-                WHERE   menuItemID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-
-        WCF::getDB()->beginTransaction();
-        for ($i = 0, $length = \count($this->parameters['data']['structure'][0]); $i < $length; $i++) {
-            $statement->execute([
-                $i,
-                $this->parameters['data']['structure'][0][$i],
-            ]);
-        }
-        WCF::getDB()->commitTransaction();
-
-        // reset cache
-        UserProfileMenuCacheBuilder::getInstance()->reset();
+        new SetUserProfileMenuItemShowOrder(\array_values($this->parameters['data']['structure'][0]))();
     }
 }
