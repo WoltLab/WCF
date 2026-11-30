@@ -17,4 +17,10 @@ use wcf\data\DatabaseObject;
  * @property-read   int     $counter        daily statistic entry count for the last day
  * @property-read   int     $total          cumulative daily statistic entry count up to the date
  */
-class StatDaily extends DatabaseObject {}
+class StatDaily extends DatabaseObject
+{
+    /**
+     * @inheritDoc
+     */
+    protected static $databaseTableIndexName = 'statID';
+}
