@@ -4,12 +4,14 @@ namespace wcf\system\user\notification;
 
 use ParagonIE\ConstantTime\Hex;
 use wcf\action\NotificationConfirmAction;
+use wcf\command\user\notification\CreateStackableUserNotifications;
+use wcf\command\user\notification\CreateUserNotifications;
+use wcf\command\user\notification\DeleteUserNotifications;
 use wcf\data\object\type\ObjectType;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\user\notification\event\recipient\UserNotificationEventRecipientList;
 use wcf\data\user\notification\event\UserNotificationEventList;
 use wcf\data\user\notification\UserNotification;
-use wcf\data\user\notification\UserNotificationAction;
 use wcf\data\user\User;
 use wcf\data\user\UserBuilder;
 use wcf\data\user\UserProfile;
@@ -248,33 +250,25 @@ class UserNotificationHandler extends SingletonFactory
         $recipientList->readObjects();
         $recipients = $recipientList->getObjects();
         if ($recipients !== []) {
-            $data = [
-                'authorID' => $event->getAuthorID() ?: null,
-                'data' => [
-                    'eventID' => $event->eventID,
-                    'authorID' => $event->getAuthorID() ?: null,
-                    'objectID' => $notificationObject->getObjectID(),
-                    'baseObjectID' => $baseObjectID,
-                    'eventHash' => $event->getEventHash(),
-                    'packageID' => $objectTypeObject->packageID,
-                    'mailNotified' => $event->supportsEmailNotification() ? 0 : 1,
-                    'time' => \TIME_NOW,
-                    'additionalData' => \serialize($additionalData),
-                ],
-                'recipients' => $recipients,
-            ];
-
             if ($event->isStackable()) {
-                $data['notifications'] = $notifications;
-
-                $action = new UserNotificationAction([], 'createStackable', $data);
+                $notifications = new CreateStackableUserNotifications(
+                    $event,
+                    $objectTypeObject->packageID,
+                    $notificationObject->getObjectID(),
+                    $baseObjectID,
+                    $additionalData,
+                    $recipients,
+                )();
             } else {
-                $data['data']['timesTriggered'] = 1;
-                $action = new UserNotificationAction([], 'createDefault', $data);
+                $notifications = new CreateUserNotifications(
+                    $event,
+                    $objectTypeObject->packageID,
+                    $notificationObject->getObjectID(),
+                    $baseObjectID,
+                    $additionalData,
+                    $recipients,
+                )();
             }
-
-            $result = $action->executeAction();
-            $notifications = $result['returnValues'];
 
             // send notifications
             if ($event->supportsEmailNotification()) {
@@ -308,15 +302,10 @@ class UserNotificationHandler extends SingletonFactory
                     WHERE               userID = ?";
             $statement = WCF::getDB()->prepare($sql);
 
-            foreach ($notifications as $userID => $notification) {
-                $notificationObject = $notification['object'] ?? null;
-                if ($notificationObject === null) {
-                    continue;
-                }
-                \assert($notificationObject instanceof UserNotification);
+            foreach ($notifications as $userID => $notificationData) {
                 $statement->execute([
-                    $notificationObject->notificationID,
-                    $notificationObject->time,
+                    $notificationData['object']->notificationID,
+                    $notificationData['object']->time,
                     $userID
                 ]);
             }
@@ -595,11 +584,7 @@ class UserNotificationHandler extends SingletonFactory
         }
 
         if ($deleteNotifications !== []) {
-            $notificationAction = new UserNotificationAction($deleteNotifications, 'delete');
-            $notificationAction->executeAction();
-
-            // reset notification counter
-            UserStorageHandler::getInstance()->reset([WCF::getUser()->userID], 'userNotificationCount');
+            new DeleteUserNotifications($deleteNotifications)();
         }
 
         return [

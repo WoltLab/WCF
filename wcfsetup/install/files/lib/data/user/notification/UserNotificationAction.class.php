@@ -35,6 +35,7 @@ class UserNotificationAction extends AbstractDatabaseObjectAction
      * Creates a simple notification without stacking support, applies to legacy notifications too.
      *
      * @return  mixed[][]
+     * @deprecated 6.3 use the `CreateUserNotifications` command instead.
      */
     public function createDefault()
     {
@@ -71,6 +72,7 @@ class UserNotificationAction extends AbstractDatabaseObjectAction
      * Creates a notification or adds another author to an existing one.
      *
      * @return  mixed[][]
+     * @deprecated 6.3 use the `CreateStackableUserNotifications` command instead.
      */
     public function createStackable()
     {
