@@ -46,6 +46,133 @@
 	margin-top: 20px !important;
 }
 
+/* simple acl: visibility choice, search and selected users and groups */
+.aclChoice {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.aclChoice__option {
+	align-items: flex-start;
+	border: 1px solid var(--wcfInputBorder);
+	border-radius: var(--wcfBorderRadius);
+	cursor: pointer;
+	display: flex;
+	gap: 10px;
+	padding: 12px 14px;
+
+	&:hover {
+		background-color: rgb(var(--wcfContentText-rgb) / 3%);
+	}
+
+	&:has(input:checked) {
+		background-color: rgb(var(--wcfButtonPrimaryBackground-rgb) / 8%);
+		border-color: var(--wcfButtonPrimaryBackground);
+		box-shadow: inset 0 0 0 1px var(--wcfButtonPrimaryBackground);
+	}
+
+	input {
+		flex: 0 0 auto;
+		margin: 3px 0 0;
+	}
+}
+
+.aclChoice__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.aclChoice__title {
+	font-weight: 600;
+}
+
+.aclChoice__description {
+	color: var(--wcfContentDimmedText);
+	@include wcfFontSmall;
+}
+
+.aclSimple__mode,
+.aclSimple__selection {
+	display: flex;
+	flex-direction: column;
+	row-gap: 5px;
+}
+
+.aclSimple__selection {
+	margin-top: 20px;
+}
+
+.aclSimple__label {
+	color: var(--wcfInputLabel);
+	font-weight: 500;
+}
+
+.aclSearch {
+	position: relative;
+
+	> fa-icon {
+		color: var(--wcfContentDimmedText);
+		inset-inline-start: 11px;
+		pointer-events: none;
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+
+	> input {
+		padding-inline-start: 34px;
+	}
+}
+
+.aclChips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-top: 5px;
+
+	&:not(:has(> li)) {
+		display: none;
+	}
+}
+
+.aclChip {
+	align-items: center;
+	background-color: rgb(var(--wcfContentText-rgb) / 7%);
+	border-radius: 999px;
+	display: flex;
+	gap: 6px;
+	max-width: 100%;
+	padding-block: 3px;
+	padding-inline: 10px 3px;
+
+	> fa-icon {
+		color: var(--wcfContentDimmedText);
+	}
+}
+
+.aclChip__label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.aclChip__remove {
+	align-items: center;
+	border-radius: 50%;
+	color: var(--wcfContentDimmedText);
+	display: inline-flex;
+	flex: 0 0 24px;
+	height: 24px;
+	justify-content: center;
+
+	&:hover {
+		background-color: rgb(var(--wcfContentText-rgb) / 10%);
+		color: var(--wcfStatusErrorText);
+	}
+}
+
 /* permissions per object */
 .aclPermissionList {
 	margin-top: 40px;

@@ -16,12 +16,15 @@ class SimpleAcl extends Field {
       `input[name="${escapeAttributeSelector(this._fieldId)}[allowAll]"]:checked`,
     );
 
+    const invertPermissions = document.getElementById(`${this._fieldId}invertPermissions`) as HTMLInputElement | null;
+
     return {
       [this._fieldId]: {
         allowAll: allowAll?.value ?? "1",
         group: groupIds,
         user: usersIds,
       },
+      ...(invertPermissions !== null ? { [`${this._fieldId}invertPermissions`]: invertPermissions.value } : {}),
     };
   }
 

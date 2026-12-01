@@ -9,8 +9,8 @@ import DomUtil from "../../Dom/Util";
 import UiUserSearchInput from "../User/Search/Input";
 
 class UiAclSimple {
-  private readonly aclListContainer: HTMLElement;
   private readonly list: HTMLUListElement;
+  private readonly searchField: HTMLInputElement;
   private readonly prefix: string;
   private readonly inputName: string;
   private readonly searchInput: UiUserSearchInput;
@@ -20,65 +20,49 @@ class UiAclSimple {
     this.inputName = inputName || "aclValues";
 
     const container = document.getElementById(this.prefix + "aclInputContainer")!;
-    const invertPermissionsDl = document.getElementById(this.prefix + "invertPermissionsDl");
     const allowAll = document.getElementById(this.prefix + "aclAllowAll") as HTMLInputElement;
-    allowAll.addEventListener("change", () => {
-      DomUtil.hide(container);
-      if (invertPermissionsDl) {
-        DomUtil.hide(invertPermissionsDl);
-      }
-    });
+    const grantSelected = document.getElementById(this.prefix + "aclAllowAll_no") as HTMLInputElement;
+    const denySelected = document.getElementById(this.prefix + "aclDenySelected") as HTMLInputElement | null;
+    const invertPermissions = document.getElementById(this.prefix + "invertPermissions") as HTMLInputElement | null;
 
-    const denyAll = document.getElementById(this.prefix + "aclAllowAll_no")!;
-    denyAll.addEventListener("change", () => {
-      DomUtil.show(container);
-      if (invertPermissionsDl) {
-        DomUtil.show(invertPermissionsDl);
+    const updateMode = () => {
+      if (allowAll.checked) {
+        DomUtil.hide(container);
+      } else {
+        DomUtil.show(container);
       }
-    });
+
+      const invert = denySelected !== null && denySelected.checked;
+      if (invertPermissions) {
+        invertPermissions.value = invert ? "1" : "0";
+      }
+
+      document.getElementById(this.prefix + "aclSearchInputLabel")!.textContent = getPhrase(
+        invert ? "wcf.acl.access.denied" : "wcf.acl.access.granted",
+      );
+    };
+
+    for (const input of [allowAll, grantSelected, denySelected]) {
+      input?.addEventListener("change", () => updateMode());
+    }
 
     this.list = document.getElementById(this.prefix + "aclAccessList") as HTMLUListElement;
-    this.list.querySelectorAll<HTMLButtonElement>(".aclItemDeleteButton").forEach((button) => {
+    this.list.querySelectorAll<HTMLButtonElement>(".aclChip__remove").forEach((button) => {
       button.addEventListener("click", (event) => this.removeItem(event));
     });
 
     const excludedSearchValues: string[] = [];
-    this.list.querySelectorAll(".aclLabel").forEach((label) => {
+    this.list.querySelectorAll(".aclChip__label").forEach((label) => {
       excludedSearchValues.push(label.textContent);
     });
 
-    this.searchInput = new UiUserSearchInput(
-      document.getElementById(this.prefix + "aclSearchInput") as HTMLInputElement,
-      {
-        callbackSelect: this.select.bind(this),
-        includeUserGroups: true,
-        excludedSearchValues: excludedSearchValues,
-        preventSubmit: true,
-      },
-    );
-
-    this.aclListContainer = document.getElementById(this.prefix + "aclListContainer")!;
-
-    const invertPermission = document.getElementById(this.prefix + "invertPermissions") as HTMLInputElement | null;
-    if (invertPermission) {
-      invertPermission.addEventListener("change", () => {
-        this.invertPermissions(true);
-      });
-    }
-
-    const normalPermission = document.getElementById(this.prefix + "invertPermissions_no") as HTMLInputElement | null;
-    if (normalPermission) {
-      normalPermission.addEventListener("change", () => {
-        this.invertPermissions(false);
-      });
-    }
-
-    const invertPermissionRadioButton = document.getElementById(
-      this.prefix + "invertPermissions",
-    ) as HTMLInputElement | null;
-    if (invertPermissionRadioButton) {
-      this.invertPermissions(invertPermissionRadioButton.checked);
-    }
+    this.searchField = document.getElementById(this.prefix + "aclSearchInput") as HTMLInputElement;
+    this.searchInput = new UiUserSearchInput(this.searchField, {
+      callbackSelect: this.select.bind(this),
+      includeUserGroups: true,
+      excludedSearchValues: excludedSearchValues,
+      preventSubmit: true,
+    });
 
     DomChangeListener.trigger();
   }
@@ -90,14 +74,14 @@ class UiAclSimple {
 
     const iconName = type === "group" ? "users" : "user";
     const html = `<fa-icon name="${iconName}"></fa-icon>
-      <span class="aclLabel">${StringUtil.escapeHTML(label)}</span>
-      <button type="button" class="aclItemDeleteButton jsTooltip" title="${getPhrase("wcf.global.button.delete")}">
+      <span class="aclChip__label">${StringUtil.escapeHTML(label)}</span>
+      <button type="button" class="aclChip__remove jsTooltip" title="${getPhrase("wcf.acl.access.remove", { label })}">
         <fa-icon name="xmark"></fa-icon>
       </button>
       <input type="hidden" name="${this.inputName}[${type}][]" value="${objectId}">`;
 
     const item = document.createElement("li");
-    item.classList.add("aclListItem");
+    item.classList.add("aclChip");
     item.innerHTML = html;
 
     const firstUser = this.list.querySelector('fa-icon[name="user"]');
@@ -107,12 +91,10 @@ class UiAclSimple {
       this.list.insertBefore(item, firstUser.parentNode);
     }
 
-    DomUtil.show(this.aclListContainer);
-
     this.searchInput.addExcludedSearchValues(label);
 
-    const deleteButton = item.querySelector(".aclItemDeleteButton") as HTMLButtonElement;
-    deleteButton.addEventListener("click", (event) => this.removeItem(event));
+    const removeButton = item.querySelector(".aclChip__remove") as HTMLButtonElement;
+    removeButton.addEventListener("click", (event) => this.removeItem(event));
 
     DomChangeListener.trigger();
 
@@ -121,23 +103,14 @@ class UiAclSimple {
 
   private removeItem(event: MouseEvent): void {
     const target = event.currentTarget as HTMLButtonElement;
-    const parent = target.parentElement!;
-    const label = parent.querySelector(".aclLabel")!;
+    const item = target.parentElement!;
+    const label = item.querySelector(".aclChip__label")!;
     this.searchInput.removeExcludedSearchValues(label.textContent);
 
-    parent.remove();
+    item.remove();
 
-    if (this.list.childElementCount === 0) {
-      DomUtil.hide(this.aclListContainer);
-    }
-  }
-
-  private invertPermissions(invert: boolean): void {
-    const aclListContainerDt = document.getElementById(this.prefix + "aclListContainerDt");
-    const aclSearchInputLabel = document.getElementById(this.prefix + "aclSearchInputLabel");
-
-    aclListContainerDt!.textContent = getPhrase(invert ? "wcf.acl.access.denied" : "wcf.acl.access.granted");
-    aclSearchInputLabel!.textContent = getPhrase(invert ? "wcf.acl.access.deny" : "wcf.acl.access.grant");
+    // The removed button had the focus.
+    this.searchField.focus();
   }
 }
 
