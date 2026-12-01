@@ -10,9 +10,6 @@ use wcf\system\form\builder\IFormDocument;
 /**
  * Implementation of a form field for setting simple acl.
  *
- * Note: This form field should not be put in a simple `FormContainer` element
- * as its output already generates `.section` elements.
- *
  * @author  Matthias Schmidt
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
