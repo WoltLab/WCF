@@ -6,7 +6,7 @@
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @woltlabExcludeBundle tiny
  */
-define(["require", "exports", "tslib", "../../../../Ajax", "../View", "../Manager", "WoltLabSuite/Core/Language", "../../../../Notification/Handler", "../../../../Notification/ServiceWorker"], function (require, exports, tslib_1, Ajax_1, View_1, Manager_1, Language_1, Handler_1, ServiceWorker_1) {
+define(["require", "exports", "tslib", "../View", "../Manager", "WoltLabSuite/Core/Language", "../../../../Notification/Handler", "../../../../Notification/ServiceWorker", "WoltLabSuite/Core/Api/Users/Notifications/GetUserMenuItems", "WoltLabSuite/Core/Api/Users/Notifications/MarkNotificationAsRead", "WoltLabSuite/Core/Api/Users/Notifications/MarkAllNotificationsAsRead"], function (require, exports, tslib_1, View_1, Manager_1, Language_1, Handler_1, ServiceWorker_1, GetUserMenuItems_1, MarkNotificationAsRead_1, MarkAllNotificationsAsRead_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
@@ -132,9 +132,7 @@ define(["require", "exports", "tslib", "../../../../Ajax", "../View", "../Manage
             return "com.woltlab.wcf.notifications";
         }
         async getData() {
-            const data = (await (0, Ajax_1.dboAction)("getNotificationData", "wcf\\data\\user\\notification\\UserNotificationAction")
-                .disableLoadingIndicator()
-                .dispatch());
+            const data = await (0, GetUserMenuItems_1.getUserMenuItems)();
             this.updateCounter(data.totalCount);
             this.stale = false;
             return data.items;
@@ -205,14 +203,12 @@ define(["require", "exports", "tslib", "../../../../Ajax", "../View", "../Manage
             return element;
         }
         async markAsRead(objectId) {
-            const response = (await (0, Ajax_1.dboAction)("markAsConfirmed", "wcf\\data\\user\\notification\\UserNotificationAction")
-                .objectIds([objectId])
-                .dispatch());
+            const response = await (0, MarkNotificationAsRead_1.markNotificationAsRead)(objectId);
             (0, ServiceWorker_1.updateNotificationLastReadTime)();
             this.updateCounter(response.totalCount);
         }
         async markAllAsRead() {
-            await (0, Ajax_1.dboAction)("markAllAsConfirmed", "wcf\\data\\user\\notification\\UserNotificationAction").dispatch();
+            await (0, MarkAllNotificationsAsRead_1.markAllNotificationsAsRead)();
             (0, ServiceWorker_1.updateNotificationLastReadTime)();
             this.updateCounter(0);
         }

@@ -7,13 +7,15 @@
  * @woltlabExcludeBundle tiny
  */
 
-import { dboAction } from "../../../../Ajax";
 import UserMenuView from "../View";
 import { EventUpdateCounter, UserMenuButton, UserMenuData, UserMenuFooter, UserMenuProvider } from "./Provider";
 import { registerProvider } from "../Manager";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import { enableNotifications } from "../../../../Notification/Handler";
 import { registerServiceWorker, updateNotificationLastReadTime } from "../../../../Notification/ServiceWorker";
+import { getUserMenuItems } from "WoltLabSuite/Core/Api/Users/Notifications/GetUserMenuItems";
+import { markNotificationAsRead } from "WoltLabSuite/Core/Api/Users/Notifications/MarkNotificationAsRead";
+import { markAllNotificationsAsRead } from "WoltLabSuite/Core/Api/Users/Notifications/MarkAllNotificationsAsRead";
 
 let originalFavicon = "";
 function setFaviconCounter(counter: number): void {
@@ -123,16 +125,6 @@ type Options = {
   title: string;
 };
 
-type ResponseGetData = {
-  items: UserMenuData[];
-  totalCount: number;
-};
-
-type ResponseMarkAsRead = {
-  markAsRead: number;
-  totalCount: number;
-};
-
 class UserMenuDataNotification implements DesktopNotifications, UserMenuProvider {
   private readonly button: HTMLElement;
   private readonly options: Options;
@@ -182,9 +174,7 @@ class UserMenuDataNotification implements DesktopNotifications, UserMenuProvider
   }
 
   async getData(): Promise<UserMenuData[]> {
-    const data = (await dboAction("getNotificationData", "wcf\\data\\user\\notification\\UserNotificationAction")
-      .disableLoadingIndicator()
-      .dispatch()) as ResponseGetData;
+    const data = await getUserMenuItems();
 
     this.updateCounter(data.totalCount);
 
@@ -277,16 +267,14 @@ class UserMenuDataNotification implements DesktopNotifications, UserMenuProvider
   }
 
   async markAsRead(objectId: number): Promise<void> {
-    const response = (await dboAction("markAsConfirmed", "wcf\\data\\user\\notification\\UserNotificationAction")
-      .objectIds([objectId])
-      .dispatch()) as ResponseMarkAsRead;
+    const response = await markNotificationAsRead(objectId);
     updateNotificationLastReadTime();
 
     this.updateCounter(response.totalCount);
   }
 
   async markAllAsRead(): Promise<void> {
-    await dboAction("markAllAsConfirmed", "wcf\\data\\user\\notification\\UserNotificationAction").dispatch();
+    await markAllNotificationsAsRead();
     updateNotificationLastReadTime();
 
     this.updateCounter(0);

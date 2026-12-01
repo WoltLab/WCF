@@ -8,7 +8,8 @@
  * @woltlabExcludeBundle tiny
  */
 
-import { dboAction } from "WoltLabSuite/Core/Ajax";
+import { markAllNotificationsAsRead } from "WoltLabSuite/Core/Api/Users/Notifications/MarkAllNotificationsAsRead";
+import { markNotificationAsRead } from "WoltLabSuite/Core/Api/Users/Notifications/MarkNotificationAsRead";
 import { confirmationFactory } from "WoltLabSuite/Core/Component/Confirmation";
 import { showDefaultSuccessSnackbar } from "WoltLabSuite/Core/Component/Snackbar";
 import { promiseMutex } from "WoltLabSuite/Core/Helper/PromiseMutex";
@@ -29,7 +30,7 @@ async function markAllAsRead(): Promise<void> {
     return;
   }
 
-  await dboAction("markAllAsConfirmed", "wcf\\data\\user\\notification\\UserNotificationAction").dispatch();
+  await markAllNotificationsAsRead();
 
   showDefaultSuccessSnackbar().addEventListener("snackbar:close", () => {
     window.location.reload();
@@ -46,9 +47,7 @@ function initMarkAsRead(): void {
 }
 
 async function markAsRead(element: HTMLElement): Promise<void> {
-  await dboAction("markAsConfirmed", "wcf\\data\\user\\notification\\UserNotificationAction")
-    .objectIds([parseInt(element.dataset.objectId!)])
-    .dispatch();
+  await markNotificationAsRead(parseInt(element.dataset.objectId!));
 
   element.querySelector(".notificationListItem__unread")?.remove();
   element.dataset.isRead = "true";

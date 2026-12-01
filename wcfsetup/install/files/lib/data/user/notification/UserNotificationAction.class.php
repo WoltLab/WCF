@@ -3,15 +3,14 @@
 namespace wcf\data\user\notification;
 
 use wcf\action\NotificationConfirmAction;
+use wcf\command\user\notification\MarkAllUserNotificationsAsConfirmed;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\user\UserProfile;
-use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\request\LinkHandler;
 use wcf\system\style\FontAwesomeIcon;
 use wcf\system\user\notification\event\IUserNotificationEvent;
 use wcf\system\user\notification\UserNotificationHandler;
-use wcf\system\user\storage\UserStorageHandler;
 use wcf\system\WCF;
 
 /**
@@ -20,6 +19,7 @@ use wcf\system\WCF;
  * @author  Marcel Werk
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated 6.3 Use `UserNotificationBuilder`, the commands and the RPC endpoints instead.
  *
  * @extends AbstractDatabaseObjectAction<UserNotification, UserNotificationEditor>
  */
@@ -158,6 +158,7 @@ class UserNotificationAction extends AbstractDatabaseObjectAction
 
     /**
      * @since 5.5
+     * @deprecated 6.3
      */
     public function validateGetNotificationData(): void {}
 
@@ -175,6 +176,7 @@ class UserNotificationAction extends AbstractDatabaseObjectAction
      *  totalCount: int,
      * }
      * @since 5.5
+     * @deprecated 6.3 use the `GetUserMenuItems` endpoint instead.
      */
     public function getNotificationData(): array
     {
@@ -227,6 +229,7 @@ class UserNotificationAction extends AbstractDatabaseObjectAction
      * Validates parameters to mark a notification as confirmed.
      *
      * @return void
+     * @deprecated 6.3
      */
     public function validateMarkAsConfirmed()
     {
@@ -240,6 +243,7 @@ class UserNotificationAction extends AbstractDatabaseObjectAction
      * Marks a notification as confirmed.
      *
      * @return array{markAsRead: int, totalCount: int}
+     * @deprecated 6.3 use the `MarkNotificationAsRead` endpoint instead.
      */
     public function markAsConfirmed()
     {
@@ -255,6 +259,7 @@ class UserNotificationAction extends AbstractDatabaseObjectAction
      * Validates parameters to mark all notifications of current user as confirmed.
      *
      * @return void
+     * @deprecated 6.3
      */
     public function validateMarkAllAsConfirmed()
     {
@@ -265,44 +270,11 @@ class UserNotificationAction extends AbstractDatabaseObjectAction
      * Marks all notifications of current user as confirmed.
      *
      * @return array{markAllAsRead: bool}
+     * @deprecated 6.3 use the `MarkAllNotificationsAsRead` endpoint or the `MarkAllUserNotificationsAsConfirmed` command instead.
      */
     public function markAllAsConfirmed()
     {
-        // Step 1) Find the IDs of the unread notifications.
-        // This is done in a separate step, because this allows the UPDATE query to
-        // leverage fine-grained locking of exact rows based off the PRIMARY KEY.
-        // Simply updating all notifications belonging to a specific user will need
-        // to prevent concurrent threads from inserting new notifications for proper
-        // consistency, possibly leading to deadlocks.
-        $sql = "SELECT  notificationID
-                FROM    wcf1_user_notification
-                WHERE   userID = ?
-                    AND confirmTime = ?
-                    AND time < ?";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([
-            WCF::getUser()->userID,
-            0,
-            \TIME_NOW,
-        ]);
-        $notificationIDs = $statement->fetchAll(\PDO::FETCH_COLUMN);
-
-        if ($notificationIDs !== []) {
-            // Step 2) Mark the notifications as read.
-            $condition = new PreparedStatementConditionBuilder();
-            $condition->add('notificationID IN (?)', [$notificationIDs]);
-
-            $sql = "UPDATE  wcf1_user_notification
-                    SET     confirmTime = ?
-                    {$condition}";
-            $statement = WCF::getDB()->prepare($sql);
-            $statement->execute(\array_merge([\TIME_NOW], $condition->getParameters()));
-
-            UserStorageHandler::getInstance()->reset([WCF::getUser()->userID], 'userNotificationLastReadTime');
-        }
-
-        // Step 4) Clear cached values.
-        UserStorageHandler::getInstance()->reset([WCF::getUser()->userID], 'userNotificationCount');
+        new MarkAllUserNotificationsAsConfirmed(WCF::getUser())();
 
         return [
             'markAllAsRead' => true,
