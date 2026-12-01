@@ -3,13 +3,16 @@
 <import>
 	<category name="wcf.acl">
 		<item name="wcf.acl.access"><![CDATA[Restricted Access]]></item>
-		<item name="wcf.acl.access.grant"><![CDATA[Allow Access]]></item>
-		<item name="wcf.acl.access.deny"><![CDATA[Deny Access]]></item>
 		<item name="wcf.acl.access.granted"><![CDATA[Granted Access for Users and User-Groups]]></item>
 		<item name="wcf.acl.access.denied"><![CDATA[Denied Access for Users and User-Groups]]></item>
-		<item name="wcf.acl.access.invertPermissions"><![CDATA[Invert Permissions]]></item>
-		<item name="wcf.acl.access.invertPermissions.description"><![CDATA[If selected, all users except selected users and user groups are allowed to see the object by default.]]></item>
-		<item name="wcf.acl.allowAll"><![CDATA[Content Can be Accessed by Everyone]]></item>
+		<item name="wcf.acl.access.mode.all"><![CDATA[All Users]]></item>
+		<item name="wcf.acl.access.mode.all.description"><![CDATA[Every visitor can see the content.]]></item>
+		<item name="wcf.acl.access.mode.deny"><![CDATA[Everyone Except Selected]]></item>
+		<item name="wcf.acl.access.mode.deny.description"><![CDATA[All users except those selected below.]]></item>
+		<item name="wcf.acl.access.mode.grant"><![CDATA[Selected Only]]></item>
+		<item name="wcf.acl.access.mode.grant.description"><![CDATA[Only the users and user groups selected below.]]></item>
+		<item name="wcf.acl.access.remove"><![CDATA[Remove {$label}]]></item>
+		<item name="wcf.acl.access.visibleFor"><![CDATA[Visible To]]></item>
 		<item name="wcf.acl.option.deny"><![CDATA[No]]></item>
 		<item name="wcf.acl.option.grant"><![CDATA[Yes]]></item>
 		<item name="wcf.acl.option.inherited"><![CDATA[Default]]></item>
@@ -5985,5 +5988,10 @@ Allowed extensions: {', '|implode:$allowedFileExtensions}]]></item>
 	<item name="wcf.acp.style.image2x"/>
 	<item name="wcf.acp.style.image2x.description"/>
 	<item name="wcf.attachment.image.title"/>
+	<item name="wcf.acl.access.grant"/>
+	<item name="wcf.acl.access.deny"/>
+	<item name="wcf.acl.access.invertPermissions"/>
+	<item name="wcf.acl.access.invertPermissions.description"/>
+	<item name="wcf.acl.allowAll"/>
 </delete>
 </language>
