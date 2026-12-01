@@ -135,7 +135,7 @@ class ViewableUserActivityEventList extends UserActivityEventList
      *
      * @return void
      */
-    public function truncate(int $limit)
+    public function truncate(?int $limit)
     {
         $this->objects = \array_slice($this->objects, 0, $limit, true);
         $this->indexToObject = \array_keys($this->objects);

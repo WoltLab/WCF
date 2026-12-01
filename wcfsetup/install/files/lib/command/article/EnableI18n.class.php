@@ -35,7 +35,7 @@ final class EnableI18n
             $builder->getArticleContentBuilder($language->languageID)
                 ->setTitle($articleContent->title)
                 ->setSlug($articleContent->slug)
-                ->setTeaser($articleContent->teaser)
+                ->setTeaser($articleContent->teaser ?? '')
                 ->setContent($articleContent->content)
                 ->setImageID($articleContent->imageID ?: null)
                 ->setTeaserImageID($articleContent->teaserImageID ?: null);

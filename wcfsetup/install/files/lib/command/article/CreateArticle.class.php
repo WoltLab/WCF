@@ -82,7 +82,7 @@ final class CreateArticle
                 $article->userID,
                 $article->username,
                 $content->languageID,
-                $content->teaser
+                $content->teaser ?? ''
             );
         }
     }

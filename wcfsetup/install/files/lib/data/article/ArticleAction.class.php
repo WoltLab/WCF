@@ -151,7 +151,7 @@ class ArticleAction extends AbstractDatabaseObjectAction
                     $article->userID,
                     $article->username,
                     $languageID ?: null,
-                    $articleContent->teaser
+                    $articleContent->teaser ?? ''
                 );
 
                 // save embedded objects

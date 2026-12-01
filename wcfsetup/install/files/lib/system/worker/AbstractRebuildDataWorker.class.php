@@ -168,9 +168,9 @@ abstract class AbstractRebuildDataWorker extends AbstractWorker implements IRebu
      * @param mixed[] $userPermissions
      * @return mixed
      */
-    protected function getBulkUserPermissionValue(array &$userPermissions, int $userID, string $permission)
+    protected function getBulkUserPermissionValue(array &$userPermissions, ?int $userID, string $permission)
     {
-        $userID = \intval($userID);
+        $userID ??= 0;
 
         // resolve non-existing users against the guest permission
         if ($userID !== 0 && !isset($userPermissions[$userID])) {

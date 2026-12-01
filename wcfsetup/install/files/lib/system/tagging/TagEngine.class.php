@@ -344,7 +344,7 @@ class TagEngine extends SingletonFactory
      * @return Tag[]
      * @since   5.2
      */
-    public function getTagsByName(array $names, int $languageID)
+    public function getTagsByName(array $names, ?int $languageID)
     {
         $tagList = new TagList();
         $tagList->getConditionBuilder()->add('name IN (?)', [$names]);

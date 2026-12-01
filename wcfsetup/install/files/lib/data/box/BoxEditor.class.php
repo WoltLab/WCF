@@ -30,7 +30,7 @@ class BoxEditor extends DatabaseObjectEditor implements IEditableCachedObject
      *
      * @return void
      */
-    public function writeTemplate(int $languageID, string $content)
+    public function writeTemplate(?int $languageID, string $content)
     {
         if ($this->getDecoratedObject()->boxType === 'tpl') {
             \file_put_contents(

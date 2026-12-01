@@ -106,7 +106,7 @@ class ArticleRebuildDataWorker extends AbstractRebuildDataWorker
                 $articles[$articleContent->articleID]->userID,
                 $articles[$articleContent->articleID]->username,
                 $articleContent->languageID,
-                $articleContent->teaser
+                $articleContent->teaser ?? ''
             );
 
             // update embedded objects

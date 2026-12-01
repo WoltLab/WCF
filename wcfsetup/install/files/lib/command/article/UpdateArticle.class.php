@@ -157,7 +157,7 @@ final class UpdateArticle
                 $article->userID,
                 $article->username,
                 $content->languageID,
-                $content->teaser
+                $content->teaser ?? ''
             );
         }
     }

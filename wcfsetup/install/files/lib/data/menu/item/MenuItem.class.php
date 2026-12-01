@@ -146,7 +146,7 @@ class MenuItem extends DatabaseObject implements ITitledObject
 
         if ($this->getMenuPageHandler() !== null) {
             $menuPageHandler = $this->getMenuPageHandler();
-            if ($menuPageHandler instanceof ILookupPageHandler && !$menuPageHandler->isValid($this->pageObjectID ?: null)) {
+            if ($menuPageHandler instanceof ILookupPageHandler && !$menuPageHandler->isValid($this->pageObjectID)) {
                 return false;
             }
 
