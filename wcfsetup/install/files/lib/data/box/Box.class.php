@@ -383,7 +383,7 @@ class Box extends DatabaseObject
      */
     public function getMenu()
     {
-        if ($this->menu === null) {
+        if ($this->menu === null && $this->menuID !== null) {
             $this->menu = MenuCache::getInstance()->getMenuByID($this->menuID);
         }
 
