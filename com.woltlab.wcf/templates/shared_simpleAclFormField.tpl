@@ -35,7 +35,7 @@
 	<input type="hidden" id="{$__aclSimplePrefix}invertPermissions" name="{$__aclSimplePrefix}invertPermissions" value="{if !$aclValues[allowAll] && $invertPermissions}1{else}0{/if}">
 {/if}
 
-<div class="aclSimple__selection" id="{$__aclSimplePrefix}aclInputContainer"{if $aclValues[allowAll]} style="display: none;"{/if}>
+<div class="aclSimple__selection" id="{$__aclSimplePrefix}aclInputContainer"{if $aclValues[allowAll]} hidden{/if}>
 	<label for="{$__aclSimplePrefix}aclSearchInput" id="{$__aclSimplePrefix}aclSearchInputLabel" class="aclSimple__label">{*
 		*}{if $invertPermissions}{lang}wcf.acl.access.denied{/lang}{else}{lang}wcf.acl.access.granted{/lang}{/if}{*
 	*}</label>
@@ -68,11 +68,11 @@
 </div>
 
 <script data-relocate="true">
-	require(['WoltLabSuite/Core/Ui/Acl/Simple'], function(UiAclSimple) {
+	require(['WoltLabSuite/Core/Component/Acl/Simple'], ({ setup }) => {
 		{jsphrase name='wcf.acl.access.granted'}
 		{jsphrase name='wcf.acl.access.denied'}
 		WoltLabLanguage.registerPhrase('wcf.acl.access.remove', '{jslang __literal=true}wcf.acl.access.remove{/jslang}');
 
-		new UiAclSimple('{unsafe:$__aclSimplePrefix|encodeJS}', '{unsafe:$__aclInputName|encodeJS}');
+		setup('{unsafe:$__aclSimplePrefix|encodeJS}', '{unsafe:$__aclInputName|encodeJS}');
 	});
 </script>
