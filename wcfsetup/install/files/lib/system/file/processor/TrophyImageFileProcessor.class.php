@@ -43,6 +43,7 @@ final class TrophyImageFileProcessor extends AbstractFileProcessor
             'jpg',
             'jpeg',
             'png',
+            'svg',
             'webp',
         ];
     }
@@ -64,6 +65,11 @@ final class TrophyImageFileProcessor extends AbstractFileProcessor
     #[\Override]
     public function validateUpload(File $file): void
     {
+        if ($file->mimeType === 'image/svg+xml') {
+            // Vector images have no fixed dimensions.
+            return;
+        }
+
         $imageData = @\getimagesize($file->getPathname());
         if ($imageData === false) {
             throw new UserInputException('file', 'noImage');
@@ -147,6 +153,13 @@ final class TrophyImageFileProcessor extends AbstractFileProcessor
     #[\Override]
     public function isSingleFile(): bool
     {
+        return true;
+    }
+
+    #[\Override]
+    public function serveSvgStatically(): bool
+    {
+        // Uploads are restricted to administrators through `acceptUpload()`.
         return true;
     }
 
