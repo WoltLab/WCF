@@ -7,6 +7,7 @@ use wcf\data\page\notice\PageNotice;
 use wcf\data\page\notice\PageNoticeList;
 use wcf\data\page\Page;
 use wcf\system\cache\eager\PageNoticeLocationCache;
+use wcf\system\interaction\InteractionContextMenuComponentConfiguration;
 use wcf\system\interaction\StandaloneInteractionContextMenuComponent;
 use wcf\system\interaction\user\PageNoticeInteractions;
 use wcf\system\request\LinkHandler;
@@ -126,7 +127,10 @@ final class PageNoticeHandler extends SingletonFactory
                 $provider,
                 $pageNotice,
                 // Unused, `Component/PageNotice/Setup.ts` intercepts the removal of notices.
-                ''
+                '',
+                configuration: new InteractionContextMenuComponentConfiguration(
+                    buttonCssClassName: 'button buttonGhost small',
+                ),
             );
         }
 
