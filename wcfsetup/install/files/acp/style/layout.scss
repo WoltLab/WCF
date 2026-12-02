@@ -1112,3 +1112,110 @@ html[data-color-scheme="dark"] {
 		margin-top: 10px;
 	}
 }
+
+/* user permission overview */
+.userPermissionList__filter {
+	margin-bottom: 10px;
+	max-width: 400px;
+}
+
+.userPermissionList__breadcrumb {
+	display: none;
+}
+
+.userPermissionList--searching {
+	> .tabMenu,
+	.tabMenuContainer > .menu {
+		display: none;
+	}
+
+	.tabMenuContent.hidden {
+		display: block;
+	}
+
+	.userPermissionList__breadcrumb {
+		display: block;
+		margin-top: 30px;
+
+		@include wcfFontHeadline;
+	}
+}
+
+.userPermission {
+	align-items: center;
+	border-bottom: 1px solid var(--wcfContentBorderInner);
+	display: grid;
+	gap: 5px 20px;
+	grid-template-areas:
+		"label actions"
+		"value actions"
+		"sources actions";
+	grid-template-columns: 1fr auto;
+	padding: 10px 0;
+
+	&:last-child {
+		border-bottom-width: 0;
+	}
+
+	@include screen-md-up {
+		grid-template-areas: "label value sources actions";
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+	}
+}
+
+.userPermission__label {
+	grid-area: label;
+}
+
+.userPermission__title {
+	font-weight: 600;
+}
+
+.userPermission__value {
+	grid-area: value;
+}
+
+.userPermission__sources {
+	grid-area: sources;
+}
+
+.userPermission__actions {
+	grid-area: actions;
+}
+
+.userPermission__description,
+.userPermission__key,
+.userGroupOptionValues__readOnlyHint {
+	color: var(--wcfContentDimmedText);
+	display: block;
+
+	@include wcfFontSmall;
+}
+
+.userPermission__sourceList {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 5px;
+	vertical-align: middle;
+}
+
+.userPermission__list {
+	list-style: disc inside;
+}
+
+.userPermission__empty,
+.userPermission__ownerLocked {
+	color: var(--wcfContentDimmedText);
+}
+
+/* user group option values dialog */
+.userGroupOptionValues {
+	display: flex;
+	flex-direction: column;
+	gap: 15px;
+}
+
+.userGroupOptionValues__groupName {
+	font-weight: 600;
+	margin-bottom: 5px;
+}
