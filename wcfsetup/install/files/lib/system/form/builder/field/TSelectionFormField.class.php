@@ -291,7 +291,7 @@ trait TSelectionFormField
                 }
 
                 // set default value of `isSelectable`
-                $option['isSelectable'] = $option['isSelectable'] ?? true;
+                $option['isSelectable'] = (bool)($option['isSelectable'] ?? true);
 
                 // save value
                 if ($option['isSelectable']) {

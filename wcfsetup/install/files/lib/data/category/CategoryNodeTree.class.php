@@ -145,7 +145,7 @@ class CategoryNodeTree implements \IteratorAggregate
     }
 
     /**
-     * @return \RecursiveIteratorIterator<CategoryNode>
+     * @return \RecursiveIteratorIterator<CategoryNode>&\Traversable<int, CategoryNode>
      */
     #[\Override]
     public function getIterator(): \Traversable

@@ -30,7 +30,7 @@ class QuoteInteraction extends AbstractInteraction
     {
         if ($this->isAvailableCallback === null) {
             // The quote handler is not part of the tiny build for guests.
-            return !\VISITOR_USE_TINY_BUILD || !WCF::getUser()->isGuest();
+            return \VISITOR_USE_TINY_BUILD === 0 || !WCF::getUser()->isGuest();
         }
 
         return parent::isAvailable($object);

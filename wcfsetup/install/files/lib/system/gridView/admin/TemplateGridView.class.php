@@ -9,7 +9,6 @@ use wcf\data\DatabaseObjectList;
 use wcf\data\package\Package;
 use wcf\data\package\PackageCache;
 use wcf\data\template\group\TemplateGroup;
-use wcf\data\template\group\TemplateGroupNode;
 use wcf\data\template\group\TemplateGroupNodeTree;
 use wcf\data\template\Template;
 use wcf\data\template\TemplateList;
@@ -196,7 +195,6 @@ final class TemplateGridView extends AbstractGridView
                 ];
 
                 foreach (new TemplateGroupNodeTree()->getIterator() as $node) {
-                    \assert($node instanceof TemplateGroupNode);
                     $options[] = [
                         'depth' => $node->getDepth(),
                         'value' => $node->templateGroupID,

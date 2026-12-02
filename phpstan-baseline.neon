@@ -15,7 +15,7 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 3
+			count: 2
 			path: wcfsetup/install/files/lib/acp/form/AbstractCategoryAddForm.class.php
 
 		-
@@ -519,7 +519,7 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 14
+			count: 12
 			path: wcfsetup/install/files/lib/data/style/StyleEditor.class.php
 
 		-
@@ -1683,7 +1683,7 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 2
+			count: 1
 			path: wcfsetup/install/files/lib/system/html/toc/HtmlToc.class.php
 
 		-

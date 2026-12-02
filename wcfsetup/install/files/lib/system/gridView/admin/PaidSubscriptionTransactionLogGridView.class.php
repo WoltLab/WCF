@@ -99,11 +99,7 @@ final class PaidSubscriptionTransactionLogGridView extends AbstractGridView
                         {
                             \assert($row instanceof PaidSubscriptionTransactionLog);
 
-                            if ($row->subscriptionTitle === null) {
-                                return '';
-                            }
-
-                            return StringUtil::encodeHTML($row->subscriptionTitle);
+                            return StringUtil::encodeHTML($row->__get('subscriptionTitle') ?? '');
                         }
                     }
                 )

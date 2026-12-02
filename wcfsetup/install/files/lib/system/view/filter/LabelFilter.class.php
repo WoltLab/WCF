@@ -2,6 +2,7 @@
 
 namespace wcf\system\view\filter;
 
+use wcf\data\DatabaseObject;
 use wcf\data\DatabaseObjectList;
 use wcf\data\label\group\ViewableLabelGroup;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
@@ -76,6 +77,8 @@ class LabelFilter extends AbstractFilter
 
     /**
      * Restricts the list to objects without any label of the label group.
+     *
+     * @param DatabaseObjectList<DatabaseObject> $list
      */
     private function applyWithoutLabelFilter(DatabaseObjectList $list): void
     {

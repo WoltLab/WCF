@@ -55,7 +55,7 @@ final class TemplateGroupNodeTree implements \IteratorAggregate
     }
 
     /**
-     * @return \RecursiveIteratorIterator<TemplateGroupNode>
+     * @return \RecursiveIteratorIterator<TemplateGroupNode>&\Traversable<int, TemplateGroupNode>
      */
     #[\Override]
     public function getIterator(): \Traversable
