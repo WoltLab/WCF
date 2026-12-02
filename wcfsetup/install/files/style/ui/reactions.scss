@@ -104,7 +104,7 @@ html[data-color-scheme="dark"] .reactionPopover {
 			pointer-events: none;
 			position: absolute;
 			right: 0;
-			transition: opacity 0.12s linear;
+			transition: opacity var(--wcfTransitionDuration) linear;
 		}
 
 		&::after {

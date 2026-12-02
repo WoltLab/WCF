@@ -537,7 +537,7 @@
 		margin-top: 20px;
 		opacity: 0.6;
 		padding-top: 10px;
-		transition: opacity 0.12s linear;
+		transition: opacity var(--wcfTransitionDuration) linear;
 
 		/* fix flicker in Safari on message hover */
 		transform: translateZ(0);

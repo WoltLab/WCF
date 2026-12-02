@@ -28,6 +28,9 @@
 	min-width: calc(2ch + 2 * var(--padding-side));
 	padding: var(--padding-vertical) var(--padding-side);
 	text-align: center;
+	transition:
+		background-color var(--wcfTransitionDuration) linear,
+		color var(--wcfTransitionDuration) linear;
 }
 
 .pagination__link[aria-current="page"] {

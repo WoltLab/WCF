@@ -320,8 +320,8 @@
 	height: 36px;
 	padding: 0 12px;
 	transition:
-		background-color 0.12s ease,
-		border-color 0.12s ease;
+		background-color var(--wcfTransitionDuration) linear,
+		border-color var(--wcfTransitionDuration) linear;
 	white-space: nowrap;
 
 	@include screen-md-down {
@@ -384,7 +384,7 @@
 	content: "";
 	inset: 3px;
 	position: absolute;
-	transition: background-color 0.12s ease;
+	transition: background-color var(--wcfTransitionDuration) linear;
 }
 
 .pageFooterScheme__option > fa-icon {
@@ -446,13 +446,6 @@
 	display: flex;
 	gap: 10px;
 	width: 100%;
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.pageFooterPreferences__button,
-	.pageFooterScheme__option::before {
-		transition: none;
-	}
 }
 
 @media print {

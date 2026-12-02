@@ -189,7 +189,7 @@
 
 .aclOption {
 	grid-column: 1 / span 5;
-	transition: background-color 0.2s;
+	transition: background-color var(--wcfTransitionDuration) linear;
 	padding: 10px 0;
 	display: grid;
 	grid-template-columns: subgrid;

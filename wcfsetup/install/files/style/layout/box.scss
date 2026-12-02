@@ -819,7 +819,7 @@
 		opacity: 0;
 		position: absolute;
 		top: 4px;
-		transition: opacity 0.12s ease-in-out;
+		transition: opacity var(--wcfTransitionDuration) linear;
 		right: 4px;
 
 		&:hover {

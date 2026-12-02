@@ -307,6 +307,7 @@ html[data-color-scheme="dark"] {
 			display: flex;
 			flex-direction: column;
 			padding: 15px 5px;
+			transition: color var(--wcfTransitionDuration) linear;
 			width: 100%;
 
 			&:not(.active):hover {
@@ -378,6 +379,9 @@ html[data-color-scheme="dark"] {
 			overflow: hidden;
 			padding: 5px 10px;
 			text-overflow: ellipsis;
+			transition:
+				background-color var(--wcfTransitionDuration) linear,
+				color var(--wcfTransitionDuration) linear;
 			white-space: nowrap;
 		}
 
@@ -547,6 +551,9 @@ html[data-color-scheme="dark"] {
 		padding: 8px;
 		text-align: center;
 		font-weight: 400;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 
 		&:hover {
 			background-color: var(--wcfEditorButtonBackgroundActive);

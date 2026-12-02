@@ -124,7 +124,7 @@ html.mobile .userMenuContent.userMenuContentScrollable {
 	min-height: 68px;
 	padding: 10px 30px 10px 10px;
 	position: relative;
-	transition: background-color 0.12s linear;
+	transition: background-color var(--wcfTransitionDuration) linear;
 
 	&[data-is-unread="true"] .userMenuItemLink::before {
 		right: 30px;

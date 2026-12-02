@@ -206,8 +206,8 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		height: var(--mainMenuItemHeight);
 		padding: 0 12px;
 		transition:
-			background-color 0.12s ease,
-			color 0.12s ease;
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 		white-space: nowrap;
 
 		&:hover {
@@ -331,6 +331,9 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		display: flex;
 		min-height: 34px;
 		padding: 0 8px;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 		white-space: nowrap;
 
 		&:hover {
@@ -406,8 +409,8 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		padding: 0;
 		position: relative;
 		transition:
-			background-color 0.12s ease,
-			color 0.12s ease;
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 		width: 40px;
 
 		&:hover,
@@ -709,6 +712,9 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		height: 44px;
 		justify-content: center;
 		padding: 0;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 		width: 44px;
 
 		&:hover {
@@ -755,6 +761,9 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		grid-area: link;
 		min-height: 48px;
 		padding: 0 6px 0 12px;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 
 		&:hover {
 			background-color: var(--wcfUserMenuBackgroundActive);
@@ -779,6 +788,9 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		height: 40px;
 		justify-content: center;
 		padding: 0;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 		width: 40px;
 
 		&:hover {
@@ -851,6 +863,9 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		min-height: 48px;
 		padding: 0 6px 0 12px;
 		text-align: start;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 		width: 100%;
 
 		&:hover {
@@ -893,6 +908,9 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		font: inherit;
 		min-height: 42px;
 		padding: 0 12px 0 28px;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 		width: 100%;
 
 		&:hover,

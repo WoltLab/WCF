@@ -118,6 +118,12 @@ a.badge {
 	}
 }
 
+a.badge {
+	transition:
+		background-color var(--wcfTransitionDuration) linear,
+		color var(--wcfTransitionDuration) linear;
+}
+
 a.badge:hover {
 	--color: var(--wcfContentBackground);
 	text-decoration: none;

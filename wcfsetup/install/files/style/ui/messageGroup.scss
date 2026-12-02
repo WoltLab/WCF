@@ -97,7 +97,7 @@
 			display: flex;
 			float: right;
 			opacity: 0.75;
-			transition: opacity 0.12s;
+			transition: opacity var(--wcfTransitionDuration) linear;
 
 			> .statusIcons {
 				align-items: center;
@@ -167,7 +167,7 @@
 	.pagination {
 		flex: 0 0 auto;
 		opacity: 0;
-		transition: opacity 0.12s;
+		transition: opacity var(--wcfTransitionDuration) linear;
 
 		@include wcfFontSmall;
 

@@ -1,7 +1,7 @@
 .containerList {
 	> li {
 		position: relative;
-		transition: background-color 0.2s;
+		transition: background-color var(--wcfTransitionDuration) linear;
 
 		@include screen-md-down {
 			padding: 10px 0;
@@ -116,7 +116,7 @@
 				position: absolute;
 				right: 20px;
 				top: 15px;
-				transition: opacity 0.12s;
+				transition: opacity var(--wcfTransitionDuration) linear;
 
 				> .dropdownLabel {
 					display: none;

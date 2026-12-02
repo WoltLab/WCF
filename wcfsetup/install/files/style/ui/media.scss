@@ -158,7 +158,7 @@
 	opacity: 0;
 	position: absolute;
 	top: 8px;
-	transition: opacity 0.12s linear;
+	transition: opacity var(--wcfTransitionDuration) linear;
 	width: 22px;
 
 	> fa-icon {
@@ -181,7 +181,7 @@
 	position: absolute;
 	right: 6px;
 	top: 6px;
-	transition: opacity 0.12s linear;
+	transition: opacity var(--wcfTransitionDuration) linear;
 }
 
 .mediaManager__tile__menuButton {

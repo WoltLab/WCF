@@ -51,6 +51,9 @@ a.button {
 	padding: 8px 18px;
 	text-align: center;
 	text-decoration: none;
+	transition:
+		background-color var(--wcfTransitionDuration) linear,
+		color var(--wcfTransitionDuration) linear;
 
 	// input elements do not inherit font family, size and line-height from body
 	font-family: var(--wcfFontFamily);

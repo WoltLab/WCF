@@ -92,6 +92,12 @@
 	}
 }
 
+a.labelBadge {
+	transition:
+		background-color var(--wcfTransitionDuration) linear,
+		color var(--wcfTransitionDuration) linear;
+}
+
 a.labelBadge:hover {
 	background-color: color-mix(in srgb, var(--label-background) 90%, var(--label-color));
 	color: var(--label-color);

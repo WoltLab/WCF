@@ -24,6 +24,9 @@
 
 	li {
 		display: block;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 
 		&:hover:not(.dropdownDivider):not(.dropdownList):not(.dropdownText),
 		&:focus-within:focus-visible,
@@ -96,6 +99,7 @@
 
 		> :is(a, button) {
 			color: var(--wcfDropdownLink);
+			transition: color var(--wcfTransitionDuration) linear;
 		}
 
 		> a > small {

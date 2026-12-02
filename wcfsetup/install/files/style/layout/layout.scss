@@ -43,6 +43,15 @@ html {
 
 	/* Keeps anchor targets and focused elements clear of the sticky bar. */
 	scroll-padding-top: calc(var(--wcfPageHeaderHeight) + 10px);
+
+	/* The duration of state changes such as hover effects. */
+	--wcfTransitionDuration: 0.12s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		--wcfTransitionDuration: 0s;
+	}
 }
 
 body {
@@ -57,6 +66,7 @@ a {
 	color: var(--wcfContentLink);
 	cursor: pointer;
 	text-decoration: none;
+	transition: color var(--wcfTransitionDuration) linear;
 
 	&:hover {
 		color: var(--wcfContentLinkActive);

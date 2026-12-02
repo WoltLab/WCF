@@ -77,6 +77,9 @@
 				display: flex;
 				height: 50px;
 				padding: 0 15px;
+				transition:
+					background-color var(--wcfTransitionDuration) linear,
+					color var(--wcfTransitionDuration) linear;
 
 				> span {
 					flex: 0 0 auto;
@@ -119,6 +122,9 @@
 			> li {
 				> a {
 					color: var(--wcfHeaderMenuDropdownLink);
+					transition:
+						background-color var(--wcfTransitionDuration) linear,
+						color var(--wcfTransitionDuration) linear;
 				}
 
 				> a,
@@ -142,6 +148,9 @@
 				color: var(--wcfHeaderMenuDropdownLink);
 				display: block;
 				padding: 5px 20px 5px 40px;
+				transition:
+					background-color var(--wcfTransitionDuration) linear,
+					color var(--wcfTransitionDuration) linear;
 				white-space: nowrap;
 			}
 
@@ -231,6 +240,9 @@
 				height: 50px;
 				padding: 0 15px;
 				position: relative;
+				transition:
+					background-color var(--wcfTransitionDuration) linear,
+					color var(--wcfTransitionDuration) linear;
 
 				.iconWrapper {
 					align-items: center;
@@ -416,6 +428,9 @@
 		border-radius: 0 0 2px 0;
 		color: var(--wcfHeaderMenuLink);
 		padding: 4px 9px;
+		transition:
+			background-color var(--wcfTransitionDuration) linear,
+			color var(--wcfTransitionDuration) linear;
 
 		&:hover {
 			background-color: var(--wcfHeaderMenuLinkBackgroundActive);
