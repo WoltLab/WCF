@@ -3,6 +3,8 @@
 namespace wcf\data\user\group\option;
 
 use wcf\data\option\Option;
+use wcf\system\option\user\group\IUserGroupOptionType;
+use wcf\system\WCF;
 
 /**
  * Represents a user group option.
@@ -27,6 +29,31 @@ class UserGroupOption extends Option
     public function addAdditionalData(string $key, mixed $value): void
     {
         $this->data['additionalData'][$key] = $value;
+    }
+
+    /**
+     * Returns true if the active user may not assign the given value to this
+     * option, because it exceeds their own permission.
+     *
+     * Members of the owner group may assign any value, administrators may
+     * assign any value unless the option is protected by the enterprise mode.
+     *
+     * @since 6.3
+     */
+    public function exceedsOwnPermission(IUserGroupOptionType $optionType, mixed $value): bool
+    {
+        if (WCF::getUser()->hasOwnerAccess()) {
+            return false;
+        }
+
+        if (
+            WCF::getUser()->hasAdministrativeAccess()
+            && (\ENABLE_ENTERPRISE_MODE === 0 || !\in_array($this->optionName, self::ENTERPRISE_BLACKLIST, true))
+        ) {
+            return false;
+        }
+
+        return $optionType->compare($value, WCF::getSession()->getPermission($this->optionName)) === 1;
     }
 
     /**

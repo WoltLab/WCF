@@ -4,6 +4,7 @@ namespace wcf\system\interaction\admin;
 
 use wcf\acp\action\UserExportGdprAction;
 use wcf\acp\form\UserMailForm;
+use wcf\acp\page\UserPermissionListPage;
 use wcf\action\UserBanAction;
 use wcf\action\UserDisableAvatarAction;
 use wcf\action\UserDisableCoverPhotoAction;
@@ -138,6 +139,12 @@ final class UserInteractions extends AbstractInteractionProvider
                 UserMailForm::class,
                 'wcf.acp.user.action.sendMail',
                 static fn(User $user) => $user->canMail()
+            ),
+            new LinkInteraction(
+                'permissions',
+                UserPermissionListPage::class,
+                'wcf.acp.user.action.permissions',
+                static fn(User $user) => $user->canEdit()
             ),
             new RpcInteraction(
                 'send-new-password',

@@ -155,26 +155,7 @@ class UserGroupOptionForm extends AbstractForm
                 $this->errorType[$groupID] = $e->getType();
             }
 
-            if (WCF::getUser()->hasOwnerAccess()) {
-                continue;
-            }
-
-            if (
-                WCF::getUser()->hasAdministrativeAccess() && (\ENABLE_ENTERPRISE_MODE === 0 || !\in_array(
-                    $this->userGroupOption->optionName,
-                    UserGroupOption::ENTERPRISE_BLACKLIST,
-                    true
-                ))
-            ) {
-                continue;
-            }
-
-            if (
-                $this->optionType->compare(
-                    $optionValue,
-                    WCF::getSession()->getPermission($this->userGroupOption->optionName)
-                ) === 1
-            ) {
+            if ($this->userGroupOption->exceedsOwnPermission($this->optionType, $optionValue)) {
                 $this->errorType[$groupID] = 'exceedsOwnPermission';
             }
         }
