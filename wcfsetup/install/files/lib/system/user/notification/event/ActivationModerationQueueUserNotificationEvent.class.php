@@ -103,6 +103,7 @@ final class ActivationModerationQueueUserNotificationEvent extends AbstractUserN
     public function setRecipient(User $user): void
     {
         $this->recipient = $user;
+        unset($this->viewableModerationQueue);
     }
 
     /**

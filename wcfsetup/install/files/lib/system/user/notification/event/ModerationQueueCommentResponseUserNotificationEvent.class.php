@@ -2,28 +2,34 @@
 
 namespace wcf\system\user\notification\event;
 
+use wcf\data\language\Language;
 use wcf\data\moderation\queue\ModerationQueue;
 use wcf\data\moderation\queue\ViewableModerationQueue;
 use wcf\data\object\type\ObjectTypeCache;
+use wcf\data\user\notification\UserNotification;
+use wcf\data\user\User;
 use wcf\data\user\UserProfile;
 use wcf\system\cache\runtime\CommentRuntimeCache;
 use wcf\system\cache\runtime\UserProfileRuntimeCache;
 use wcf\system\comment\CommentHandler;
 use wcf\system\email\Email;
-use wcf\system\moderation\queue\report\IModerationQueueReportHandler;
+use wcf\system\moderation\queue\IModerationQueueHandler;
+use wcf\system\moderation\queue\ModerationQueueManager;
 use wcf\system\user\notification\object\CommentResponseUserNotificationObject;
+use wcf\system\user\notification\object\IUserNotificationObject;
 use wcf\system\WCF;
 
 /**
  * User notification event for moderation queue comments.
  *
- * @author  Matthias Schmidt
- * @copyright   2001-2019 WoltLab GmbH
+ * @author  Matthias Schmidt, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
  * @method  CommentResponseUserNotificationObject   getUserNotificationObject()
  */
 class ModerationQueueCommentResponseUserNotificationEvent extends AbstractCommentResponseUserNotificationEvent implements
+    IRecipientAwareUserNotificationEvent,
     ITestableUserNotificationEvent
 {
     use TTestableCommentResponseUserNotificationEvent;
@@ -42,24 +48,26 @@ class ModerationQueueCommentResponseUserNotificationEvent extends AbstractCommen
     protected $moderationQueue;
 
     /**
-     * true if the moderation queue is already loaded
-     * @var bool
-     */
-    protected $moderationQueueLoaded = false;
-
-    /**
      * language item for the type name
      */
-    protected string $typeName;
+    protected ?string $typeName = null;
+
+    private User $recipient;
 
     #[\Override]
     public function checkAccess()
     {
-        if (!WCF::getSession()->hasPermission('mod.general.canUseModeration')) {
+        $recipient = $this->getRecipient();
+        if (!(new UserProfile($recipient))->hasPermission('mod.general.canUseModeration')) {
             return false;
         }
 
-        return $this->getModerationQueue()->canEdit();
+        $moderationQueue = $this->getModerationQueue();
+        if ($moderationQueue->queueID === 0 || $moderationQueue->isOrphaned()) {
+            return false;
+        }
+
+        return $moderationQueue->canEdit($recipient);
     }
 
     #[\Override]
@@ -79,7 +87,7 @@ class ModerationQueueCommentResponseUserNotificationEvent extends AbstractCommen
             'application' => 'wcf',
             'in-reply-to' => [$messageID],
             'references' => [
-                '<com.woltlab.wcf.moderation.queue/' . $this->getModerationQueue()->queueID . '@' . Email::getHost() . '>',
+                '<com.woltlab.wcf.moderation.queue/' . $this->getQueueID() . '@' . Email::getHost() . '>',
                 $messageID,
             ],
             'variables' => [
@@ -93,7 +101,7 @@ class ModerationQueueCommentResponseUserNotificationEvent extends AbstractCommen
     #[\Override]
     public function getEventHash()
     {
-        return \sha1($this->eventID . '-' . $this->getModerationQueue()->queueID);
+        return \sha1($this->eventID . '-' . $this->getQueueID());
     }
 
     #[\Override]
@@ -140,37 +148,89 @@ class ModerationQueueCommentResponseUserNotificationEvent extends AbstractCommen
         ]);
     }
 
-    /**
-     * Returns the moderation queue object the responded to comment belongs to.
-     * Returns null if the active user has no access to the moderation queue.
-     *
-     * @return  ViewableModerationQueue
-     */
-    public function getModerationQueue()
-    {
-        if (!$this->moderationQueueLoaded) {
-            $comment = CommentRuntimeCache::getInstance()->getObject($this->getUserNotificationObject()->commentID);
+    #[\Override]
+    public function setObject(
+        UserNotification $notification,
+        IUserNotificationObject $object,
+        UserProfile $author,
+        array $additionalData = []
+    ) {
+        parent::setObject($notification, $object, $author, $additionalData);
 
-            $this->moderationQueue = new ViewableModerationQueue(new ModerationQueue($comment->objectID));
-            $this->moderationQueueLoaded = true;
+        $this->moderationQueue = null;
+        $this->languageItemPrefix = null;
+        $this->typeName = null;
+    }
+
+    #[\Override]
+    public function setLanguage(Language $language)
+    {
+        parent::setLanguage($language);
+
+        $this->typeName = null;
+    }
+
+    #[\Override]
+    public function setRecipient(User $user): void
+    {
+        $this->recipient = $user;
+    }
+
+    private function getRecipient(): User
+    {
+        return $this->recipient ?? WCF::getUser();
+    }
+
+    private function getQueueID(): int
+    {
+        $comment = CommentRuntimeCache::getInstance()->getObject($this->getUserNotificationObject()->commentID);
+
+        return $comment->objectID ?? 0;
+    }
+
+    /**
+     * Returns the moderation queue the responded to comment belongs to. The
+     * affected object is resolved independently of the active user, access is
+     * validated by `checkAccess()` against the recipient instead.
+     */
+    public function getModerationQueue(): ViewableModerationQueue
+    {
+        if ($this->moderationQueue === null) {
+            $this->moderationQueue = new ViewableModerationQueue(new ModerationQueue($this->getQueueID()));
+            if ($this->moderationQueue->queueID !== 0) {
+                ModerationQueueManager::getInstance()->populate(
+                    $this->moderationQueue->objectTypeID,
+                    [$this->moderationQueue]
+                );
+            }
         }
 
         return $this->moderationQueue;
     }
 
+    private function getModerationQueueHandler(): ?IModerationQueueHandler
+    {
+        $moderationQueue = $this->getModerationQueue();
+        if ($moderationQueue->queueID === 0) {
+            return null;
+        }
+
+        $processor = ObjectTypeCache::getInstance()
+            ->getObjectType($moderationQueue->objectTypeID)
+            ->getProcessor();
+        \assert($processor instanceof IModerationQueueHandler);
+
+        return $processor;
+    }
+
     /**
      * Returns the language item prefix for the notification texts.
-     *
-     * @return  string
      */
-    public function getLanguageItemPrefix()
+    public function getLanguageItemPrefix(): string
     {
         if ($this->languageItemPrefix === null) {
-            /** @var IModerationQueueReportHandler $moderationHandler */
-            $moderationHandler = ObjectTypeCache::getInstance()
-                ->getObjectType($this->getModerationQueue()->objectTypeID)
-                ->getProcessor();
-            $this->languageItemPrefix = $moderationHandler->getCommentNotificationLanguageItemPrefix();
+            $this->languageItemPrefix = $this->getModerationQueueHandler()
+                ?->getCommentNotificationLanguageItemPrefix() ?? '';
         }
 
         return $this->languageItemPrefix;
@@ -203,11 +263,9 @@ class ModerationQueueCommentResponseUserNotificationEvent extends AbstractCommen
     #[\Override]
     protected function getTypeName(): string
     {
-        if (!isset($this->typeName)) {
-            $moderationHandler = ObjectTypeCache::getInstance()
-                ->getObjectType($this->getModerationQueue()->objectTypeID)
-                ->getProcessor();
-            $this->typeName = $this->getLanguage()->get($moderationHandler->getCommentNotificationTypeNameLanguageItem());
+        if ($this->typeName === null) {
+            $languageItem = $this->getModerationQueueHandler()?->getCommentNotificationTypeNameLanguageItem();
+            $this->typeName = $languageItem === null ? '' : $this->getLanguage()->get($languageItem);
         }
 
         return $this->typeName;
@@ -216,6 +274,6 @@ class ModerationQueueCommentResponseUserNotificationEvent extends AbstractCommen
     #[\Override]
     protected function getObjectTitle(): string
     {
-        return $this->moderationQueue->getTitle();
+        return $this->getModerationQueue()->getTitle();
     }
 }

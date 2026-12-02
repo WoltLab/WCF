@@ -21,6 +21,7 @@ use wcf\system\background\job\NotificationEmailDeliveryBackgroundJob;
 use wcf\system\background\job\ServiceWorkerDeliveryBackgroundJob;
 use wcf\system\cache\builder\UserNotificationEventCacheBuilder;
 use wcf\system\cache\runtime\UserProfileRuntimeCache;
+use wcf\system\cache\runtime\UserRuntimeCache;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\email\Email;
 use wcf\system\email\mime\MimePartFacade;
@@ -469,7 +470,7 @@ class UserNotificationHandler extends SingletonFactory
             ];
         }
 
-        $eventIDs = $notificationIDs = $objectTypes = [];
+        $eventIDs = $notificationIDs = $recipientIDs = $objectTypes = [];
         foreach ($notificationObjects as $notification) {
             // cache object types
             if (!isset($objectTypes[$notification->objectType])) {
@@ -483,7 +484,10 @@ class UserNotificationHandler extends SingletonFactory
             $objectTypes[$notification->objectType]['objectIDs'][] = $notification->objectID;
             $eventIDs[] = $notification->eventID;
             $notificationIDs[] = $notification->notificationID;
+            $recipientIDs[] = $notification->userID;
         }
+
+        UserRuntimeCache::getInstance()->cacheObjectIDs(\array_unique($recipientIDs));
 
         // load authors
         $conditions = new PreparedStatementConditionBuilder();
@@ -543,6 +547,13 @@ class UserNotificationHandler extends SingletonFactory
                 ($authors[$notification->authorID] ?? $unknownAuthor),
                 $notification->additionalData
             );
+
+            if ($class instanceof IRecipientAwareUserNotificationEvent) {
+                $recipient = UserRuntimeCache::getInstance()->getObject($notification->userID);
+                if ($recipient !== null) {
+                    $class->setRecipient($recipient);
+                }
+            }
 
             if (isset($authorToNotification[$notification->notificationID])) {
                 $eventAuthors = [];

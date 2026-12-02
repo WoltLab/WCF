@@ -116,6 +116,7 @@ final class ReportModerationQueueUserNotificationEvent extends AbstractUserNotif
     public function setRecipient(User $user): void
     {
         $this->recipient = $user;
+        unset($this->viewableModerationQueue);
     }
 
     private function getRecipient(): User

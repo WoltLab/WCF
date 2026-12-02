@@ -17,6 +17,7 @@ use wcf\system\email\mime\MimePartFacade;
 use wcf\system\email\mime\RecipientAwareTextMimePart;
 use wcf\system\email\UserMailbox;
 use wcf\system\request\LinkHandler;
+use wcf\system\user\notification\event\IRecipientAwareUserNotificationEvent;
 use wcf\system\user\notification\event\IUserNotificationEvent;
 use wcf\system\user\notification\UserNotificationHandler;
 use wcf\system\WCF;
@@ -182,6 +183,10 @@ class DailyMailNotificationCronjob extends AbstractCronjob
                     $notification->additionalData
                 );
                 $class->setLanguage($user->getLanguage());
+
+                if ($class instanceof IRecipientAwareUserNotificationEvent) {
+                    $class->setRecipient($user);
+                }
 
                 if (isset($authorToNotification[$notification->notificationID])) {
                     $eventAuthors = [];
