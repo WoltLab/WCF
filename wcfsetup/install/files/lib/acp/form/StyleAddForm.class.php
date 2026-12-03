@@ -749,7 +749,7 @@ class StyleAddForm extends AbstractForm
             'wcfEditor' => ['wcfEditorButton', 'wcfEditorTable'],
             'wcfDropdown' => 'wcfDropdown',
             'wcfUserMenu' => 'wcfUserMenu',
-            'wcfStatus' => ['wcfStatusInfo', 'wcfStatusSuccess', 'wcfStatusWarning', 'wcfStatusError'],
+            'wcfStatus' => ['wcfStatusInfo', 'wcfStatusSuccess', 'wcfStatusWarning', 'wcfStatusError', 'wcfDanger'],
             'wcfFooterBox' => ['wcfFooterBox', 'wcfFooterBoxHeadline'],
             'wcfFooter' => ['wcfFooter', 'wcfFooterHeadline', 'wcfFooterCopyright'],
         ];
@@ -800,6 +800,7 @@ class StyleAddForm extends AbstractForm
             'wcfStatusSuccess' => ['background', 'border', 'text', 'link', 'linkActive'],
             'wcfStatusWarning' => ['background', 'border', 'text', 'link', 'linkActive'],
             'wcfStatusError' => ['background', 'border', 'text', 'link', 'linkActive'],
+            'wcfDanger' => ['text'],
             'wcfFooterBox' => ['background', 'text', 'link', 'linkActive'],
             'wcfFooterBoxHeadline' => ['text', 'link', 'linkActive'],
             'wcfFooter' => ['background', 'text', 'link', 'linkActive'],

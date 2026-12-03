@@ -302,7 +302,7 @@
 
 .dialog__confirmation__warning {
 	align-items: center;
-	color: #a74139;
+	color: var(--wcfDangerText);
 	column-gap: 8px;
 	display: flex;
 
@@ -310,10 +310,6 @@
 		color: inherit;
 		flex: 0 0 auto;
 	}
-}
-
-html[data-color-scheme="dark"] .dialog__confirmation__warning {
-	color: #d48f86;
 }
 
 /* New dialog API */

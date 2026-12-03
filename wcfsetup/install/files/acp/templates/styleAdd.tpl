@@ -883,6 +883,9 @@
 										<li>
 											<div id="spStatusError" data-region="wcfStatusError">Stet clita <a>kasd gubergren</a>, no sea.</div>
 										</li>
+										<li>
+											<div id="spDanger" data-region="wcfDanger">Lorem ipsum dolor sit amet, consetetur sadipscing elitr.</div>
+										</li>
 									</ol>
 								</div>
 								

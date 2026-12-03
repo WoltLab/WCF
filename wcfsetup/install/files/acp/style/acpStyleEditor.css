@@ -973,6 +973,10 @@ html[dir="ltr"] #spContentSidebar {
 #spStatusError a:hover {
 	color: var(--wcfStatusErrorLinkActive);
 }
+#spDanger {
+	color: var(--wcfDangerText);
+	padding: 5px 10px;
+}
 
 /* ### wrapper sidebar ### */
 .spSidebarBox {

@@ -31,6 +31,7 @@ $styleVariables = [
     ['wcfButtonDangerText', 'rgba(255, 255, 255, 1)', 'rgba(255, 255, 255, 1)'],
     ['wcfButtonDangerTextActive', 'rgba(255, 255, 255, 1)', 'rgba(255, 255, 255, 1)'],
     ['wcfButtonGhostBackgroundActive', 'rgba(233, 233, 233, 1)', 'rgba(42, 45, 49, 1)'],
+    ['wcfDangerText', 'rgba(167, 65, 57, 1)', 'rgba(212, 143, 134, 1)'],
 ];
 
 // Existing styles keep the footer and button colors of earlier versions, the new

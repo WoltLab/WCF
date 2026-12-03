@@ -39,6 +39,14 @@
 			> :is(a, button) {
 				color: var(--wcfDropdownLinkActive);
 			}
+
+			> button[data-confirmation-type="Delete"] {
+				color: var(--wcfDangerText);
+			}
+		}
+
+		> button[data-confirmation-type="Delete"] {
+			color: var(--wcfDangerText);
 		}
 
 		&.dropdownDivider {
