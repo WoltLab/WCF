@@ -266,6 +266,56 @@
 	font-weight: 600;
 }
 
+/* Prefabricated confirmation dialogs, see `confirmationFactory()` */
+.dialog__confirmation__text {
+	color: var(--wcfContentDimmedText);
+}
+
+.dialog__confirmation__affectedObjects {
+	background-color: var(--wcfContentContainerBackground);
+	border: 1px solid var(--wcfContentBorderInner);
+	border-radius: var(--wcfBorderRadius);
+	margin: 15px 0 20px;
+}
+
+.dialog__confirmation__affectedObject {
+	align-items: center;
+	column-gap: 12px;
+	display: flex;
+	padding: 10px 15px;
+	overflow-wrap: anywhere;
+
+	&::before {
+		background-color: var(--wcfContentDimmedText);
+		border-radius: 50%;
+		content: "";
+		flex: 0 0 auto;
+		height: 6px;
+		opacity: 0.6;
+		width: 6px;
+	}
+
+	& + & {
+		border-top: 1px solid var(--wcfContentBorderInner);
+	}
+}
+
+.dialog__confirmation__warning {
+	align-items: center;
+	color: #a74139;
+	column-gap: 8px;
+	display: flex;
+
+	fa-icon {
+		color: inherit;
+		flex: 0 0 auto;
+	}
+}
+
+html[data-color-scheme="dark"] .dialog__confirmation__warning {
+	color: #d48f86;
+}
+
 /* New dialog API */
 @keyframes dialog {
 	0% {
@@ -392,11 +442,13 @@ html[data-color-scheme="dark"] .dialog::backdrop {
 }
 
 .dialog__control {
+	border-top: 1px solid var(--wcfContentBorderInner);
 	column-gap: 10px;
 	display: grid;
 	grid-template-areas: "extra cancel primary";
 	grid-template-columns: minmax(min-content, auto) max-content max-content;
-	margin-top: 30px;
+	margin: 30px calc(var(--dialog-padding) * -1) calc(var(--dialog-padding) * -1);
+	padding: 15px var(--dialog-padding);
 	row-gap: 10px;
 }
 

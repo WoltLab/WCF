@@ -26,7 +26,6 @@ import { dialogFactory } from "./Dialog";
 import { getPhrase } from "../Language";
 import * as DomUtil from "../Dom/Util";
 import { ConfirmationCustom } from "./Confirmation/Custom";
-import { escapeHTML } from "../StringUtil";
 
 type ResultSoftDeleteWithoutReason = {
   result: boolean;
@@ -42,16 +41,37 @@ class ConfirmationPrefab {
   }
 
   async delete(title?: string, affectedObjects: string[] = []): Promise<boolean> {
-    let html = "";
+    const content = document.createDocumentFragment();
     if (affectedObjects.length > 0) {
-      const items = affectedObjects.map((name) => `<li>${escapeHTML(name)}</li>`).join("");
-      html += `<p>${getPhrase("wcf.dialog.confirmation.delete.affectedObjects")}</p>`;
-      html += `<ul class="nativeList">${items}</ul>`;
+      const text = document.createElement("p");
+      text.classList.add("dialog__confirmation__text");
+      text.textContent = getPhrase("wcf.dialog.confirmation.delete.affectedObjects");
+
+      const list = document.createElement("ul");
+      list.classList.add("dialog__confirmation__affectedObjects");
+      for (const name of affectedObjects) {
+        const item = document.createElement("li");
+        item.classList.add("dialog__confirmation__affectedObject");
+        item.textContent = name;
+        list.append(item);
+      }
+
+      content.append(text, list);
     }
-    html += `<p>${getPhrase("wcf.dialog.confirmation.cannotBeUndone")}</p>`;
+
+    const icon = document.createElement("fa-icon");
+    icon.setIcon("circle-exclamation");
+
+    const warningText = document.createElement("span");
+    warningText.textContent = getPhrase("wcf.dialog.confirmation.cannotBeUndone");
+
+    const warning = document.createElement("p");
+    warning.classList.add("dialog__confirmation__warning");
+    warning.append(icon, warningText);
+    content.append(warning);
 
     const dialog = dialogFactory()
-      .fromHtml(html)
+      .fromElement(content)
       .asConfirmation({
         primary: getPhrase("wcf.dialog.button.primary.delete"),
         isDanger: true,

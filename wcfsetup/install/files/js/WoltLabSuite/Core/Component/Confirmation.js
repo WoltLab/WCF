@@ -21,7 +21,7 @@
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  */
-define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util", "./Confirmation/Custom", "../StringUtil"], function (require, exports, tslib_1, Dialog_1, Language_1, DomUtil, Custom_1, StringUtil_1) {
+define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util", "./Confirmation/Custom"], function (require, exports, tslib_1, Dialog_1, Language_1, DomUtil, Custom_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.confirmationFactory = confirmationFactory;
@@ -31,15 +31,31 @@ define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util",
             return new Custom_1.ConfirmationCustom(question);
         }
         async delete(title, affectedObjects = []) {
-            let html = "";
+            const content = document.createDocumentFragment();
             if (affectedObjects.length > 0) {
-                const items = affectedObjects.map((name) => `<li>${(0, StringUtil_1.escapeHTML)(name)}</li>`).join("");
-                html += `<p>${(0, Language_1.getPhrase)("wcf.dialog.confirmation.delete.affectedObjects")}</p>`;
-                html += `<ul class="nativeList">${items}</ul>`;
+                const text = document.createElement("p");
+                text.classList.add("dialog__confirmation__text");
+                text.textContent = (0, Language_1.getPhrase)("wcf.dialog.confirmation.delete.affectedObjects");
+                const list = document.createElement("ul");
+                list.classList.add("dialog__confirmation__affectedObjects");
+                for (const name of affectedObjects) {
+                    const item = document.createElement("li");
+                    item.classList.add("dialog__confirmation__affectedObject");
+                    item.textContent = name;
+                    list.append(item);
+                }
+                content.append(text, list);
             }
-            html += `<p>${(0, Language_1.getPhrase)("wcf.dialog.confirmation.cannotBeUndone")}</p>`;
+            const icon = document.createElement("fa-icon");
+            icon.setIcon("circle-exclamation");
+            const warningText = document.createElement("span");
+            warningText.textContent = (0, Language_1.getPhrase)("wcf.dialog.confirmation.cannotBeUndone");
+            const warning = document.createElement("p");
+            warning.classList.add("dialog__confirmation__warning");
+            warning.append(icon, warningText);
+            content.append(warning);
             const dialog = (0, Dialog_1.dialogFactory)()
-                .fromHtml(html)
+                .fromElement(content)
                 .asConfirmation({
                 primary: (0, Language_1.getPhrase)("wcf.dialog.button.primary.delete"),
                 isDanger: true,
