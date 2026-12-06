@@ -62,7 +62,7 @@ class LabelFilter extends AbstractFilter
         }
 
         $list->getConditionBuilder()->add(
-            "{$list->getDatabaseTableAlias()}.{$list->getDatabaseTableIndexName()} IN (
+            "{$this->getObjectIDColumnName($list)} IN (
                 SELECT  objectID
                 FROM    wcf1_label_object
                 WHERE   objectTypeID = ?
@@ -92,13 +92,25 @@ class LabelFilter extends AbstractFilter
         $conditions->add('labelID IN (?)', [$labelIDs]);
 
         $list->getConditionBuilder()->add(
-            "{$list->getDatabaseTableAlias()}.{$list->getDatabaseTableIndexName()} NOT IN (
+            "{$this->getObjectIDColumnName($list)} NOT IN (
                 SELECT  objectID
                 FROM    wcf1_label_object
                 WHERE   {$conditions}
             )",
             $conditions->getParameters()
         );
+    }
+
+    /**
+     * Returns the column that holds the id of the labeled object. This is the
+     * primary key of the list unless a database column has been given, e.g.
+     * if the labels are assigned to a parent object.
+     *
+     * @param DatabaseObjectList<DatabaseObject> $list
+     */
+    private function getObjectIDColumnName(DatabaseObjectList $list): string
+    {
+        return $this->databaseColumn ?: $list->getDatabaseTableAlias() . '.' . $list->getDatabaseTableIndexName();
     }
 
     #[\Override]
