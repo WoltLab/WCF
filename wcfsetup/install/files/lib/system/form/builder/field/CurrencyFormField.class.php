@@ -19,13 +19,13 @@ use wcf\util\HtmlString;
 class CurrencyFormField extends AbstractNumericFormField
 {
     /**
-     * @return 0|float
+     * @return 0|float|null
      */
     #[\Override]
     public function getSaveValue()
     {
-        if ($this->getValue() === null && !$this->isNullable()) {
-            return 0;
+        if ($this->getValue() === null) {
+            return $this->isNullable() ? null : 0;
         }
 
         return \round($this->getValue() * 100);
