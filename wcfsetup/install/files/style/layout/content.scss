@@ -83,8 +83,7 @@
 			display: flex;
 			flex-wrap: wrap;
 			justify-content: flex-end;
-			margin-bottom: -5px;
-			margin-left: -5px;
+			gap: 5px;
 			white-space: nowrap;
 
 			> li {
@@ -94,21 +93,12 @@
 
 		.button {
 			display: flex;
-			margin-left: 5px;
-			margin-bottom: 5px;
 			overflow: hidden;
 			text-overflow: ellipsis;
 		}
 
 		.dropdown {
 			display: flex;
-			margin-left: 5px;
-			margin-bottom: 5px;
-
-			.button {
-				margin-left: 0;
-				margin-bottom: 0;
-			}
 		}
 	}
 
