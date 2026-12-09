@@ -48,12 +48,29 @@ class MySQLDatabase extends Database
             // throw PDOException instead of dumb false return values
             $driverOptions[\PDO::ATTR_ERRMODE] = \PDO::ERRMODE_EXCEPTION;
 
+            $usePersistentConnection = \defined('ENABLE_ENTERPRISE_MODE')
+                && \ENABLE_ENTERPRISE_MODE === 1
+                && \function_exists('woltlab_mysql_reset_connection');
+            if ($usePersistentConnection) {
+                $driverOptions[\PDO::ATTR_PERSISTENT] = true;
+            }
+
             $dsn = 'mysql:host=' . $this->host . ';port=' . $this->port;
             if (!$this->tryToCreateDatabase) {
                 $dsn .= ';dbname=' . $this->database;
             }
 
             $this->pdo = new \PDO($dsn, $this->user, $this->password, $driverOptions);
+            if ($usePersistentConnection) {
+                // A reused persistent connection keeps the session state of the previous request.
+                if (woltlab_mysql_reset_connection($this->pdo) === false) {
+                    // The failed reset closed the connection, so PDO replaces it with a new one.
+                    $this->pdo = new \PDO($dsn, $this->user, $this->password, $driverOptions);
+                }
+
+                // The reset reverts the session variables set by the init command.
+                $this->pdo->exec($driverOptions[\PDO::MYSQL_ATTR_INIT_COMMAND]);
+            }
             $this->setAttributes();
 
             if ($this->tryToCreateDatabase) {
