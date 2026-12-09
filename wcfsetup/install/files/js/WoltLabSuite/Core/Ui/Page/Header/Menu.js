@@ -77,6 +77,10 @@ define(["require", "exports", "tslib", "../../../Environment", "WoltLabSuite/Cor
     function setMarginLeft(offset) {
         _marginLeft = Math.min(_marginLeft + offset, 0);
         _firstElement.style.setProperty("margin-left", `${_marginLeft}px`, "");
+        // The menu moves instantly, there is no `transitionend` event.
+        if (UiScreen.prefersReducedMotion()) {
+            rebuildVisibility();
+        }
     }
     /**
      * Toggles button overlays and rebuilds the list

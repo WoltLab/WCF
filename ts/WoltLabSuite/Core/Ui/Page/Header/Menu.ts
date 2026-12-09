@@ -88,6 +88,11 @@ function setMarginLeft(offset: number): void {
   _marginLeft = Math.min(_marginLeft + offset, 0);
 
   _firstElement.style.setProperty("margin-left", `${_marginLeft}px`, "");
+
+  // The menu moves instantly, there is no `transitionend` event.
+  if (UiScreen.prefersReducedMotion()) {
+    rebuildVisibility();
+  }
 }
 
 /**

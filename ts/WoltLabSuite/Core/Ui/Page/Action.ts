@@ -9,6 +9,7 @@
 import * as Core from "../../Core";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import * as UiScreen from "../../Ui/Screen";
+import { getScrollBehavior } from "../Scroll";
 
 const _buttons = new Map<string, HTMLElement>();
 
@@ -74,7 +75,7 @@ function scrollToTop(event: MouseEvent): void {
   event.preventDefault();
 
   const topAnchor = document.getElementById("top")!;
-  topAnchor.scrollIntoView({ behavior: "smooth" });
+  topAnchor.scrollIntoView({ behavior: getScrollBehavior() });
 }
 
 /**

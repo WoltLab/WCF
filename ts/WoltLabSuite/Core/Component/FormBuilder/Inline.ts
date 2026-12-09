@@ -24,6 +24,7 @@ import * as FormBuilderManager from "../../Form/Builder/Manager";
 import { getCkeditor } from "../Ckeditor";
 import { clearQuotesForEditor } from "../Quote/Storage";
 import { deleteUnsavedAttachments } from "../Attachment/List";
+import { getScrollBehavior } from "../../Ui/Scroll";
 
 type ResponseSubmitForm =
   | {
@@ -185,7 +186,7 @@ class InlineForm<T> implements InlineFormHandle {
 
   #scrollToFirstError(): void {
     const error = this.#container.querySelector('.formField__errors, woltlab-core-notice[type="error"]');
-    error?.scrollIntoView({ behavior: "smooth", block: "center" });
+    error?.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
   }
 }
 

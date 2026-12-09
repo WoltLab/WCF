@@ -108,6 +108,12 @@
 		opacity: 1;
 		transform: translateY(0);
 	}
+
+	/* Fades in place, the opacity transition must remain, because the element is
+	   removed on `transitionend`. */
+	@media (prefers-reduced-motion: reduce) {
+		transform: none;
+	}
 }
 
 /* Prevents the fading out popover from catching the pointer. The selector must

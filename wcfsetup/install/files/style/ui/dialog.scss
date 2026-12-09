@@ -354,6 +354,21 @@
 	display: none;
 }
 
+@keyframes dialogFadeIn {
+	0% {
+		opacity: 0;
+	}
+	100% {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dialog {
+		animation-name: dialogFadeIn;
+	}
+}
+
 @keyframes dialogBackdrop {
 	0% {
 		opacity: 0;

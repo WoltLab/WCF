@@ -66,6 +66,36 @@
 	animation-duration: 0.24s;
 }
 
+/* Fades instead of sliding, the closing animation must still run, because the
+   element is removed on `animationend`. */
+@keyframes snackbarFadeIn {
+	0% {
+		opacity: 0;
+	}
+	100% {
+		opacity: 1;
+	}
+}
+
+@keyframes snackbarFadeOut {
+	0% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.snackbar {
+		animation-name: snackbarFadeIn;
+	}
+
+	.snackbar--closing {
+		animation-name: snackbarFadeOut;
+	}
+}
+
 .snackbar--success {
 	background-color: var(--wcfStatusSuccessBackground);
 	border-color: var(--wcfStatusSuccessBorder);

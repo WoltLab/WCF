@@ -113,6 +113,10 @@
 		.collapsibleButton {
 			cursor: pointer;
 			transition: transform 0.12s linear;
+
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
 		}
 	}
 }

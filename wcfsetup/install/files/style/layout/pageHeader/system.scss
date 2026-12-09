@@ -272,6 +272,10 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 
 		fa-icon {
 			transition: transform 0.16s ease;
+
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
 		}
 
 		&[aria-expanded="true"] fa-icon {
@@ -800,6 +804,10 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 
 		fa-icon {
 			transition: transform 0.16s ease;
+
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
 		}
 
 		&[aria-expanded="true"] fa-icon {
@@ -876,6 +884,10 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		fa-icon {
 			color: var(--wcfUserMenuTextDimmed);
 			transition: transform 0.16s ease;
+
+			@media (prefers-reduced-motion: reduce) {
+				transition: none;
+			}
 		}
 
 		&[aria-expanded="true"] fa-icon {

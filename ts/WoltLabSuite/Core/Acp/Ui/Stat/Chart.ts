@@ -14,6 +14,8 @@ import { setup as setupDateAdapter } from "WoltLabSuite/Core/Component/Chart/Dat
 import DatePicker from "WoltLabSuite/Core/Date/Picker";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import { formatNumeric } from "WoltLabSuite/Core/StringUtil";
+import { prefersReducedMotion } from "WoltLabSuite/Core/Ui/Screen";
+import { getScrollBehavior } from "WoltLabSuite/Core/Ui/Scroll";
 
 type Point = { x: number; y: number };
 
@@ -171,7 +173,7 @@ function createChart(container: HTMLElement): Chart<"line", Point[]> {
     type: "line",
     data: { datasets: [] },
     options: {
-      animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined,
+      animation: prefersReducedMotion() ? false : undefined,
       maintainAspectRatio: false,
       interaction: {
         mode: "index",
@@ -313,7 +315,7 @@ export function setup(): void {
   document.getElementById("statRefreshButton")!.addEventListener("click", () => {
     void refresh(container, noData, tableView);
 
-    document.querySelector(".contentHeader > .contentTitle")!.scrollIntoView({ behavior: "smooth" });
+    document.querySelector(".contentHeader > .contentTitle")!.scrollIntoView({ behavior: getScrollBehavior() });
   });
 
   new MutationObserver(() => {

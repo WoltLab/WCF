@@ -17,7 +17,7 @@
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.3
  */
-define(["require", "exports", "tslib", "../../Ajax/Backend", "../../Dom/Util", "../../Form/Builder/Manager", "../Ckeditor", "../Quote/Storage", "../Attachment/List"], function (require, exports, tslib_1, Backend_1, DomUtil, FormBuilderManager, Ckeditor_1, Storage_1, List_1) {
+define(["require", "exports", "tslib", "../../Ajax/Backend", "../../Dom/Util", "../../Form/Builder/Manager", "../Ckeditor", "../Quote/Storage", "../Attachment/List", "../../Ui/Scroll"], function (require, exports, tslib_1, Backend_1, DomUtil, FormBuilderManager, Ckeditor_1, Storage_1, List_1, Scroll_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setupInlineForm = setupInlineForm;
@@ -131,7 +131,7 @@ define(["require", "exports", "tslib", "../../Ajax/Backend", "../../Dom/Util", "
         }
         #scrollToFirstError() {
             const error = this.#container.querySelector('.formField__errors, woltlab-core-notice[type="error"]');
-            error?.scrollIntoView({ behavior: "smooth", block: "center" });
+            error?.scrollIntoView({ behavior: (0, Scroll_1.getScrollBehavior)(), block: "center" });
         }
     }
     /**

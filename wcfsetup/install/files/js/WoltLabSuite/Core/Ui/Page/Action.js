@@ -5,7 +5,7 @@
  * @copyright  2001-2020 WoltLab GmbH
  * @license  GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "../../Core", "WoltLabSuite/Core/Language", "../../Ui/Screen"], function (require, exports, tslib_1, Core, Language_1, UiScreen) {
+define(["require", "exports", "tslib", "../../Core", "WoltLabSuite/Core/Language", "../../Ui/Screen", "../Scroll"], function (require, exports, tslib_1, Core, Language_1, UiScreen, Scroll_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
@@ -68,7 +68,7 @@ define(["require", "exports", "tslib", "../../Core", "WoltLabSuite/Core/Language
     function scrollToTop(event) {
         event.preventDefault();
         const topAnchor = document.getElementById("top");
-        topAnchor.scrollIntoView({ behavior: "smooth" });
+        topAnchor.scrollIntoView({ behavior: (0, Scroll_1.getScrollBehavior)() });
     }
     /**
      * Toggles the container's visibility.

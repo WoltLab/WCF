@@ -68,6 +68,10 @@
 
 			&:first-child {
 				transition: margin-left 0.24s ease-in-out;
+
+				@media (prefers-reduced-motion: reduce) {
+					transition: none;
+				}
 			}
 
 			> a {

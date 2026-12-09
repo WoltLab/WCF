@@ -95,6 +95,13 @@ html[data-color-scheme="dark"] .entryCardList__item__buttons {
 	}
 }
 
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+	.entryCardList__item:not(:hover) .entryCardList__item__buttons,
+	.entryCardList__item:hover .entryCardList__item__image__element {
+		transform: none;
+	}
+}
+
 .entryCardList__item__badges {
 	align-items: flex-start;
 	display: flex;

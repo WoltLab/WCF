@@ -90,6 +90,13 @@ export function is(query: string): boolean {
 }
 
 /**
+ * Returns true if the user has requested to minimize non-essential motion.
+ */
+export function prefersReducedMotion(): boolean {
+  return is("(prefers-reduced-motion: reduce)");
+}
+
+/**
  * Disables scrolling of body element.
  */
 export function scrollDisable(): void {

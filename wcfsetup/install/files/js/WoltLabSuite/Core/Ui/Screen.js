@@ -11,6 +11,7 @@ define(["require", "exports", "tslib", "../Core"], function (require, exports, t
     exports.on = on;
     exports.remove = remove;
     exports.is = is;
+    exports.prefersReducedMotion = prefersReducedMotion;
     exports.scrollDisable = scrollDisable;
     exports.scrollEnable = scrollEnable;
     exports.pageOverlayOpen = pageOverlayOpen;
@@ -84,6 +85,12 @@ define(["require", "exports", "tslib", "../Core"], function (require, exports, t
      */
     function is(query) {
         return _getQueryObject(query).mql.matches;
+    }
+    /**
+     * Returns true if the user has requested to minimize non-essential motion.
+     */
+    function prefersReducedMotion() {
+        return is("(prefers-reduced-motion: reduce)");
     }
     /**
      * Disables scrolling of body element.

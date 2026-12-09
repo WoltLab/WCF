@@ -65,6 +65,10 @@ iframe.instagram-media {
 	scroll-behavior: smooth;
 	scroll-snap-type: x mandatory;
 
+	@media (prefers-reduced-motion: reduce) {
+		scroll-behavior: auto;
+	}
+
 	@media (hover: hover) {
 		scrollbar-width: none;
 

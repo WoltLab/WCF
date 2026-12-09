@@ -1,6 +1,7 @@
-define(["require", "exports", "tslib", "../Dom/Util"], function (require, exports, tslib_1, Util_1) {
+define(["require", "exports", "tslib", "../Dom/Util", "./Screen"], function (require, exports, tslib_1, Util_1, Screen_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
+    exports.getScrollBehavior = getScrollBehavior;
     exports.element = element;
     exports.isCurrentlyScrolling = isCurrentlyScrolling;
     Util_1 = tslib_1.__importDefault(Util_1);
@@ -33,12 +34,19 @@ define(["require", "exports", "tslib", "../Dom/Util"], function (require, export
         return Number.isNaN(value) ? 0 : value;
     }
     /**
+     * Returns the scroll behavior for programmatic scrolling, scrolling instantly
+     * if the user has requested to minimize non-essential motion.
+     */
+    function getScrollBehavior() {
+        return (0, Screen_1.prefersReducedMotion)() ? "instant" : "smooth";
+    }
+    /**
      * Scrolls to target element, optionally invoking the provided callback once scrolling has ended.
      *
      * @param       {Element}       element         target element
      * @param       {function=}     callback        callback invoked once scrolling has ended
      */
-    function element(element, callback, behavior = "smooth") {
+    function element(element, callback, behavior = getScrollBehavior()) {
         if (!(element instanceof HTMLElement)) {
             throw new TypeError("Expected a valid DOM element.");
         }

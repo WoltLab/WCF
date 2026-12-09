@@ -299,6 +299,27 @@ html.mobile .userMenuContent.userMenuContentScrollable {
 	left: 10px;
 }
 
+/* The unread indicator and the mark as read button cross-fade in place. */
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+	.userMenuButton:hover,
+	.userMenuItemMarkAsRead:hover {
+		transform: none;
+	}
+
+	.userMenuItemUnread::before,
+	.userMenuItemMarkAsRead {
+		transition: opacity 0.12s ease-in-out;
+	}
+
+	.userMenuItem:hover .userMenuItemUnread::before {
+		left: 7px;
+	}
+
+	.userMenuItem:not(:hover) .userMenuItemMarkAsRead {
+		left: 0;
+	}
+}
+
 .userMenuFooter {
 	border-top: 1px solid var(--wcfUserMenuBorder);
 	padding: 10px;

@@ -7,6 +7,7 @@
  * @license  GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 import DomUtil from "../Dom/Util";
+import { prefersReducedMotion } from "./Screen";
 
 type Callback = () => void;
 
@@ -45,12 +46,24 @@ function getScrollPaddingTop(): number {
 }
 
 /**
+ * Returns the scroll behavior for programmatic scrolling, scrolling instantly
+ * if the user has requested to minimize non-essential motion.
+ */
+export function getScrollBehavior(): ScrollBehavior {
+  return prefersReducedMotion() ? "instant" : "smooth";
+}
+
+/**
  * Scrolls to target element, optionally invoking the provided callback once scrolling has ended.
  *
  * @param       {Element}       element         target element
  * @param       {function=}     callback        callback invoked once scrolling has ended
  */
-export function element(element: HTMLElement, callback?: Callback, behavior: ScrollBehavior = "smooth"): void {
+export function element(
+  element: HTMLElement,
+  callback?: Callback,
+  behavior: ScrollBehavior = getScrollBehavior(),
+): void {
   if (!(element instanceof HTMLElement)) {
     throw new TypeError("Expected a valid DOM element.");
   } else if (callback !== undefined && typeof callback !== "function") {

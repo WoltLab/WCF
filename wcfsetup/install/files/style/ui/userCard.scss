@@ -75,6 +75,12 @@
 	}
 }
 
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+	.userCard:hover .userCard__header__background__image {
+		transform: none;
+	}
+}
+
 .userCard__header__avatar {
 	align-self: start;
 	background-color: var(--wcfContentBackground);

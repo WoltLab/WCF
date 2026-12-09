@@ -7,7 +7,7 @@
  * @since 6.3
  * @woltlabExcludeBundle all
  */
-define(["require", "exports", "tslib", "chart.js", "WoltLabSuite/Core/Api/Stats/GetStats", "WoltLabSuite/Core/Component/Chart/DateAdapter", "WoltLabSuite/Core/Date/Picker", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/StringUtil"], function (require, exports, tslib_1, chart_js_1, GetStats_1, DateAdapter_1, Picker_1, Language_1, StringUtil_1) {
+define(["require", "exports", "tslib", "chart.js", "WoltLabSuite/Core/Api/Stats/GetStats", "WoltLabSuite/Core/Component/Chart/DateAdapter", "WoltLabSuite/Core/Date/Picker", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/StringUtil", "WoltLabSuite/Core/Ui/Screen", "WoltLabSuite/Core/Ui/Scroll"], function (require, exports, tslib_1, chart_js_1, GetStats_1, DateAdapter_1, Picker_1, Language_1, StringUtil_1, Screen_1, Scroll_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
@@ -132,7 +132,7 @@ define(["require", "exports", "tslib", "chart.js", "WoltLabSuite/Core/Api/Stats/
             type: "line",
             data: { datasets: [] },
             options: {
-                animation: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : undefined,
+                animation: (0, Screen_1.prefersReducedMotion)() ? false : undefined,
                 maintainAspectRatio: false,
                 interaction: {
                     mode: "index",
@@ -249,7 +249,7 @@ define(["require", "exports", "tslib", "chart.js", "WoltLabSuite/Core/Api/Stats/
         const tableView = document.getElementById("statTable");
         document.getElementById("statRefreshButton").addEventListener("click", () => {
             void refresh(container, noData, tableView);
-            document.querySelector(".contentHeader > .contentTitle").scrollIntoView({ behavior: "smooth" });
+            document.querySelector(".contentHeader > .contentTitle").scrollIntoView({ behavior: (0, Scroll_1.getScrollBehavior)() });
         });
         new MutationObserver(() => {
             if (chart !== undefined) {

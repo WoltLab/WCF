@@ -31,6 +31,10 @@
 						left 0.12s linear,
 						width 0.12s linear;
 					width: 100%;
+
+					@media (prefers-reduced-motion: reduce) {
+						transition: none;
+					}
 				}
 
 				> a {
@@ -69,6 +73,13 @@
 
 				> li:first-child {
 					transition: margin-left 0.24s linear;
+				}
+
+				@media (prefers-reduced-motion: reduce) {
+					&,
+					> li:first-child {
+						transition: none;
+					}
 				}
 			}
 		}
