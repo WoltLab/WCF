@@ -15,7 +15,7 @@ type PropertiesMap = Map<string, string>;
 
 const _dependencyHiddenNodes = new Set<HTMLElement>();
 const _fields = new Map<string, HTMLElement>();
-const _forms = new WeakSet<HTMLElement>();
+const _forms = new Map<string, HTMLElement>();
 const _nodeDependencies = new Map<string, FormBuilderFormFieldDependency[]>();
 const _validatedFieldProperties = new WeakMap<HTMLElement, PropertiesMap>();
 
@@ -255,28 +255,26 @@ export function register(formId: string): void {
     throw new Error("Unknown element with id '" + formId + "'");
   }
 
-  if (_forms.has(form)) {
+  if (_forms.get(formId) === form) {
     throw new Error("Form with id '" + formId + "' has already been registered.");
   }
 
-  _forms.add(form);
+  _forms.set(formId, form);
 }
 
 /**
  * Unregisters the form with the given id and all of its dependencies.
  */
 export function unregister(formId: string): void {
-  const form = document.getElementById(formId);
+  // The form is not looked up in the document, because it may have already
+  // been removed from it, e.g. when it was replaced after being submitted.
+  const form = _forms.get(formId);
 
-  if (form === null) {
-    throw new Error("Unknown element with id '" + formId + "'");
-  }
-
-  if (!_forms.has(form)) {
+  if (form === undefined) {
     throw new Error("Form with id '" + formId + "' has not been registered.");
   }
 
-  _forms.delete(form);
+  _forms.delete(formId);
 
   _dependencyHiddenNodes.forEach((hiddenNode) => {
     if (form.contains(hiddenNode)) {
@@ -284,9 +282,11 @@ export function unregister(formId: string): void {
     }
   });
   _nodeDependencies.forEach((dependencies, nodeId) => {
-    if (form.contains(document.getElementById(nodeId))) {
-      _nodeDependencies.delete(nodeId);
+    if (form.querySelector(`#${CSS.escape(nodeId)}`) === null) {
+      return;
     }
+
+    _nodeDependencies.delete(nodeId);
 
     dependencies.forEach((dependency) => {
       dependency.getFields().forEach((field) => {

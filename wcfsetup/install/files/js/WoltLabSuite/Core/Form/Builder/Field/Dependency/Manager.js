@@ -20,7 +20,7 @@ define(["require", "exports", "tslib", "../../../../Dom/Util", "../../../../Even
     EventHandler = tslib_1.__importStar(EventHandler);
     const _dependencyHiddenNodes = new Set();
     const _fields = new Map();
-    const _forms = new WeakSet();
+    const _forms = new Map();
     const _nodeDependencies = new Map();
     const _validatedFieldProperties = new WeakMap();
     let _checkingContainers = false;
@@ -219,32 +219,32 @@ define(["require", "exports", "tslib", "../../../../Dom/Util", "../../../../Even
         if (form === null) {
             throw new Error("Unknown element with id '" + formId + "'");
         }
-        if (_forms.has(form)) {
+        if (_forms.get(formId) === form) {
             throw new Error("Form with id '" + formId + "' has already been registered.");
         }
-        _forms.add(form);
+        _forms.set(formId, form);
     }
     /**
      * Unregisters the form with the given id and all of its dependencies.
      */
     function unregister(formId) {
-        const form = document.getElementById(formId);
-        if (form === null) {
-            throw new Error("Unknown element with id '" + formId + "'");
-        }
-        if (!_forms.has(form)) {
+        // The form is not looked up in the document, because it may have already
+        // been removed from it, e.g. when it was replaced after being submitted.
+        const form = _forms.get(formId);
+        if (form === undefined) {
             throw new Error("Form with id '" + formId + "' has not been registered.");
         }
-        _forms.delete(form);
+        _forms.delete(formId);
         _dependencyHiddenNodes.forEach((hiddenNode) => {
             if (form.contains(hiddenNode)) {
                 _dependencyHiddenNodes.delete(hiddenNode);
             }
         });
         _nodeDependencies.forEach((dependencies, nodeId) => {
-            if (form.contains(document.getElementById(nodeId))) {
-                _nodeDependencies.delete(nodeId);
+            if (form.querySelector(`#${CSS.escape(nodeId)}`) === null) {
+                return;
             }
+            _nodeDependencies.delete(nodeId);
             dependencies.forEach((dependency) => {
                 dependency.getFields().forEach((field) => {
                     _fields.delete(field.id);
