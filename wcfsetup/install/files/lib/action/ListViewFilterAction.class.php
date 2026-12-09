@@ -115,20 +115,25 @@ final class ListViewFilterAction implements RequestHandlerInterface
             WCF::getLanguage()->get('wcf.global.filter')
         );
 
-        $container = FormContainer::create('container');
-        $container->addClass('listView__filter__list');
-        $form->appendChild($container);
-
-        foreach ($listView->getAvailableFilters() as $filter) {
-            $formField = $filter->getFormField();
-
-            if (isset($values[$filter->getId()])) {
-                $value = $filter->unserializeValue($values[$filter->getId()]);
-                $formField->value($value);
+        foreach ($listView->getAvailableFilterGroups() as $group) {
+            $container = FormContainer::create($group->label === null ? 'container' : 'filterGroup_' . $group->id);
+            $container->addClass('listView__filter__list');
+            if ($group->label !== null) {
+                $container->label($group->label);
             }
+            $form->appendChild($container);
 
-            $formField->addClass('listView__filter__item');
-            $container->appendChild($formField);
+            foreach ($group->filters as $filter) {
+                $formField = $filter->getFormField();
+
+                if (isset($values[$filter->getId()])) {
+                    $value = $filter->unserializeValue($values[$filter->getId()]);
+                    $formField->value($value);
+                }
+
+                $formField->addClass('listView__filter__item');
+                $container->appendChild($formField);
+            }
         }
 
         $form->markRequiredFields(false);

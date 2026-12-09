@@ -19,8 +19,10 @@ use wcf\system\interaction\InteractionContextMenuComponent;
 use wcf\system\interaction\InteractionContextMenuComponentConfiguration;
 use wcf\system\request\LinkHandler;
 use wcf\system\view\filter\IViewFilter;
+use wcf\system\view\filter\ViewFilterGroup;
 use wcf\system\view\ViewPrimaryButton;
 use wcf\system\WCF;
+use wcf\util\HtmlString;
 use wcf\util\StringUtil;
 
 /**
@@ -88,6 +90,11 @@ abstract class AbstractGridView
      * @var array<string, IViewFilter>
      */
     private array $availableFilters = [];
+
+    /**
+     * @var array<string, array{id: string, label: HtmlString|string, filterIDs: list<string>}>
+     */
+    private array $filterGroups = [];
 
     /**
      * @var array<string, array{
@@ -1134,6 +1141,74 @@ abstract class AbstractGridView
         $this->init();
 
         return $this->availableFilters;
+    }
+
+    /**
+     * Adds the given filters as a group that is displayed as a separate section with the given label
+     * in the filter dialog.
+     *
+     * @param IViewFilter[] $filters
+     * @since 6.3
+     */
+    public function addAvailableFilterGroup(string $id, HtmlString|string $label, array $filters): void
+    {
+        if (isset($this->filterGroups[$id])) {
+            throw new \InvalidArgumentException("A filter group with the id '{$id}' already exists.");
+        }
+
+        $this->filterGroups[$id] = [
+            'id' => $id,
+            'label' => $label,
+            'filterIDs' => [],
+        ];
+
+        foreach ($filters as $filter) {
+            $this->addAvailableFilter($filter);
+            $this->filterGroups[$id]['filterIDs'][] = $filter->getId();
+        }
+    }
+
+    /**
+     * Returns the available filters grouped by their filter group. Filters that do not belong to a group
+     * are returned first as a group without a label, followed by the groups in the order they were added.
+     * Groups without any available filters are omitted.
+     *
+     * @return list<ViewFilterGroup>
+     * @since 6.3
+     */
+    public function getAvailableFilterGroups(): array
+    {
+        $groupIDs = [];
+        foreach ($this->filterGroups as $group) {
+            foreach ($group['filterIDs'] as $filterID) {
+                $groupIDs[$filterID] = $group['id'];
+            }
+        }
+
+        $ungroupedFilters = [];
+        $groupedFilters = [];
+        foreach ($this->getAvailableFilters() as $filterID => $filter) {
+            if (isset($groupIDs[$filterID])) {
+                $groupedFilters[$groupIDs[$filterID]][] = $filter;
+            } else {
+                $ungroupedFilters[] = $filter;
+            }
+        }
+
+        $groups = [];
+        if ($ungroupedFilters !== []) {
+            $groups[] = new ViewFilterGroup('', null, $ungroupedFilters);
+        }
+
+        foreach ($this->filterGroups as $group) {
+            if (!isset($groupedFilters[$group['id']])) {
+                continue;
+            }
+
+            $groups[] = new ViewFilterGroup($group['id'], $group['label'], $groupedFilters[$group['id']]);
+        }
+
+        return $groups;
     }
 
     /**

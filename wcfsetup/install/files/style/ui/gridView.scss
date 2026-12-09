@@ -356,6 +356,10 @@ html[data-color-scheme="dark"] .gridView__footer__container {
 	margin: 0 !important;
 }
 
+.gridView__filter__list > .formSection__header {
+	grid-column: 1 / -1;
+}
+
 @include screen-xs {
 	.gridView__filter__list {
 		grid-template-columns: 1fr;

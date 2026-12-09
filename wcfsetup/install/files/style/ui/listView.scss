@@ -195,6 +195,10 @@ html[data-color-scheme="dark"] .listView__footer__container {
 	margin: 0 !important;
 }
 
+.listView__filter__list > .formSection__header {
+	grid-column: 1 / -1;
+}
+
 @include screen-xs {
 	.listView__filter__list {
 		grid-template-columns: 1fr;
