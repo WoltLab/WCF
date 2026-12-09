@@ -4090,6 +4090,10 @@ Attachments:
 		<item name="wcf.form.option.shared.sourceCodeLanguage.description"><![CDATA[If no language is selected, it is detected automatically based on the entered source code.]]></item>
 		<item name="wcf.form.option.shared.unit"><![CDATA[Unit]]></item>
 		<item name="wcf.form.option.shared.urlLinkText"><![CDATA[Link Text]]></item>
+		<item name="wcf.form.option.shared.urlDisplayStyle"><![CDATA[Display]]></item>
+		<item name="wcf.form.option.shared.urlDisplayStyle.link"><![CDATA[Link]]></item>
+		<item name="wcf.form.option.shared.urlDisplayStyle.button"><![CDATA[Button]]></item>
+		<item name="wcf.form.option.shared.urlDisplayStyle.buttonPrimary"><![CDATA[Primary Button]]></item>
 		<item name="wcf.form.option.shared.profileNamePattern"><![CDATA[Profile Name Pattern]]></item>
 		<item name="wcf.form.option.shared.profileNamePattern.description"><![CDATA[Regular expression without delimiters that the profile name must match, e.g. <span class="inlineCode">^[A-Za-z0-9_]+$</span>.]]></item>
 		<item name="wcf.form.option.shared.profileNamePattern.error.invalid"><![CDATA[The regular expression is invalid.]]></item>

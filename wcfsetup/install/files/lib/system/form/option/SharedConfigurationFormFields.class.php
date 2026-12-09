@@ -11,6 +11,7 @@ use wcf\system\form\builder\field\FilterableSelectFormField;
 use wcf\system\form\builder\field\FloatFormField;
 use wcf\system\form\builder\field\IFormField;
 use wcf\system\form\builder\field\IntegerFormField;
+use wcf\system\form\builder\field\SelectFormField;
 use wcf\system\form\builder\field\SelectOptionsFormField;
 use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
@@ -87,6 +88,14 @@ final class SharedConfigurationFormFields
                 ->label('wcf.form.option.shared.urlLinkText')
                 ->maximumLength(80)
                 ->minimumLength(2),
+            'urlDisplayStyle' => SelectFormField::create('urlDisplayStyle')
+                ->label('wcf.form.option.shared.urlDisplayStyle')
+                ->phraseChoices([
+                    'link' => 'wcf.form.option.shared.urlDisplayStyle.link',
+                    'button' => 'wcf.form.option.shared.urlDisplayStyle.button',
+                    'buttonPrimary' => 'wcf.form.option.shared.urlDisplayStyle.buttonPrimary',
+                ])
+                ->defaultValue('link'),
             'profileNamePattern' => TextFormField::create('profileNamePattern')
                 ->label('wcf.form.option.shared.profileNamePattern')
                 ->description('wcf.form.option.shared.profileNamePattern.description')

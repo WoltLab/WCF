@@ -4144,6 +4144,10 @@ Dateianhänge:
 		<item name="wcf.form.option.shared.sourceCodeLanguage.description"><![CDATA[Wird keine Sprache ausgewählt, wird sie automatisch anhand des eingegebenen Quellcodes erkannt.]]></item>
 		<item name="wcf.form.option.shared.unit"><![CDATA[Einheit]]></item>
 		<item name="wcf.form.option.shared.urlLinkText"><![CDATA[Linktext]]></item>
+		<item name="wcf.form.option.shared.urlDisplayStyle"><![CDATA[Darstellung]]></item>
+		<item name="wcf.form.option.shared.urlDisplayStyle.link"><![CDATA[Link]]></item>
+		<item name="wcf.form.option.shared.urlDisplayStyle.button"><![CDATA[Button]]></item>
+		<item name="wcf.form.option.shared.urlDisplayStyle.buttonPrimary"><![CDATA[Primär-Button]]></item>
 		<item name="wcf.form.option.shared.profileNamePattern"><![CDATA[Muster für den Profilnamen]]></item>
 		<item name="wcf.form.option.shared.profileNamePattern.description"><![CDATA[Regulärer Ausdruck ohne Begrenzer, dem der Profilname entsprechen muss, z. B. <span class="inlineCode">^[A-Za-z0-9_]+$</span>.]]></item>
 		<item name="wcf.form.option.shared.profileNamePattern.error.invalid"><![CDATA[Der reguläre Ausdruck ist ungültig.]]></item>

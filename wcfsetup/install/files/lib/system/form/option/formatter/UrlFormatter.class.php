@@ -25,8 +25,18 @@ final class UrlFormatter implements IFormOptionFormatter
             $value,
             $linkText !== '' ? $linkText : $this->getTruncatedTitle($value),
             true,
-            true
+            true,
+            $this->getClassName((string)($configuration['urlDisplayStyle'] ?? ''))
         );
+    }
+
+    private function getClassName(string $displayStyle): string
+    {
+        return match ($displayStyle) {
+            'button' => 'button small',
+            'buttonPrimary' => 'button buttonPrimary small',
+            default => '',
+        };
     }
 
     private function getTruncatedTitle(string $href): string

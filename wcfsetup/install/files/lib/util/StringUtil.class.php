@@ -659,12 +659,15 @@ final class StringUtil
 
     /**
      * Generates an anchor tag from given URL.
+     *
+     * @param string $className additional CSS classes of the anchor tag, since 6.3
      */
     public static function getAnchorTag(
         string $url,
         string $title = '',
         bool $encodeTitle = true,
-        bool $isUgc = false
+        bool $isUgc = false,
+        string $className = ''
     ): string {
         $url = self::trim($url);
 
@@ -684,16 +687,18 @@ final class StringUtil
 
         return '<a ' . self::getAnchorTagAttributes(
             $url,
-            $isUgc
+            $isUgc,
+            $className
         ) . '>' . ($encodeTitle ? self::encodeHTML($title) : $title) . '</a>';
     }
 
     /**
      * Generates the attributes for an anchor tag from given URL.
      *
+     * @param string $className additional CSS classes of the anchor tag, since 6.3
      * @since       5.3
      */
-    public static function getAnchorTagAttributes(string $url, bool $isUgc = false): string
+    public static function getAnchorTagAttributes(string $url, bool $isUgc = false, string $className = ''): string
     {
         $external = true;
         if (ApplicationHandler::getInstance()->isInternalURL($url)) {
@@ -701,9 +706,17 @@ final class StringUtil
             $url = \preg_replace('~^https?://~', RouteHandler::getProtocol(), $url);
         }
 
+        $classNames = $external ? 'externalURL' : '';
+        $className = self::trim($className);
+        if ($className !== '') {
+            $classNames = self::trim($classNames . ' ' . $className);
+        }
+
         $attributes = 'href="' . self::encodeHTML($url) . '"';
+        if ($classNames !== '') {
+            $attributes .= ' class="' . self::encodeHTML($classNames) . '"';
+        }
         if ($external) {
-            $attributes .= ' class="externalURL"';
             $rel = 'nofollow';
             if (\EXTERNAL_LINK_TARGET_BLANK !== 0) {
                 $rel .= ' noopener';
