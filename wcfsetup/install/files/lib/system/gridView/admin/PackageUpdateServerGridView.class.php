@@ -96,9 +96,9 @@ final class PackageUpdateServerGridView extends AbstractGridView
         ]);
 
         $provider = new PackageUpdateServerInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(PackageUpdateServerEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
 

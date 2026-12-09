@@ -8,6 +8,7 @@ use wcf\event\interaction\admin\StyleInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\InteractionConfirmationType;
 use wcf\system\interaction\InteractionEffect;
 use wcf\system\interaction\LinkInteraction;
@@ -31,7 +32,8 @@ final class StyleInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
-            new DeleteInteraction('core/styles/%s', static fn(Style $object) => $object->isDefault === 0),
+            new LinkInteraction('export', StyleExportForm::class, 'wcf.acp.style.exportStyle'),
+            new Divider(),
             new RpcInteraction(
                 'set-as-default',
                 'core/styles/%s/set-as-default',
@@ -50,7 +52,6 @@ final class StyleInteractions extends AbstractInteractionProvider
                 ),
                 interactionEffect: InteractionEffect::ReloadList
             ),
-            new LinkInteraction('export', StyleExportForm::class, 'wcf.acp.style.exportStyle'),
             new RpcInteraction(
                 'add-dark-mode',
                 'core/styles/%s/add-dark-mode',
@@ -58,7 +59,9 @@ final class StyleInteractions extends AbstractInteractionProvider
                 InteractionConfirmationType::Custom,
                 'wcf.acp.style.addDarkMode.question',
                 static fn(Style $style) => $style->hasDarkMode === 0 && $style->isTainted !== 0
-            )
+            ),
+            new Divider(),
+            new DeleteInteraction('core/styles/%s', static fn(Style $object) => $object->isDefault === 0)
         ]);
 
         EventHandler::getInstance()->fire(

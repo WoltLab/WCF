@@ -107,9 +107,9 @@ final class UserGroupGridView extends AbstractGridView
         ]);
 
         $provider = new UserGroupInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(UserGroupEditForm::class, static fn(UserGroup $group) => $group->isEditable()),
             new Divider(),
-            new EditInteraction(UserGroupEditForm::class, static fn(UserGroup $group) => $group->isEditable())
         ]);
         $this->setInteractionProvider($provider);
 

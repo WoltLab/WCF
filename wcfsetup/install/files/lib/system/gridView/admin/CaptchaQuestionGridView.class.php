@@ -63,9 +63,9 @@ final class CaptchaQuestionGridView extends AbstractGridView
         ]);
 
         $provider = new CaptchaQuestionInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(CaptchaQuestionEditForm::class),
             new Divider(),
-            new EditInteraction(CaptchaQuestionEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new CaptchaQuestionBulkInteractions());

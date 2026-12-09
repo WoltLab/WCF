@@ -43,6 +43,24 @@ final class UserInteractions extends AbstractInteractionProvider
     {
         $this->addInteractions([
             new LinkableObjectInteraction('view', 'wcf.acp.user.action.viewProfile'),
+            new LinkInteraction(
+                'send-mail',
+                UserMailForm::class,
+                'wcf.acp.user.action.sendMail',
+                static fn(User $user) => $user->canMail()
+            ),
+            new LinkInteraction(
+                'permissions',
+                UserPermissionListPage::class,
+                'wcf.acp.user.action.permissions',
+                static fn(User $user) => $user->canEdit()
+            ),
+            new DownloadLinkInteraction(
+                'export-gdpr',
+                UserExportGdprAction::class,
+                'wcf.acp.user.exportGdpr',
+                static fn(User $user) => $user->canExportGdpr()
+            ),
             new Divider(),
             new RpcInteraction(
                 'enable',
@@ -134,18 +152,6 @@ final class UserInteractions extends AbstractInteractionProvider
                 isAvailableCallback: static fn(User $user) => $user->disableSignature === 1
                     && $user->canDisableSignature()
             ),
-            new LinkInteraction(
-                'send-mail',
-                UserMailForm::class,
-                'wcf.acp.user.action.sendMail',
-                static fn(User $user) => $user->canMail()
-            ),
-            new LinkInteraction(
-                'permissions',
-                UserPermissionListPage::class,
-                'wcf.acp.user.action.permissions',
-                static fn(User $user) => $user->canEdit()
-            ),
             new RpcInteraction(
                 'send-new-password',
                 'core/users/%s/send-new-password',
@@ -177,18 +183,13 @@ final class UserInteractions extends AbstractInteractionProvider
                 ),
                 static fn(User $user) => $user->canDisableMultifactor()
             ),
-            new DownloadLinkInteraction(
-                'export-gdpr',
-                UserExportGdprAction::class,
-                'wcf.acp.user.exportGdpr',
-                static fn(User $user) => $user->canExportGdpr()
-            ),
+            new Divider(),
+            new UserContentRemoveInteraction(),
             new Divider(),
             new DeleteInteraction(
                 'core/users/%s',
                 static fn(User $user) => $user->canDelete()
             ),
-            new UserContentRemoveInteraction(),
         ]);
 
         EventHandler::getInstance()->fire(

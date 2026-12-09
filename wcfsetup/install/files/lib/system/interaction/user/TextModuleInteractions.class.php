@@ -8,6 +8,7 @@ use wcf\event\interaction\user\TextModuleInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\FormBuilderDialogInteraction;
 use wcf\system\request\LinkHandler;
 
@@ -30,6 +31,7 @@ final class TextModuleInteractions extends AbstractInteractionProvider
                 'wcf.global.button.edit',
                 static fn() => TextModule::canUse()
             ),
+            new Divider(),
             new DeleteInteraction(
                 'core/text-modules/%s',
                 static fn() => TextModule::canUse()

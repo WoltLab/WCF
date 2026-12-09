@@ -26,18 +26,19 @@ final class MediaInteractions extends AbstractInteractionProvider
     public function __construct()
     {
         $this->addInteractions([
-            new LinkableObjectInteraction(
-                'open',
-                'wcf.media.button.open',
-                static fn(Media $media) => $media->getFile() !== null
-            ),
-            new Divider(),
             new FormBuilderDialogInteraction(
                 'edit',
                 LinkHandler::getInstance()->getControllerLink(MediaEditAction::class, ['id' => '%s']),
                 'wcf.global.button.edit',
                 static fn(Media $media) => $media->canManage()
             ),
+            new Divider(),
+            new LinkableObjectInteraction(
+                'open',
+                'wcf.media.button.open',
+                static fn(Media $media) => $media->getFile() !== null
+            ),
+            new Divider(),
             new DeleteInteraction(
                 'core/media/%s',
                 static fn(Media $media) => $media->canManage()

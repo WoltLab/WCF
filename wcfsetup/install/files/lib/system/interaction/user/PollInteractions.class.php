@@ -8,6 +8,7 @@ use wcf\event\interaction\user\PollInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\FormBuilderDialogInteraction;
 use wcf\system\request\LinkHandler;
 
@@ -30,6 +31,7 @@ final class PollInteractions extends AbstractInteractionProvider
                 'wcf.global.button.edit',
                 static fn(Poll $poll) => $poll->canManage()
             ),
+            new Divider(),
             new DeleteInteraction(
                 'core/polls/%s',
                 static fn(Poll $poll) => $poll->canManage()

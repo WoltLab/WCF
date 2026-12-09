@@ -9,6 +9,7 @@ use wcf\event\interaction\admin\ArticleInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\FormBuilderDialogInteraction;
 use wcf\system\interaction\InteractionConfirmationType;
 use wcf\system\interaction\InteractionEffect;
@@ -45,26 +46,7 @@ final class ArticleInteractions extends AbstractInteractionProvider
 
         $this->addInteractions([
             new LinkableObjectInteraction('view', 'wcf.acp.article.button.viewArticle'),
-            new SoftDeleteInteraction('core/articles/%s/soft-delete', function (ViewableArticle|Article $article): bool {
-                if (!$article->canDelete()) {
-                    return false;
-                }
-
-                return $article->isDeleted !== 1;
-            }),
-            new RestoreInteraction('core/articles/%s/restore', function (ViewableArticle|Article $article): bool {
-                if (!$article->canDelete()) {
-                    return false;
-                }
-
-                return $article->isDeleted === 1;
-            }),
-            new DeleteInteraction('core/articles/%s', function (ViewableArticle|Article $article): bool {
-                if (!$article->canDelete()) {
-                    return false;
-                }
-                return $article->isDeleted === 1;
-            }),
+            new Divider(),
             new RpcInteraction(
                 'publish',
                 'core/articles/%s/publish',
@@ -138,6 +120,27 @@ final class ArticleInteractions extends AbstractInteractionProvider
                 static fn(Article $article): bool => $article->canEdit() && $article->isDeleted === 0,
                 InteractionEffect::Redirect
             ),
+            new Divider(),
+            new SoftDeleteInteraction('core/articles/%s/soft-delete', function (ViewableArticle|Article $article): bool {
+                if (!$article->canDelete()) {
+                    return false;
+                }
+
+                return $article->isDeleted !== 1;
+            }),
+            new RestoreInteraction('core/articles/%s/restore', function (ViewableArticle|Article $article): bool {
+                if (!$article->canDelete()) {
+                    return false;
+                }
+
+                return $article->isDeleted === 1;
+            }),
+            new DeleteInteraction('core/articles/%s', function (ViewableArticle|Article $article): bool {
+                if (!$article->canDelete()) {
+                    return false;
+                }
+                return $article->isDeleted === 1;
+            }),
         ]);
 
         EventHandler::getInstance()->fire(

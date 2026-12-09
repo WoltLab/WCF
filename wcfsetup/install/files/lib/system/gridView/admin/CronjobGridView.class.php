@@ -113,9 +113,9 @@ final class CronjobGridView extends AbstractGridView
         ]);
 
         $interaction = new CronjobInteractions();
-        $interaction->addInteractions([
-            new Divider(),
+        $interaction->prependInteractions([
             new EditInteraction(CronjobEditForm::class, static fn(Cronjob $cronjob) => $cronjob->isEditable()),
+            new Divider(),
         ]);
 
         $this->addQuickInteraction(

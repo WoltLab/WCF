@@ -104,9 +104,9 @@ final class MenuGridView extends AbstractGridView
         ]);
 
         $provider = new MenuInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(MenuEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
 

@@ -8,6 +8,7 @@ use wcf\event\interaction\user\PageNoticeInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\FormBuilderDialogInteraction;
 use wcf\system\request\LinkHandler;
 
@@ -30,6 +31,7 @@ final class PageNoticeInteractions extends AbstractInteractionProvider
                 'wcf.global.button.edit',
                 static fn(PageNotice $pageNotice): bool => $pageNotice->canEdit()
             ),
+            new Divider(),
             new DeleteInteraction(
                 'core/page-notices/%s',
                 static fn(PageNotice $pageNotice): bool => $pageNotice->canEdit()

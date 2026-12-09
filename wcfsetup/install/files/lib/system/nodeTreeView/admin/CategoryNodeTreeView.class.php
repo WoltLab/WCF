@@ -33,8 +33,7 @@ class CategoryNodeTreeView extends AbstractNodeTreeView
     public function __construct(public readonly string $objectTypeName)
     {
         $provider = new CategoryInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new class(
                 '',
                 static fn(Category $category) => $category->getObjectType()->getProcessor()->canEditCategory()
@@ -47,6 +46,7 @@ class CategoryNodeTreeView extends AbstractNodeTreeView
                     return $object->getObjectType()->getProcessor()->getEditFormLink($object);
                 }
             },
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
 

@@ -139,9 +139,9 @@ final class BoxGridView extends AbstractGridView
             ),
         ]);
         $provider = new BoxInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(BoxEditForm::class),
             new Divider(),
-            new EditInteraction(BoxEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
 

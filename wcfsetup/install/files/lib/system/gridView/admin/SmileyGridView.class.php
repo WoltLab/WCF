@@ -133,9 +133,9 @@ final class SmileyGridView extends AbstractGridView
         ]);
 
         $provider = new SmileyInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(SmileyEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new SmileyBulkInteractions());

@@ -97,12 +97,12 @@ final class UserTrophyGridView extends AbstractGridView
         ]);
 
         $provider = new UserTrophyInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(
                 UserTrophyEditForm::class,
                 static fn(UserTrophy $userTrophy) => $userTrophy->getTrophy()->awardAutomatically === 0
-            )
+            ),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new UserTrophyBulkInteractions());

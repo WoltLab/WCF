@@ -95,9 +95,9 @@ final class LabelGridView extends AbstractGridView
         ]);
 
         $provider = new LabelInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(LabelEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new LabelBulkInteractions());

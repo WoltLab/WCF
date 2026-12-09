@@ -58,9 +58,9 @@ final class BBCodeGridView extends AbstractGridView
         ]);
 
         $provider = new BBCodeInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(BBCodeEditForm::class),
             new Divider(),
-            new EditInteraction(BBCodeEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
 

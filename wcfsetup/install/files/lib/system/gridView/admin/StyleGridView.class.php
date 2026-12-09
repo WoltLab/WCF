@@ -110,9 +110,9 @@ final class StyleGridView extends AbstractGridView
         ]);
 
         $provider = new StyleInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(StyleEditForm::class),
             new Divider(),
-            new EditInteraction(StyleEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->addQuickInteraction(

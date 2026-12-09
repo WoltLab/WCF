@@ -10,6 +10,7 @@ use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteraction;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
@@ -48,6 +49,7 @@ final class TemplateGroupInteractions extends AbstractInteractionProvider
                     );
                 }
             },
+            new Divider(),
             new DeleteInteraction("core/templates/groups/%s", static fn(TemplateGroup $group) => !$group->isImmutable())
         ]);
 

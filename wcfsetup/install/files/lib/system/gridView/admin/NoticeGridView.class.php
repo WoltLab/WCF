@@ -51,9 +51,9 @@ final class NoticeGridView extends AbstractGridView
         ]);
 
         $provider = new NoticeInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(NoticeEditForm::class),
             new Divider(),
-            new EditInteraction(NoticeEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new NoticeBulkInteractions());

@@ -10,6 +10,7 @@ use wcf\event\interaction\admin\TemplateInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\LinkInteraction;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
@@ -31,6 +32,13 @@ final class TemplateInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
+            new LinkInteraction(
+                "diff",
+                TemplateDiffPage::class,
+                "wcf.acp.template.diff",
+                static fn(Template $template) => $template->templateGroupID !== null
+            ),
+            new Divider(),
             new class(
                 "copy",
                 TemplateAddForm::class,
@@ -48,12 +56,7 @@ final class TemplateInteractions extends AbstractInteractionProvider
                     );
                 }
             },
-            new LinkInteraction(
-                "diff",
-                TemplateDiffPage::class,
-                "wcf.acp.template.diff",
-                static fn(Template $template) => $template->templateGroupID !== null
-            ),
+            new Divider(),
             new DeleteInteraction(
                 'core/templates/%s',
                 static fn(Template $template) => $template->templateGroupID !== null

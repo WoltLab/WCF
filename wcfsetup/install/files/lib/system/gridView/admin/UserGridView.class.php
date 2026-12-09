@@ -134,9 +134,9 @@ final class UserGridView extends AbstractGridView
         ]);
 
         $provider = new UserInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(UserEditForm::class, static fn(User $user) => $user->canEdit()),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new UserBulkInteractions());

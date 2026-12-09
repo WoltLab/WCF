@@ -9,6 +9,7 @@ use wcf\event\interaction\admin\MenuItemInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\LinkInteraction;
 use wcf\system\request\LinkHandler;
 
@@ -40,6 +41,7 @@ final class MenuItemInteractions extends AbstractInteractionProvider
                     );
                 }
             },
+            new Divider(),
             new DeleteInteraction(
                 'core/menus/items/%s',
                 static fn(MenuItem $object) => $object->canDelete()

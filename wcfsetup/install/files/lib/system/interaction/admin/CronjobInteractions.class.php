@@ -10,6 +10,7 @@ use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteraction;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\RpcInteraction;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
@@ -32,8 +33,6 @@ final class CronjobInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
-            new DeleteInteraction('core/cronjobs/%s', static fn(Cronjob $cronjob) => $cronjob->isDeletable()),
-            new RpcInteraction('execute', 'core/cronjobs/%s/execute', 'wcf.acp.cronjob.execute'),
             new class("show-log") extends AbstractInteraction {
                 #[\Override]
                 public function render(DatabaseObject $object): string
@@ -51,7 +50,10 @@ final class CronjobInteractions extends AbstractInteractionProvider
 
                     return \sprintf('<a href="%s">%s</a>', StringUtil::encodeHTML($href), $title);
                 }
-            }
+            },
+            new RpcInteraction('execute', 'core/cronjobs/%s/execute', 'wcf.acp.cronjob.execute'),
+            new Divider(),
+            new DeleteInteraction('core/cronjobs/%s', static fn(Cronjob $cronjob) => $cronjob->isDeletable())
         ]);
 
         EventHandler::getInstance()->fire(

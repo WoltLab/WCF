@@ -8,6 +8,7 @@ use wcf\event\interaction\admin\LanguageInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\InteractionEffect;
 use wcf\system\interaction\LinkInteraction;
 use wcf\system\interaction\RpcInteraction;
@@ -31,6 +32,7 @@ final class LanguageInteractions extends AbstractInteractionProvider
 
         $this->addInteractions([
             new LinkInteraction("export", LanguageExportForm::class, "wcf.acp.language.export"),
+            new Divider(),
             new RpcInteraction(
                 "setAsDefault",
                 "core/languages/%s/default",
@@ -38,6 +40,7 @@ final class LanguageInteractions extends AbstractInteractionProvider
                 isAvailableCallback: static fn(Language $language) => $language->isDefault === 0,
                 interactionEffect: InteractionEffect::ReloadList
             ),
+            new Divider(),
             new DeleteInteraction(
                 "core/languages/%s",
                 static fn(Language $language) => $language->isDeletable()

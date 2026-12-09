@@ -81,12 +81,12 @@ final class TemplateGridView extends AbstractGridView
         ]);
 
         $provider = new TemplateInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(
                 TemplateEditForm::class,
                 static fn(Template $template) => $template->templateGroupID !== null
             ),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->addRowLink(new class extends GridViewRowLink {

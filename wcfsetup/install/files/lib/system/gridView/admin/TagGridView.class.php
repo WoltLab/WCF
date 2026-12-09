@@ -125,9 +125,9 @@ final class TagGridView extends AbstractGridView
         ]);
 
         $provider = new TagInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(TagEditForm::class),
             new Divider(),
-            new EditInteraction(TagEditForm::class)
         ]);
         $this->setBulkInteractionProvider(new TagBulkInteractions());
         $this->setInteractionProvider($provider);

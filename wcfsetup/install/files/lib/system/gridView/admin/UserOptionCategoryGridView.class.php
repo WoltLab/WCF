@@ -50,9 +50,9 @@ final class UserOptionCategoryGridView extends AbstractGridView
         ]);
 
         $provider = new UserOptionCategoryInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(UserOptionCategoryEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->addRowLink(new GridViewRowLink(UserOptionCategoryEditForm::class));

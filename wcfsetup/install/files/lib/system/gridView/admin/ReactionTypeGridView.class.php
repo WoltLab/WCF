@@ -89,9 +89,9 @@ final class ReactionTypeGridView extends AbstractGridView
         ]);
 
         $provider = new ReactionTypeInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(ReactionTypeEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new ReactionTypeBulkInteractions());

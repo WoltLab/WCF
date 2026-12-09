@@ -11,6 +11,7 @@ use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteraction;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\LinkInteraction;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
@@ -33,10 +34,6 @@ final class MenuInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
-            new DeleteInteraction(
-                "core/menus/%s",
-                static fn(Menu $menu) => $menu->canDelete()
-            ),
             new LinkInteraction("show-items", MenuItemListPage::class, "wcf.acp.menu.showItems"),
             new class("add-items") extends AbstractInteraction {
                 #[\Override]
@@ -51,7 +48,12 @@ final class MenuInteractions extends AbstractInteractionProvider
 
                     return \sprintf('<a href="%s">%s</a>', StringUtil::encodeHTML($href), $title);
                 }
-            }
+            },
+            new Divider(),
+            new DeleteInteraction(
+                "core/menus/%s",
+                static fn(Menu $menu) => $menu->canDelete()
+            )
         ]);
 
         EventHandler::getInstance()->fire(

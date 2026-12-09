@@ -46,9 +46,9 @@ final class BBCodeMediaProviderGridView extends AbstractGridView
         ]);
 
         $provider = new BBCodeMediaProviderInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(BBCodeMediaProviderEditForm::class),
             new Divider(),
-            new EditInteraction(BBCodeMediaProviderEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->addQuickInteraction(

@@ -8,6 +8,7 @@ use wcf\event\interaction\admin\PageInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\LinkableObjectInteraction;
 use wcf\system\interaction\LinkInteraction;
 use wcf\system\WCF;
@@ -35,6 +36,7 @@ final class PageInteractions extends AbstractInteractionProvider
                 static fn(Page $page) => $page->requireObjectID === 0
             ),
             new LinkInteraction("order-boxes", PageBoxOrderPage::class, "wcf.acp.page.button.boxOrder"),
+            new Divider(),
             new DeleteInteraction('core/pages/%s', static fn(Page $page) => $page->canDelete()),
         ]);
 

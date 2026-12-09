@@ -66,12 +66,12 @@ final class PaidSubscriptionUserGridView extends AbstractGridView
         ]);
 
         $provider = new PaidSubscriptionUserInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(
                 PaidSubscriptionUserEditForm::class,
                 static fn(PaidSubscriptionUser $user) => $user->endDate > 0
             ),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->setDefaultSortField("userID");

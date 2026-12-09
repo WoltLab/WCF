@@ -9,6 +9,7 @@ use wcf\system\category\ICategoryType;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\LinkInteraction;
 
 /**
@@ -59,6 +60,7 @@ final class CategoryInteractions extends AbstractInteractionProvider
                     return $object->getObjectType()->getProcessor()->getAddFormLink($object);
                 }
             },
+            new Divider(),
             new DeleteInteraction(
                 'core/categories/%s',
                 static fn(Category $category) => $category->getObjectType()->getProcessor()->canDeleteCategory(),

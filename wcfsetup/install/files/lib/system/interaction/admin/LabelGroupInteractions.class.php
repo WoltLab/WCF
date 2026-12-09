@@ -10,6 +10,7 @@ use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteraction;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
@@ -31,10 +32,6 @@ final class LabelGroupInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
-            new DeleteInteraction(
-                'core/labels/groups/%s',
-                affectedObjects: [WCF::getLanguage()->get('wcf.label.labels')]
-            ),
             new class(
                 "show-labels",
             ) extends AbstractInteraction {
@@ -54,7 +51,12 @@ final class LabelGroupInteractions extends AbstractInteractionProvider
 
                     return \sprintf('<a href="%s">%s</a>', StringUtil::encodeHTML($href), $title);
                 }
-            }
+            },
+            new Divider(),
+            new DeleteInteraction(
+                'core/labels/groups/%s',
+                affectedObjects: [WCF::getLanguage()->get('wcf.label.labels')]
+            )
         ]);
 
         EventHandler::getInstance()->fire(

@@ -14,6 +14,7 @@ use wcf\event\interaction\user\UserManagementInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteraction;
 use wcf\system\interaction\AbstractInteractionProvider;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\FormBuilderDialogInteraction;
 use wcf\system\interaction\InteractionEffect;
 use wcf\system\interaction\RpcInteraction;
@@ -33,7 +34,45 @@ final class UserManagementInteractions extends AbstractInteractionProvider
 {
     public function __construct()
     {
+        if (WCF::getSession()->hasPermission('admin.general.canUseAcp') && WCF::getSession()->hasPermission('admin.user.canEditUser')) {
+            $this->addInteractions([
+                new class(
+                    'edit',
+                    static fn(UserProfile $user) => UserGroup::isAccessibleGroup($user->getGroupIDs()) && WCF::getUser()->userID !== $user->userID
+                ) extends AbstractInteraction {
+                    #[\Override]
+                    public function render(DatabaseObject $object): string
+                    {
+                        return \sprintf(
+                            '<a href="%s">%s</a>',
+                            StringUtil::encodeHTML(
+                                LinkHandler::getInstance()->getControllerLink(UserEditForm::class, ['id' => $object->getObjectID()])
+                            ),
+                            WCF::getLanguage()->get('wcf.user.edit')
+                        );
+                    }
+                },
+                new Divider(),
+            ]);
+        }
+
         $this->addInteractions([
+            new RpcInteraction(
+                'enable',
+                'core/users/%s/enable',
+                'wcf.acp.user.enable',
+                isAvailableCallback: static fn(UserProfile $user) => $user->pendingActivation()
+                    && $user->canEnable(),
+                interactionEffect: InteractionEffect::ReloadPage
+            ),
+            new RpcInteraction(
+                'disable',
+                'core/users/%s/disable',
+                'wcf.acp.user.disable',
+                isAvailableCallback: static fn(UserProfile $user) => !$user->pendingActivation()
+                    && $user->canEnable(),
+                interactionEffect: InteractionEffect::ReloadPage
+            ),
             new FormBuilderDialogInteraction(
                 'ban',
                 LinkHandler::getInstance()->getControllerLink(UserBanAction::class, ['id' => '%s']),
@@ -50,6 +89,7 @@ final class UserManagementInteractions extends AbstractInteractionProvider
                     && $user->canBan(),
                 interactionEffect: InteractionEffect::ReloadPage
             ),
+            new Divider(),
             new FormBuilderDialogInteraction(
                 'disable-avatar',
                 LinkHandler::getInstance()->getControllerLink(UserDisableAvatarAction::class, ['id' => '%s']),
@@ -98,43 +138,7 @@ final class UserManagementInteractions extends AbstractInteractionProvider
                     && $user->canDisableSignature(),
                 interactionEffect: InteractionEffect::ReloadPage
             ),
-            new RpcInteraction(
-                'enable',
-                'core/users/%s/enable',
-                'wcf.acp.user.enable',
-                isAvailableCallback: static fn(UserProfile $user) => $user->pendingActivation()
-                    && $user->canEnable(),
-                interactionEffect: InteractionEffect::ReloadPage
-            ),
-            new RpcInteraction(
-                'disable',
-                'core/users/%s/disable',
-                'wcf.acp.user.disable',
-                isAvailableCallback: static fn(UserProfile $user) => !$user->pendingActivation()
-                    && $user->canEnable(),
-                interactionEffect: InteractionEffect::ReloadPage
-            ),
         ]);
-        if (WCF::getSession()->hasPermission('admin.general.canUseAcp') && WCF::getSession()->hasPermission('admin.user.canEditUser')) {
-            $this->addInteraction(
-                new class(
-                    'edit',
-                    static fn(UserProfile $user) => UserGroup::isAccessibleGroup($user->getGroupIDs()) && WCF::getUser()->userID !== $user->userID
-                ) extends AbstractInteraction {
-                    #[\Override]
-                    public function render(DatabaseObject $object): string
-                    {
-                        return \sprintf(
-                            '<a href="%s">%s</a>',
-                            StringUtil::encodeHTML(
-                                LinkHandler::getInstance()->getControllerLink(UserEditForm::class, ['id' => $object->getObjectID()])
-                            ),
-                            WCF::getLanguage()->get('wcf.user.edit')
-                        );
-                    }
-                }
-            );
-        }
 
         EventHandler::getInstance()->fire(
             new UserManagementInteractionCollecting($this)

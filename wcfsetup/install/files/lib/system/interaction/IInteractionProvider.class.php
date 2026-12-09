@@ -32,6 +32,13 @@ interface IInteractionProvider
     public function addInteractions(array $interactions): void;
 
     /**
+     * Adds the given interactions at the beginning of the provider, preserving their order.
+     * @param (IInteraction|Divider)[] $interactions
+     * @since 6.3
+     */
+    public function prependInteractions(array $interactions): void;
+
+    /**
      * Adds a new interaction at the position before the given id.
      */
     public function addInteractionBefore(IInteraction|Divider $interaction, string $beforeID): void;

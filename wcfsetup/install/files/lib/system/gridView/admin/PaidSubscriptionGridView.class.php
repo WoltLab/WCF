@@ -114,9 +114,9 @@ final class PaidSubscriptionGridView extends AbstractGridView
             ),
         ]);
         $provider = new PaidSubscriptionInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(PaidSubscriptionEditForm::class),
             new Divider(),
-            new EditInteraction(PaidSubscriptionEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->addQuickInteraction(

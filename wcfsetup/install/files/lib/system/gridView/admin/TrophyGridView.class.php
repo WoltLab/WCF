@@ -87,9 +87,9 @@ final class TrophyGridView extends AbstractGridView
         ]);
 
         $provider = new TrophyInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(TrophyEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new TrophyBulkInteractions());

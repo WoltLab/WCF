@@ -123,9 +123,9 @@ final class LanguageGridView extends AbstractGridView
         ]);
 
         $provider = new LanguageInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(LanguageEditForm::class),
             new Divider(),
-            new EditInteraction(LanguageEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->addQuickInteraction(

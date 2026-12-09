@@ -61,9 +61,9 @@ final class ContactRecipientGridView extends AbstractGridView
         ]);
 
         $provider = new ContactRecipientInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(ContactRecipientEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
         $this->addQuickInteraction(

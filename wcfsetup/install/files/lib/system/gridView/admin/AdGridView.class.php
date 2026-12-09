@@ -54,9 +54,9 @@ final class AdGridView extends AbstractGridView
         ]);
 
         $provider = new AdInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(AdEditForm::class),
             new Divider(),
-            new EditInteraction(AdEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new AdBulkInteractions());

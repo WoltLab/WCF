@@ -8,6 +8,7 @@ use wcf\event\interaction\admin\UserGroupInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\FormBuilderDialogInteraction;
 use wcf\system\interaction\InteractionEffect;
 use wcf\system\request\LinkHandler;
@@ -33,7 +34,6 @@ final class UserGroupInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
-            new DeleteInteraction("core/users/groups/%s", static fn(UserGroup $group) => $group->isDeletable()),
             new FormBuilderDialogInteraction(
                 'copy',
                 LinkHandler::getInstance()->getControllerLink(UserGroupCopyAction::class, ['id' => '%s']),
@@ -42,7 +42,9 @@ final class UserGroupInteractions extends AbstractInteractionProvider
                     return $group->canCopy();
                 },
                 InteractionEffect::ReloadList
-            )
+            ),
+            new Divider(),
+            new DeleteInteraction("core/users/groups/%s", static fn(UserGroup $group) => $group->isDeletable())
         ]);
 
         EventHandler::getInstance()->fire(

@@ -39,6 +39,12 @@ abstract class AbstractInteractionProvider implements IInteractionProvider
     }
 
     #[\Override]
+    public function prependInteractions(array $interactions): void
+    {
+        \array_splice($this->interactions, 0, 0, $interactions);
+    }
+
+    #[\Override]
     public function addInteractionBefore(IInteraction|Divider $interaction, string $beforeID): void
     {
         $position = -1;

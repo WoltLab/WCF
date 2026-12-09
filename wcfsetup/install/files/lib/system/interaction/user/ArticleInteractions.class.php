@@ -31,27 +31,10 @@ final class ArticleInteractions extends AbstractInteractionProvider
         }
 
         $this->addInteractions([
-            new SoftDeleteInteraction('core/articles/%s/soft-delete', function (Article $article): bool {
-                if (!$article->canDelete()) {
-                    return false;
-                }
-
-                return $article->isDeleted !== 1;
+            new EditInteraction(ArticleEditForm::class, function (Article $article): bool {
+                return $article->canEdit();
             }),
-            new RestoreInteraction('core/articles/%s/restore', function (Article $article): bool {
-                if (!$article->canDelete()) {
-                    return false;
-                }
-
-                return $article->isDeleted === 1;
-            }),
-            new DeleteInteraction('core/articles/%s', function (Article $article): bool {
-                if (!$article->canDelete()) {
-                    return false;
-                }
-
-                return $article->isDeleted === 1;
-            }),
+            new Divider(),
             new RpcInteraction(
                 'publish',
                 'core/articles/%s/publish',
@@ -101,8 +84,26 @@ final class ArticleInteractions extends AbstractInteractionProvider
                 }
             ),
             new Divider(),
-            new EditInteraction(ArticleEditForm::class, function (Article $article): bool {
-                return $article->canEdit();
+            new SoftDeleteInteraction('core/articles/%s/soft-delete', function (Article $article): bool {
+                if (!$article->canDelete()) {
+                    return false;
+                }
+
+                return $article->isDeleted !== 1;
+            }),
+            new RestoreInteraction('core/articles/%s/restore', function (Article $article): bool {
+                if (!$article->canDelete()) {
+                    return false;
+                }
+
+                return $article->isDeleted === 1;
+            }),
+            new DeleteInteraction('core/articles/%s', function (Article $article): bool {
+                if (!$article->canDelete()) {
+                    return false;
+                }
+
+                return $article->isDeleted === 1;
             })
         ]);
 

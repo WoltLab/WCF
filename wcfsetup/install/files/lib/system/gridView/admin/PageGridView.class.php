@@ -132,9 +132,9 @@ final class PageGridView extends AbstractGridView
             $this->getApplicationFilter(),
         ]);
         $provider = new PageInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(PageEditForm::class),
             new Divider(),
-            new EditInteraction(PageEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->addQuickInteraction(

@@ -28,9 +28,9 @@ class MenuItemNodeTreeView extends AbstractNodeTreeView
     public function __construct(public readonly int $menuID)
     {
         $provider = new MenuItemInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(MenuItemEditForm::class),
             new Divider(),
-            new EditInteraction(MenuItemEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->addQuickInteraction(

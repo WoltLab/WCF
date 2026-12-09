@@ -73,9 +73,9 @@ final class UserGroupAssignmentGridView extends AbstractGridView
         ]);
 
         $provider = new UserGroupAssignmentInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(UserGroupAssignmentEditForm::class),
             new Divider(),
-            new EditInteraction(UserGroupAssignmentEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->addQuickInteraction(

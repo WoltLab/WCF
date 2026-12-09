@@ -64,9 +64,9 @@ final class ContactOptionGridView extends AbstractGridView
         ]);
 
         $provider = new ContactOptionInteractions();
-        $provider->addInteractions([
-            new Divider(),
+        $provider->prependInteractions([
             new EditInteraction(ContactOptionEditForm::class),
+            new Divider(),
         ]);
         $this->setInteractionProvider($provider);
 

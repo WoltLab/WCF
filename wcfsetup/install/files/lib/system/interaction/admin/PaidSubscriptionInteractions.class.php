@@ -8,6 +8,7 @@ use wcf\event\interaction\admin\PaidSubscriptionInteractionCollecting;
 use wcf\system\event\EventHandler;
 use wcf\system\interaction\AbstractInteractionProvider;
 use wcf\system\interaction\DeleteInteraction;
+use wcf\system\interaction\Divider;
 use wcf\system\interaction\LinkInteraction;
 use wcf\system\WCF;
 
@@ -36,6 +37,7 @@ final class PaidSubscriptionInteractions extends AbstractInteractionProvider
                 PaidSubscriptionUserAddForm::class,
                 'wcf.acp.paidSubscription.user.add'
             ),
+            new Divider(),
             new DeleteInteraction("core/paid-subscriptions/%s"),
         ]);
 

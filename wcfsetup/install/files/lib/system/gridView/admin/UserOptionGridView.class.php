@@ -72,9 +72,9 @@ final class UserOptionGridView extends AbstractGridView
         ]);
 
         $provider = new UserOptionInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(UserOptionEditForm::class),
             new Divider(),
-            new EditInteraction(UserOptionEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new UserOptionBulkInteractions());

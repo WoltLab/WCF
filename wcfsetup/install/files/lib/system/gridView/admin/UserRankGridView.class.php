@@ -138,9 +138,9 @@ final class UserRankGridView extends AbstractGridView
         ]);
 
         $provider = new UserRankInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(UserRankEditForm::class),
             new Divider(),
-            new EditInteraction(UserRankEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new UserRankBulkInteractions());

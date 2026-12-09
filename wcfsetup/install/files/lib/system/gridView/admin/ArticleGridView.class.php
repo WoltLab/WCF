@@ -240,9 +240,9 @@ final class ArticleGridView extends AbstractGridView
             new BooleanFilter('flagAsUpdated', 'wcf.article.updated'),
         ]);
         $provider = new ArticleInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(ArticleEditForm::class),
             new Divider(),
-            new EditInteraction(ArticleEditForm::class)
         ]);
         $this->setInteractionProvider($provider);
         $this->setBulkInteractionProvider(new ArticleBulkInteractions());

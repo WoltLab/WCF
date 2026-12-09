@@ -110,9 +110,9 @@ class PackageGridView extends AbstractGridView
         ]);
 
         $provider = new PackageInteractions();
-        $provider->addInteractions([
+        $provider->prependInteractions([
+            new EditInteraction(PackagePage::class),
             new Divider(),
-            new EditInteraction(PackagePage::class)
         ]);
         $this->setInteractionProvider($provider);
 
