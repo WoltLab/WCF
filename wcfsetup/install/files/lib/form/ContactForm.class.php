@@ -54,11 +54,13 @@ class ContactForm extends AbstractFormBuilderForm
             TextFormField::create('name')
                 ->label('wcf.contact.sender')
                 ->required()
-                ->censorship()
+                ->censorship(WCF::getUser()->isGuest())
+                ->immutable(!WCF::getUser()->isGuest())
                 ->value(WCF::getUser()->username ?: ''),
             EmailFormField::create('email')
                 ->label('wcf.user.email')
                 ->required()
+                ->immutable(!WCF::getUser()->isGuest())
                 ->value(WCF::getUser()->email ?: ''),
             $this->getRecipientFormField(),
             ...$this->getOptionFormFields()
@@ -137,7 +139,8 @@ class ContactForm extends AbstractFormBuilderForm
             $data['name'],
             $data['email'],
             $optionValues,
-            $fileIDs
+            $fileIDs,
+            WCF::getUser()->isGuest() ? null : WCF::getUser()
         )();
 
         $this->releaseAttachments($fileIDs);

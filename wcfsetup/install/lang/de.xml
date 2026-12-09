@@ -3569,6 +3569,7 @@ Erlaubte Dateiendungen: {', '|implode:$attachmentHandler->getFormattedAllowedExt
 
 „{unsafe:$name}“ hat {if LANGUAGE_USE_INFORMAL_VARIANT}dir{else}Ihnen{/if} über das Kontaktformular auf der Website {unsafe:PAGE_TITLE|phrase} [URL:{link isEmail=true}{/link}] folgende Nachricht gesandt:
 
+{if $user}Registrierter Benutzer: {unsafe:$user->username} [URL:{link controller='User' object=$user isEmail=true}{/link}]{else}Von einem Gast gesendet, Name und E-Mail-Adresse sind nicht verifiziert.{/if} {* this line ends with a space *}
 E-Mail-Adresse: {unsafe:$emailAddress} {* this line ends with a space *}
 {foreach from=$options item=option}
 {unsafe:$option['title']}: {unsafe:$option['value']} {* this line ends with a space *}
@@ -3585,6 +3586,7 @@ Dateianhänge:
 
 <p>„{$name}“ hat {if LANGUAGE_USE_INFORMAL_VARIANT}dir{else}Ihnen{/if} über das Kontaktformular auf der Website <a href="{link isHtmlEmail=true}{/link}">{PAGE_TITLE|phrase}</a> folgende Nachricht gesandt:</p>
 <p><br></p>
+<p>{if $user}Registrierter Benutzer: <a href="{link controller='User' object=$user isHtmlEmail=true}{/link}">{$user->username}</a>{else}Von einem Gast gesendet, Name und E-Mail-Adresse sind nicht verifiziert.{/if}</p>
 <p>E-Mail-Adresse: <a href="mailto:{$emailAddress}">{$emailAddress}</a></p>
 {foreach from=$options item=option}
 <p><strong>{unsafe:$option['title']}:</strong> {unsafe:$option['htmlValue']}</p>

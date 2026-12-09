@@ -3494,6 +3494,7 @@ Allowed extensions: {', '|implode:$attachmentHandler->getFormattedAllowedExtensi
 
 “{unsafe:$name}” sent you a message on {unsafe:PAGE_TITLE|phrase} [URL:{link isEmail=true}{/link}] via the contact form:
 
+{if $user}Registered user: {unsafe:$user->username} [URL:{link controller='User' object=$user isEmail=true}{/link}]{else}Sent by a guest, the name and email address are unverified.{/if} {* this line ends with a space *}
 Email: {unsafe:$emailAddress} {* this line ends with a space *}
 {foreach from=$options item=option}
 {unsafe:$option['title']}: {unsafe:$option['value']} {* this line ends with a space *}
@@ -3510,6 +3511,7 @@ Attachments:
 
 <p>“{$name}” sent you a message on <a href="{link isHtmlEmail=true}{/link}">{PAGE_TITLE|phrase}</a> via the contact form:</p>
 <p><br></p>
+<p>{if $user}Registered user: <a href="{link controller='User' object=$user isHtmlEmail=true}{/link}">{$user->username}</a>{else}Sent by a guest, the name and email address are unverified.{/if}</p>
 <p>Email: <a href="mailto:{$emailAddress}">{$emailAddress}</a></p>
 {foreach from=$options item=option}
 <p><strong>{unsafe:$option['title']}:</strong> {unsafe:$option['htmlValue']}</p>

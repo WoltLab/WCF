@@ -7,6 +7,7 @@ use wcf\data\contact\option\ContactOptionList;
 use wcf\data\contact\recipient\ContactRecipient;
 use wcf\data\file\File;
 use wcf\data\file\FileList;
+use wcf\data\user\User;
 use wcf\system\email\Email;
 use wcf\system\email\Mailbox;
 use wcf\system\email\mime\MimePartFacade;
@@ -26,13 +27,15 @@ final class SubmitContactForm
     /**
      * @param array<int, mixed> $optionValues
      * @param int[] $fileIDs
+     * @param ?User $user the registered user who sent the message, `null` for guests
      */
     public function __construct(
         private readonly ContactRecipient $recipient,
         private readonly string $senderName,
         private readonly string $senderEmail,
         private readonly array $optionValues = [],
-        private readonly array $fileIDs = []
+        private readonly array $fileIDs = [],
+        private readonly ?User $user = null,
     ) {}
 
     public function __invoke(): void
@@ -43,6 +46,7 @@ final class SubmitContactForm
             'name' => $this->senderName,
             'emailAddress' => $this->senderEmail,
             'attachments' => $this->getFiles($this->fileIDs),
+            'user' => $this->user,
         ];
 
         $email = new Email();
