@@ -176,6 +176,15 @@ html[data-color-scheme="dark"] .formField__error {
 	margin-top: -20px;
 }
 
+/* errors of a WYSIWYG field are attached to the editor, bridging the gap to the tab menu */
+.formField:has(> .formField__input .wysiwygTextarea) > .formField__errors {
+	background-color: var(--wcfContentBackground);
+	border: 1px solid var(--wcfContentBorderInner);
+	border-top-width: 0;
+	margin-top: -5px;
+	padding: 5px 10px;
+}
+
 /* Form builder forms inside dialogs */
 :is(.dialogContent, .dialog__content) {
 	.formSection__title {

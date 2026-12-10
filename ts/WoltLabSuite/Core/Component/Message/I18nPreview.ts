@@ -12,7 +12,7 @@ import { dboAction } from "WoltLabSuite/Core/Ajax";
 import { listenToCkeditor } from "WoltLabSuite/Core/Component/Ckeditor/Event";
 import { dialogFactory } from "WoltLabSuite/Core/Component/Dialog";
 import { getPhrase } from "WoltLabSuite/Core/Language";
-import DomUtil from "WoltLabSuite/Core/Dom/Util";
+import { setEmptyMessageError } from "WoltLabSuite/Core/Component/Message/Preview";
 import { CKEditor } from "WoltLabSuite/Core/Component/Ckeditor";
 
 type ResponseGetMessagePreview = {
@@ -48,11 +48,11 @@ function getEditorMap(messageFieldIds: string[]): Map<string, CKEditor> {
   return map;
 }
 
-function getActiveEditor(map: Map<string, CKEditor>): CKEditor | undefined {
-  let activeEditor: CKEditor | undefined = undefined;
-  map.forEach((editor) => {
+function getActiveEditor(map: Map<string, CKEditor>): [string, CKEditor] | undefined {
+  let activeEditor: [string, CKEditor] | undefined = undefined;
+  map.forEach((editor, messageFieldId) => {
     if (editor.isVisible()) {
-      activeEditor = editor;
+      activeEditor = [messageFieldId, editor];
     }
   });
 
@@ -65,16 +65,17 @@ export function setup(messageFieldIds: string[], previewButtonId: string, object
   document.getElementById(previewButtonId)?.addEventListener(
     "click",
     promiseMutex(() => {
-      const activeEditor = getActiveEditor(map);
-      if (activeEditor === undefined) {
+      const active = getActiveEditor(map);
+      if (active === undefined) {
         return Promise.resolve();
       }
 
+      const [messageFieldId, activeEditor] = active;
       if (activeEditor.getHtml() === "") {
-        DomUtil.innerError(activeEditor.element, getPhrase("wcf.global.form.error.empty"));
+        setEmptyMessageError(messageFieldId, activeEditor, true);
         return Promise.resolve();
       } else {
-        DomUtil.innerError(activeEditor.element, false);
+        setEmptyMessageError(messageFieldId, activeEditor, false);
       }
 
       return loadPreview(activeEditor.getHtml(), objectType, objectId);

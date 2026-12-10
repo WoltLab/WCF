@@ -13,6 +13,8 @@ import { listenToCkeditor } from "WoltLabSuite/Core/Component/Ckeditor/Event";
 import { dialogFactory } from "WoltLabSuite/Core/Component/Dialog";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import DomUtil from "WoltLabSuite/Core/Dom/Util";
+import { CKEditor } from "WoltLabSuite/Core/Component/Ckeditor";
+import { setFieldError } from "WoltLabSuite/Core/Form/Builder/Field/Error";
 
 type ResponseGetMessagePreview = {
   message: string;
@@ -36,16 +38,30 @@ async function loadPreview(message: string, objectType: string, objectId: number
   dialog.show(getPhrase("wcf.global.preview"));
 }
 
+/**
+ * Displays or removes the error for an empty message, using the form builder error markup
+ * if the editor belongs to a form builder field.
+ */
+export function setEmptyMessageError(messageFieldId: string, ckeditor: CKEditor, hasError: boolean): void {
+  const message = hasError ? getPhrase("wcf.global.form.error.empty") : null;
+
+  if (document.getElementById(messageFieldId + "Container")?.classList.contains("formField")) {
+    setFieldError(messageFieldId, message);
+  } else {
+    DomUtil.innerError(ckeditor.element, message);
+  }
+}
+
 export function setup(messageFieldId: string, previewButtonId: string, objectType: string, objectId: number): void {
   listenToCkeditor(document.getElementById(messageFieldId)!).ready(({ ckeditor }) => {
     document.getElementById(previewButtonId)?.addEventListener(
       "click",
       promiseMutex(() => {
         if (ckeditor.getHtml() === "") {
-          DomUtil.innerError(ckeditor.element, getPhrase("wcf.global.form.error.empty"));
+          setEmptyMessageError(messageFieldId, ckeditor, true);
           return Promise.resolve();
         } else {
-          DomUtil.innerError(ckeditor.element, false);
+          setEmptyMessageError(messageFieldId, ckeditor, false);
         }
 
         return loadPreview(ckeditor.getHtml(), objectType, objectId);

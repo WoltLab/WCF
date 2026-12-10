@@ -6,11 +6,10 @@
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.2
  */
-define(["require", "exports", "tslib", "WoltLabSuite/Core/Helper/PromiseMutex", "WoltLabSuite/Core/Ajax", "WoltLabSuite/Core/Component/Ckeditor/Event", "WoltLabSuite/Core/Component/Dialog", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/Dom/Util"], function (require, exports, tslib_1, PromiseMutex_1, Ajax_1, Event_1, Dialog_1, Language_1, Util_1) {
+define(["require", "exports", "WoltLabSuite/Core/Helper/PromiseMutex", "WoltLabSuite/Core/Ajax", "WoltLabSuite/Core/Component/Ckeditor/Event", "WoltLabSuite/Core/Component/Dialog", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/Component/Message/Preview"], function (require, exports, PromiseMutex_1, Ajax_1, Event_1, Dialog_1, Language_1, Preview_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
-    Util_1 = tslib_1.__importDefault(Util_1);
     async function loadPreview(message, objectType, objectId) {
         const response = (await (0, Ajax_1.dboAction)("getMessagePreview", "wcf\\data\\bbcode\\MessagePreviewAction")
             .payload({
@@ -37,9 +36,9 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Helper/PromiseMutex", 
     }
     function getActiveEditor(map) {
         let activeEditor = undefined;
-        map.forEach((editor) => {
+        map.forEach((editor, messageFieldId) => {
             if (editor.isVisible()) {
-                activeEditor = editor;
+                activeEditor = [messageFieldId, editor];
             }
         });
         return activeEditor;
@@ -47,16 +46,17 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Helper/PromiseMutex", 
     function setup(messageFieldIds, previewButtonId, objectType, objectId) {
         const map = getEditorMap(messageFieldIds);
         document.getElementById(previewButtonId)?.addEventListener("click", (0, PromiseMutex_1.promiseMutex)(() => {
-            const activeEditor = getActiveEditor(map);
-            if (activeEditor === undefined) {
+            const active = getActiveEditor(map);
+            if (active === undefined) {
                 return Promise.resolve();
             }
+            const [messageFieldId, activeEditor] = active;
             if (activeEditor.getHtml() === "") {
-                Util_1.default.innerError(activeEditor.element, (0, Language_1.getPhrase)("wcf.global.form.error.empty"));
+                (0, Preview_1.setEmptyMessageError)(messageFieldId, activeEditor, true);
                 return Promise.resolve();
             }
             else {
-                Util_1.default.innerError(activeEditor.element, false);
+                (0, Preview_1.setEmptyMessageError)(messageFieldId, activeEditor, false);
             }
             return loadPreview(activeEditor.getHtml(), objectType, objectId);
         }));
