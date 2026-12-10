@@ -5,6 +5,11 @@
 	row-gap: 20px;
 }
 
+/* The error and success notices of `shared_form.tpl` are placed before the form. */
+woltlab-core-notice + .formBuilder {
+	margin-top: 20px;
+}
+
 /* Form builder buttons: `.formBuilder > .formBuilder__submit` */
 .formBuilder__submit {
 	display: flex;
