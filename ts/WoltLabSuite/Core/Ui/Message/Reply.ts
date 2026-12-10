@@ -5,6 +5,7 @@
  * @copyright  2001-2019 WoltLab GmbH
  * @license  GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @woltlabExcludeBundle tiny
+ * @deprecated 6.3 Use a `Psr15BuilderForm` together with `WoltLabSuite/Core/Component/FormBuilder/Inline` instead.
  */
 
 import * as Ajax from "../../Ajax";
