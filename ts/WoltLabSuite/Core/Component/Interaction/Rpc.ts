@@ -28,6 +28,7 @@ async function handleRpcInteraction(
   customConfirmationMessage: string = "",
   interactionEffect: InteractionEffect = InteractionEffect.ReloadItem,
   affectedObjects: string[] = [],
+  isDangerous: boolean = false,
   detail: Payload,
 ): Promise<void> {
   const confirmationResult = await handleConfirmation(
@@ -35,6 +36,7 @@ async function handleRpcInteraction(
     confirmationType,
     customConfirmationMessage,
     affectedObjects,
+    isDangerous,
   );
   if (!confirmationResult.result) {
     return;
@@ -106,6 +108,7 @@ export function setup(identifier: string, container: HTMLElement): void {
         event.detail.confirmationMessage,
         event.detail.interactionEffect as InteractionEffect,
         parseAffectedObjects(event.detail.affectedObjects),
+        event.detail.isDangerous !== undefined,
         event.detail,
       );
     }

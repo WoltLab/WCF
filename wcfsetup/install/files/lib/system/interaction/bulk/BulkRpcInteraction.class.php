@@ -19,13 +19,17 @@ use wcf\util\StringUtil;
  */
 class BulkRpcInteraction extends AbstractBulkInteraction
 {
+    /**
+     * @param bool $isDangerous Highlights the interaction as a dangerous action, @since 6.3
+     */
     public function __construct(
         string $identifier,
         protected readonly string $endpoint,
         protected readonly string $languageItem,
         protected readonly InteractionConfirmationType $confirmationType = InteractionConfirmationType::None,
         protected readonly string $confirmationMessage = '',
-        ?\Closure $isAvailableCallback = null
+        ?\Closure $isAvailableCallback = null,
+        protected readonly bool $isDangerous = false,
     ) {
         parent::__construct($identifier, $isAvailableCallback);
     }
@@ -47,7 +51,7 @@ class BulkRpcInteraction extends AbstractBulkInteraction
             )
         );
 
-        $additionalAttributes = '';
+        $additionalAttributes = $this->isDangerous ? ' data-is-dangerous' : '';
         foreach ($this->getAdditionalDataAttributes($objects) as $name => $value) {
             $additionalAttributes .= \sprintf(
                 ' %s="%s"',

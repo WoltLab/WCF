@@ -50,6 +50,7 @@ export async function handleConfirmation(
   confirmationType: ConfirmationType,
   customMessage: string = "",
   affectedObjects: string[] = [],
+  isDangerous: boolean = false,
 ): Promise<ResultConfirmationWithReason> {
   if (confirmationType == ConfirmationType.SoftDelete) {
     return await confirmationFactory().softDelete(objectName ? objectName : undefined);
@@ -78,8 +79,13 @@ export async function handleConfirmation(
   }
 
   if (confirmationType == ConfirmationType.Custom) {
+    const confirmation = confirmationFactory().custom(customMessage);
+    if (isDangerous) {
+      confirmation.asDangerous();
+    }
+
     return {
-      result: await confirmationFactory().custom(customMessage).withoutMessage(),
+      result: await confirmation.withoutMessage(),
     };
   }
 

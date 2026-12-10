@@ -40,12 +40,12 @@
 				color: var(--wcfDropdownLinkActive);
 			}
 
-			> button[data-confirmation-type="Delete"] {
+			> button:is([data-confirmation-type="Delete"], [data-is-dangerous]) {
 				color: var(--wcfDangerText);
 			}
 		}
 
-		> button[data-confirmation-type="Delete"] {
+		> button:is([data-confirmation-type="Delete"], [data-is-dangerous]) {
 			color: var(--wcfDangerText);
 		}
 

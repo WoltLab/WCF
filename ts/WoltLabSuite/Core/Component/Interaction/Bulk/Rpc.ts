@@ -20,8 +20,15 @@ async function handleRpcInteraction(
   confirmationType: ConfirmationType,
   customConfirmationMessage: string = "",
   affectedObjects: string[] = [],
+  isDangerous: boolean = false,
 ): Promise<void> {
-  const confirmationResult = await handleConfirmation("", confirmationType, customConfirmationMessage, affectedObjects);
+  const confirmationResult = await handleConfirmation(
+    "",
+    confirmationType,
+    customConfirmationMessage,
+    affectedObjects,
+    isDangerous,
+  );
   if (!confirmationResult.result) {
     return;
   }
@@ -77,6 +84,7 @@ export function setup(identifier: string, container: HTMLElement): void {
         event.detail.confirmationType,
         event.detail.confirmationMessage,
         parseAffectedObjects(event.detail.affectedObjects),
+        event.detail.isDangerous !== undefined,
       );
     }
   });

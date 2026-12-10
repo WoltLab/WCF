@@ -13,8 +13,18 @@ define(["require", "exports", "../Dialog", "WoltLabSuite/Core/Language"], functi
     exports.ConfirmationCustom = void 0;
     class ConfirmationCustom {
         #question;
+        #isDangerous = false;
         constructor(question) {
             this.#question = question;
+        }
+        /**
+         * Highlights the confirm button as a dangerous action.
+         *
+         * @since 6.3
+         */
+        asDangerous() {
+            this.#isDangerous = true;
+            return this;
         }
         async message(message) {
             if (message.trim() === "") {
@@ -24,6 +34,7 @@ define(["require", "exports", "../Dialog", "WoltLabSuite/Core/Language"], functi
                 .fromHtml(`<p>${message}</p>`)
                 .asConfirmation({
                 primary: (0, Language_1.getPhrase)("wcf.dialog.button.primary.confirm"),
+                isDanger: this.#isDangerous,
             });
             dialog.show(this.#question);
             return new Promise((resolve) => {
@@ -36,6 +47,7 @@ define(["require", "exports", "../Dialog", "WoltLabSuite/Core/Language"], functi
                 .withoutContent()
                 .asConfirmation({
                 primary: (0, Language_1.getPhrase)("wcf.dialog.button.primary.confirm"),
+                isDanger: this.#isDangerous,
             });
             callback(dialog);
             dialog.show(this.#question);
@@ -59,6 +71,7 @@ define(["require", "exports", "../Dialog", "WoltLabSuite/Core/Language"], functi
                 .withoutContent()
                 .asConfirmation({
                 primary: (0, Language_1.getPhrase)("wcf.dialog.button.primary.confirm"),
+                isDanger: this.#isDangerous,
             });
             dialog.show(this.#question);
             return new Promise((resolve) => {

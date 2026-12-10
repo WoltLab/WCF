@@ -20,6 +20,9 @@ use wcf\util\StringUtil;
  */
 class RpcInteraction extends AbstractInteraction
 {
+    /**
+     * @param bool $isDangerous Highlights the interaction as a dangerous action, @since 6.3
+     */
     public function __construct(
         string $identifier,
         protected readonly string $endpoint,
@@ -28,6 +31,7 @@ class RpcInteraction extends AbstractInteraction
         protected readonly string|\Closure $confirmationMessage = '',
         ?\Closure $isAvailableCallback = null,
         protected readonly InteractionEffect $interactionEffect = InteractionEffect::ReloadItem,
+        protected readonly bool $isDangerous = false,
     ) {
         parent::__construct($identifier, $isAvailableCallback);
     }
@@ -68,7 +72,7 @@ class RpcInteraction extends AbstractInteraction
             }
         }
 
-        $additionalAttributes = '';
+        $additionalAttributes = $this->isDangerous ? ' data-is-dangerous' : '';
         foreach ($this->getAdditionalDataAttributes($object) as $name => $value) {
             $additionalAttributes .= \sprintf(
                 ' %s="%s"',

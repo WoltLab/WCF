@@ -20,9 +20,21 @@ type ResultWithFormElements = {
 
 export class ConfirmationCustom {
   readonly #question: string;
+  #isDangerous = false;
 
   constructor(question: string) {
     this.#question = question;
+  }
+
+  /**
+   * Highlights the confirm button as a dangerous action.
+   *
+   * @since 6.3
+   */
+  asDangerous(): this {
+    this.#isDangerous = true;
+
+    return this;
   }
 
   async message(message: string): Promise<boolean> {
@@ -36,6 +48,7 @@ export class ConfirmationCustom {
       .fromHtml(`<p>${message}</p>`)
       .asConfirmation({
         primary: getPhrase("wcf.dialog.button.primary.confirm"),
+        isDanger: this.#isDangerous,
       });
 
     dialog.show(this.#question);
@@ -51,6 +64,7 @@ export class ConfirmationCustom {
       .withoutContent()
       .asConfirmation({
         primary: getPhrase("wcf.dialog.button.primary.confirm"),
+        isDanger: this.#isDangerous,
       });
 
     callback(dialog);
@@ -79,6 +93,7 @@ export class ConfirmationCustom {
       .withoutContent()
       .asConfirmation({
         primary: getPhrase("wcf.dialog.button.primary.confirm"),
+        isDanger: this.#isDangerous,
       });
 
     dialog.show(this.#question);

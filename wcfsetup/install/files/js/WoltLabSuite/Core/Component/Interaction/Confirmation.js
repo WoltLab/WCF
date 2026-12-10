@@ -41,7 +41,7 @@ define(["require", "exports", "WoltLabSuite/Core/Component/Confirmation"], funct
         }
         return [];
     }
-    async function handleConfirmation(objectName, confirmationType, customMessage = "", affectedObjects = []) {
+    async function handleConfirmation(objectName, confirmationType, customMessage = "", affectedObjects = [], isDangerous = false) {
         if (confirmationType == ConfirmationType.SoftDelete) {
             return await (0, Confirmation_1.confirmationFactory)().softDelete(objectName ? objectName : undefined);
         }
@@ -64,8 +64,12 @@ define(["require", "exports", "WoltLabSuite/Core/Component/Confirmation"], funct
             };
         }
         if (confirmationType == ConfirmationType.Custom) {
+            const confirmation = (0, Confirmation_1.confirmationFactory)().custom(customMessage);
+            if (isDangerous) {
+                confirmation.asDangerous();
+            }
             return {
-                result: await (0, Confirmation_1.confirmationFactory)().custom(customMessage).withoutMessage(),
+                result: await confirmation.withoutMessage(),
             };
         }
         return {
