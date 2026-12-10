@@ -69,6 +69,7 @@ class LanguageItemAddForm extends AbstractFormBuilderForm
                 RadioButtonFormField::create('languageCategoryIDMode')
                     ->required()
                     ->label('wcf.acp.language.item.languageCategoryID.mode')
+                    ->addClass('floated')
                     ->phraseChoices([
                         'automatic' => 'wcf.acp.language.item.languageCategoryID.mode.automatic',
                         'selection' => 'wcf.acp.language.item.languageCategoryID.mode.selection',

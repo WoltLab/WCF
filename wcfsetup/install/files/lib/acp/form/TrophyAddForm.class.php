@@ -185,6 +185,7 @@ class TrophyAddForm extends AbstractDatabaseObjectBuilderForm
                         ),
                     RadioButtonFormField::create('type')
                         ->label('wcf.acp.trophy.type')
+                        ->addClass('floated')
                         ->phraseChoices([
                             Trophy::TYPE_BADGE => 'wcf.acp.trophy.type.badge',
                             Trophy::TYPE_IMAGE => 'wcf.acp.trophy.type.imageUpload',

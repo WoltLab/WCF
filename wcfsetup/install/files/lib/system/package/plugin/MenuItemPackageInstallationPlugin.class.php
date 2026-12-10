@@ -340,6 +340,7 @@ class MenuItemPackageInstallationPlugin extends AbstractXMLPackageInstallationPl
 
             RadioButtonFormField::create('linkType')
                 ->label('wcf.acp.pip.menuItem.linkType')
+                ->addClass('floated')
                 ->required()
                 ->phraseChoices([
                     'internal' => 'wcf.acp.pip.menuItem.linkType.internal',

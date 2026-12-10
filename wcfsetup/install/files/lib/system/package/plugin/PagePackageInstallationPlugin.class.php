@@ -474,6 +474,7 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
 
             RadioButtonFormField::create('pageType')
                 ->label('wcf.acp.pip.page.pageType')
+                ->addClass('floated')
                 ->description('wcf.acp.pip.page.pageType.description')
                 ->choices(\array_combine(Page::$availablePageTypes, Page::$availablePageTypes))
                 ->required(),

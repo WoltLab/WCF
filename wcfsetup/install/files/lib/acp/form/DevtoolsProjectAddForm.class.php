@@ -107,6 +107,7 @@ class DevtoolsProjectAddForm extends AbstractFormBuilderForm
 
         $mode = RadioButtonFormField::create('mode')
             ->label('wcf.acp.devtools.project.add.mode')
+            ->addClass('floated')
             ->required()
             ->phraseChoices($modes)
             ->immutable($this->formObject !== null)

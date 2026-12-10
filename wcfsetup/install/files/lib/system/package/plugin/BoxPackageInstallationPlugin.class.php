@@ -550,6 +550,7 @@ class BoxPackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin 
 
             RadioButtonFormField::create('boxType')
                 ->label('wcf.acp.pip.box.boxType')
+                ->addClass('floated')
                 ->description('wcf.acp.pip.box.boxType.description')
                 ->choices(\array_combine(Box::$availableBoxTypes, Box::$availableBoxTypes))
                 ->value('text')

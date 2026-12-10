@@ -455,6 +455,7 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
 
             RadioButtonFormField::create('iconType')
                 ->label('wcf.acp.pip.bbcode.iconType')
+                ->addClass('floated')
                 ->phraseChoices([
                     'filePath' => 'wcf.acp.pip.bbcode.iconType.filePath',
                     'fontAwesome' => 'wcf.acp.pip.bbcode.iconType.fontAwesome',

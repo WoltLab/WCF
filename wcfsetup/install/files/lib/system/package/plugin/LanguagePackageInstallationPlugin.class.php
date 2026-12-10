@@ -335,6 +335,7 @@ class LanguagePackageInstallationPlugin extends AbstractXMLPackageInstallationPl
         $dataContainer->appendChildren([
             RadioButtonFormField::create('languageCategoryIDMode')
                 ->label('wcf.acp.language.item.languageCategoryID.mode')
+                ->addClass('floated')
                 ->phraseChoices([
                     'automatic' => 'wcf.acp.language.item.languageCategoryID.mode.automatic',
                     'selection' => 'wcf.acp.language.item.languageCategoryID.mode.selection',

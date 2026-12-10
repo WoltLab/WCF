@@ -302,6 +302,7 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                 }),
             RadioButtonFormField::create('publicationStatus')
                 ->label('wcf.acp.article.publicationStatus')
+                ->addClass('floated')
                 ->phraseChoices([
                     Article::PUBLISHED => 'wcf.acp.article.publicationStatus.published',
                     Article::UNPUBLISHED => 'wcf.acp.article.publicationStatus.unpublished',

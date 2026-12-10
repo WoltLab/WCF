@@ -51,6 +51,7 @@ final class ModerationQueueAssignUserAction extends AbstractModerationAction
         );
         $form->appendChildren([
             RadioButtonFormField::create('assignee')
+                ->addClass('floated')
                 ->required()
                 ->choices([
                     'none' => HtmlString::fromSafeHtml(WCF::getLanguage()->get('wcf.moderation.assignedUser.nobody')),

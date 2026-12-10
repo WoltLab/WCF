@@ -160,6 +160,7 @@ class MenuItemAddForm extends AbstractFormBuilderForm
                 ->label('wcf.acp.menu.item.link')
                 ->appendChildren([
                     RadioButtonFormField::create('isInternalLink')
+                        ->addClass('floated')
                         ->phraseChoices([
                             0 => 'wcf.acp.menu.item.link.external',
                             1 => 'wcf.acp.menu.item.link.internal',
