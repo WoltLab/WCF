@@ -57,10 +57,6 @@
 	{/if}
 {/capture}
 
-{capture assign='contentInteractionButtons'}
-	<a href="{link controller='TagSearch'}{/link}" class="contentInteractionButton button small">{icon name='magnifying-glass'} <span>{lang}wcf.search.type.tags{/lang}</span></a>
-{/capture}
-
 {include file='header'}
 
 {if $items}

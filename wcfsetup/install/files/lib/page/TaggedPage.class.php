@@ -10,6 +10,7 @@ use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\tag\Tag;
 use wcf\http\Helper;
 use wcf\system\exception\IllegalLinkException;
+use wcf\system\page\PageLocationManager;
 use wcf\system\request\LinkHandler;
 use wcf\system\tagging\ITaggedListViewProvider;
 use wcf\system\tagging\TypedTagCloud;
@@ -132,6 +133,8 @@ class TaggedPage extends MultipleLinkPage
         parent::readData();
 
         $this->tagCloud = new TypedTagCloud($this->objectType->objectType);
+
+        PageLocationManager::getInstance()->addParentLocation('com.woltlab.wcf.TagSearch');
     }
 
     #[\Override]

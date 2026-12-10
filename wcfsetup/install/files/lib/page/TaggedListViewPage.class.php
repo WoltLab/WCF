@@ -10,6 +10,7 @@ use wcf\data\tag\TagList;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\listView\AbstractListView;
+use wcf\system\page\PageLocationManager;
 use wcf\system\request\LinkHandler;
 use wcf\system\tagging\ICombinedTaggable;
 use wcf\system\tagging\ITaggedListViewProvider;
@@ -155,6 +156,8 @@ class TaggedListViewPage extends AbstractListViewPage
         parent::readData();
 
         $this->tagCloud = new TypedTagCloud($this->objectType->objectType);
+
+        PageLocationManager::getInstance()->addParentLocation('com.woltlab.wcf.TagSearch');
     }
 
     #[\Override]
