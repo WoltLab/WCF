@@ -333,6 +333,7 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                 ->supportTime()
                 ->required()
                 ->label('wcf.acp.article.publicationDate')
+                ->available($canManage)
                 ->addDependency(
                     ValueFormFieldDependency::create('publicationStatus')
                         ->fieldId('publicationStatus')
