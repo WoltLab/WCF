@@ -15,8 +15,8 @@
 		<li>
 			{icon name='clock'}
 			<a href="{$article->getLink()}">{time time=$article->time}</a>
-			<meta itemprop="datePublished" content="{$article->time|date:'c'}">
-			<meta itemprop="dateModified" content="{$article->lastUpdateTime|date:'c'}">
+			<meta itemprop="datePublished" content="{time time=$article->time type='machine'}">
+			<meta itemprop="dateModified" content="{time time=$article->lastUpdateTime type='machine'}">
 		</li>
 
 		{if $article->flagAsUpdated}

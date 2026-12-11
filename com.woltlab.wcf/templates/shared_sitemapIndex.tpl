@@ -3,7 +3,7 @@
 	{foreach from=$sitemaps item="sitemap"}
 		<sitemap>
 			<loc>{$sitemap}</loc>
-			<lastmod>{TIME_NOW|date:"c"}</lastmod>
+			<lastmod>{time time=TIME_NOW type='machine'}</lastmod>
 		</sitemap>
 	{/foreach}
 </sitemapindex>
