@@ -110,7 +110,7 @@
 		<item name="wcf.acp.article.teaser"><![CDATA[Teaser]]></item>
 		<item name="wcf.acp.article.trash.notice"><![CDATA[This article has been moved to the trash bin and is currently hidden from view.]]></item>
 		<item name="wcf.acp.article.views"><![CDATA[Views]]></item>
-		<item name="wcf.acp.article.lastVersion"><![CDATA[There are <a href="{link controller='VersionTrackerList' objectType='com.woltlab.wcf.article' objectID=$article->articleID isACP=true}{/link}">previous versions</a> of this article, the last change was by “{$lastVersion->username}” ({@$lastVersion->time|time}).]]></item>
+		<item name="wcf.acp.article.lastVersion"><![CDATA[There are <a href="{link controller='VersionTrackerList' objectType='com.woltlab.wcf.article' objectID=$article->articleID isACP=true}{/link}">previous versions</a> of this article, the last change was by “{$lastVersion->username}” ({time time=$lastVersion->time}).]]></item>
 		<item name="wcf.acp.article.isDeleted"><![CDATA[Deleted]]></item>
 		<item name="wcf.acp.article.metaTitle"><![CDATA[Meta Title]]></item>
 		<item name="wcf.acp.article.metaDescription"><![CDATA[Meta Description]]></item>
@@ -238,7 +238,7 @@
 		<item name="wcf.acp.box.boxController.com.woltlab.wcf.userTrophies"><![CDATA[Assigned Trophies]]></item>
 		<item name="wcf.acp.box.boxController.com.woltlab.wcf.whoWasOnline"><![CDATA[Who Was Online]]></item>
 		<item name="wcf.acp.box.linkPageObjectID.error.invalid"><![CDATA[ID is invalid.]]></item>
-		<item name="wcf.acp.box.lastVersion"><![CDATA[There are <a href="{link controller='VersionTrackerList' objectType='com.woltlab.wcf.box' objectID=$box->boxID}{/link}">previous versions</a> of this box, the last change was by <a href="{link controller='UserEdit' id=$lastVersion->userID}{/link}">{$lastVersion->username}</a> ({@$lastVersion->time|time}).]]></item>
+		<item name="wcf.acp.box.lastVersion"><![CDATA[There are <a href="{link controller='VersionTrackerList' objectType='com.woltlab.wcf.box' objectID=$box->boxID}{/link}">previous versions</a> of this box, the last change was by <a href="{link controller='UserEdit' id=$lastVersion->userID}{/link}">{$lastVersion->username}</a> ({time time=$lastVersion->time}).]]></item>
 		<item name="wcf.acp.box.originIsNotSystem"><![CDATA[Custom boxes only]]></item>
 		<item name="wcf.acp.box.isDisabled"><![CDATA[Box is disabled]]></item>
 		<item name="wcf.acp.box.button.copyBox"><![CDATA[Copy Box]]></item>
@@ -422,7 +422,7 @@
 		<item name="wcf.acp.devtools.pip.target.noMatches"><![CDATA[(No matches)]]></item>
 		<item name="wcf.acp.devtools.sync.status.failure"><![CDATA[An error has occurred.]]></item>
 		<item name="wcf.acp.devtools.sync.status.idle"><![CDATA[Ready.]]></item>
-		<item name="wcf.acp.devtools.sync.status.success"><![CDATA[{#$timeElapsed}s ({@TIME_NOW|time})]]></item>
+		<item name="wcf.acp.devtools.sync.status.success"><![CDATA[{#$timeElapsed}s ({time time=TIME_NOW})]]></item>
 		<item name="wcf.acp.devtools.sync.syncAll"><![CDATA[Sync All]]></item>
 		<item name="wcf.acp.devtools.project.quickSetup"><![CDATA[Search Path]]></item>
 		<item name="wcf.acp.devtools.project.quickSetup.path"><![CDATA[Path]]></item>
@@ -993,7 +993,7 @@ You can access the error log at: {link controller='ExceptionLogView' isEmail=tru
 		<item name="wcf.acp.index.woltlab.forums"><![CDATA[Support Forums]]></item>
 		<item name="wcf.acp.index.woltlab.tickets"><![CDATA[Ticket Support]]></item>
 		<item name="wcf.acp.index.woltlab.pluginStore"><![CDATA[Plugin Store]]></item>
-		<item name="wcf.acp.index.missingLanguageItems"><![CDATA[Missing language items have been detected (last time: {@$missingLanguageItemsMTime|time}). Check the <a href="{link controller='DevtoolsMissingLanguageItemList'}{/link}">list of missing phrases</a> for more information.]]></item>
+		<item name="wcf.acp.index.missingLanguageItems"><![CDATA[Missing language items have been detected (last time: {time time=$missingLanguageItemsMTime}). Check the <a href="{link controller='DevtoolsMissingLanguageItemList'}{/link}">list of missing phrases</a> for more information.]]></item>
 		<item name="wcf.acp.index.systemIdMismatch"><![CDATA[The system environment has changed. It is recommended to perform a <a href="{link controller='SystemCheck'}{/link}">System Check</a>.]]></item>
 		<item name="wcf.acp.index.insecureContext"><![CDATA[The page is not accessed via HTTPS. Important features that are required for the proper operation of the software are therefore not available.]]></item>
 	</category>
@@ -4485,7 +4485,7 @@ Attachments:
 		<item name="wcf.acp.page.availableDuringOfflineMode"><![CDATA[Page is available during maintenance mode]]></item>
 		<item name="wcf.acp.page.allowSpidersToIndex"><![CDATA[Allow search spiders to index this page]]></item>
 		<item name="wcf.acp.page.addPageToMainMenu"><![CDATA[Add page to main menu]]></item>
-		<item name="wcf.acp.page.lastVersion"><![CDATA[There are <a href="{link controller='VersionTrackerList' objectType='com.woltlab.wcf.page' objectID=$page->pageID}{/link}">previous versions</a> of this page, the last change was by <a href="{link controller='UserEdit' id=$lastVersion->userID}{/link}">{$lastVersion->username}</a> ({@$lastVersion->time|time}).]]></item>
+		<item name="wcf.acp.page.lastVersion"><![CDATA[There are <a href="{link controller='VersionTrackerList' objectType='com.woltlab.wcf.page' objectID=$page->pageID}{/link}">previous versions</a> of this page, the last change was by <a href="{link controller='UserEdit' id=$lastVersion->userID}{/link}">{$lastVersion->username}</a> ({time time=$lastVersion->time}).]]></item>
 		<item name="wcf.acp.page.originIsNotSystem"><![CDATA[Custom pages only]]></item>
 		<item name="wcf.acp.page.enableShareButtons"><![CDATA[Enable the share buttons for this page]]></item>
 		<item name="wcf.acp.page.copy"><![CDATA[Copy Page]]></item>
@@ -5168,7 +5168,7 @@ You also received a list of backup codes to use when your second factor becomes 
 		<item name="wcf.user.usersOnline.lastActivity"><![CDATA[Last Activity]]></item>
 		<item name="wcf.user.usersOnline.location.unknown"><![CDATA[Unknown location]]></item>
 		<item name="wcf.user.usersOnline.robots"><![CDATA[Search Engine Robots]]></item>
-		<item name="wcf.user.usersOnline.record"><![CDATA[Record: {#USERS_ONLINE_RECORD} User{if USERS_ONLINE_RECORD != 1}s{/if} ({@USERS_ONLINE_RECORD_TIME|time})]]></item>
+		<item name="wcf.user.usersOnline.record"><![CDATA[Record: {#USERS_ONLINE_RECORD} User{if USERS_ONLINE_RECORD != 1}s{/if} ({time time=USERS_ONLINE_RECORD_TIME})]]></item>
 		<item name="wcf.user.usersOnline.users"><![CDATA[Users]]></item>
 		<item name="wcf.user.usersOnline.sortField.lastActivityTime"><![CDATA[Last Activity]]></item>
 		<item name="wcf.user.usersOnline.sortField.requestURI"><![CDATA[Location]]></item>
