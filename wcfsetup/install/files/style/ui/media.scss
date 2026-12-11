@@ -31,7 +31,8 @@
 	margin-bottom: 16px;
 	padding: 0 0 12px;
 	position: sticky;
-	top: 0;
+	/* Compensates the vertical padding of `.dialog__content`. */
+	top: -4px;
 	z-index: 3;
 
 	.listView__header__additionalContent {

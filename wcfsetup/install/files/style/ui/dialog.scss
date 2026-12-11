@@ -422,9 +422,10 @@ html[data-color-scheme="dark"] .dialog::backdrop {
 }
 
 .dialog__content {
-	margin: 0 calc(var(--dialog-padding) * -1);
+	/* Room for the focus outline (2px + 2px offset) of elements at the top or bottom edge. */
+	margin: -4px calc(var(--dialog-padding) * -1);
 	overflow: auto;
-	padding: 0 var(--dialog-padding);
+	padding: 4px var(--dialog-padding);
 }
 
 .dialog__form {
