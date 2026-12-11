@@ -139,15 +139,22 @@ export class State extends EventTarget {
 
   updateFromResponse(cause: StateChangeCause, count: number, filterLabels: ArrayLike<string>): void {
     this.#filter.setFilterLabels(filterLabels);
-    this.#pagination.count = count;
-    this.#updatePaginationUrl();
     this.#selection.refresh();
+    this.updatePageCount(count);
     this.#updateLastUrl();
 
     if (cause === StateChangeCause.Change || cause === StateChangeCause.Pagination) {
       this.#updateQueryString();
     }
+  }
 
+  /**
+   * Updates the number of pages without reloading the list, for example
+   * after items have been appended to the active page.
+   */
+  updatePageCount(count: number): void {
+    this.#pagination.count = count;
+    this.#updatePaginationUrl();
     this.#updateListViewFooter();
   }
 

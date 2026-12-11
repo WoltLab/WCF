@@ -125,6 +125,9 @@ define(["require", "exports", "tslib", "./ListView/State", "../Dom/Change/Listen
             this.#viewElement.addEventListener("interaction:switch-page", (event) => {
                 this.#state.switchPage(event.detail.pageNo);
             });
+            this.#viewElement.addEventListener("interaction:update-page-count", (event) => {
+                this.#state.updatePageCount(event.detail.count);
+            });
         }
         #setupState(viewId, pageNo, baseUrl, sortField, sortOrder, defaultSortField, defaultSortOrder) {
             const state = new State_1.default(viewId, this.#viewElement, pageNo, baseUrl, sortField, sortOrder, defaultSortField, defaultSortOrder);

@@ -188,6 +188,10 @@ export class ListView {
     this.#viewElement.addEventListener("interaction:switch-page", (event: CustomEvent<{ pageNo: number }>) => {
       this.#state.switchPage(event.detail.pageNo);
     });
+
+    this.#viewElement.addEventListener("interaction:update-page-count", (event: CustomEvent<{ count: number }>) => {
+      this.#state.updatePageCount(event.detail.count);
+    });
   }
 
   #setupState(
