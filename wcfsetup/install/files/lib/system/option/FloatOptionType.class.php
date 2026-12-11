@@ -26,7 +26,7 @@ class FloatOptionType extends TextOptionType
      */
     public function getFormElement(Option $option, $value)
     {
-        $value = \str_replace('.', WCF::getLanguage()->get('wcf.global.decimalPoint'), $value);
+        $value = \str_replace('.', WCF::getLanguage()->get('wcf.global.decimalPoint'), $value ?? '');
 
         return parent::getFormElement($option, $value);
     }
