@@ -75,7 +75,11 @@ class ArticleRssFeedPage extends AbstractRssFeedPage
                 $this->category->getTitle(),
                 WCF::getLanguage()->get(\PAGE_TITLE)
             ));
-            $channel->description($this->category->getDecoratedObject()->getDescription());
+            $description = $this->category->getDecoratedObject()->getDescription();
+            if ($this->category->descriptionUseHtml === 1) {
+                $description = StringUtil::decodeHTML(StringUtil::stripHTML($description));
+            }
+            $channel->description($description);
         } else {
             $channel->title(\sprintf(
                 '%s - %s',
