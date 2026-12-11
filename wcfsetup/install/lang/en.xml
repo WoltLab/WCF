@@ -654,10 +654,10 @@
 		<item name="wcf.acp.exceptionLog.exception.date"><![CDATA[Time]]></item>
 		<item name="wcf.acp.exceptionLog.exception.userAgent"><![CDATA[User Agent]]></item>
 		<item name="wcf.acp.exceptionLog.exception.memory"><![CDATA[Memory]]></item>
-		<item name="wcf.acp.exceptionLog.email.subject"><![CDATA[Logged Errors since {$date|plainTime}]]></item>
+		<item name="wcf.acp.exceptionLog.email.subject"><![CDATA[Logged Errors since {time time=$date type='plainTime'}]]></item>
 		<item name="wcf.acp.exceptionLog.email.body"><![CDATA[Dear Administrator,
 
-The following errors have been logged on your website {@PAGE_TITLE|phrase} since {$date|plainTime}:
+The following errors have been logged on your website {@PAGE_TITLE|phrase} since {time time=$date type='plainTime'}:
 
 {foreach from=$files key=file item=data}
 log/{$file}.txt{if !$data[verdict]|isset} ({#$data[count]} error{if $data[count] > 1}s{/if}){/if} {* this line ends with a space *}
@@ -690,7 +690,7 @@ You can access the error log at: {link controller='ExceptionLogView' isEmail=tru
 		<item name="wcf.acp.firstTimeSetup.license.explanation"><![CDATA[<p>Entering license credentials is required to install and update the purchased WoltLab Suite™ apps as well as any purchased plugin or style from the official Plugin-Store.</p>]]></item>
 		<item name="wcf.acp.firstTimeSetup.license.noCredentialsConfirm.description"><![CDATA[Entering license information is recommended. If no network connection to our package servers is available yet, or if you do not yet have license information, you can skip this step. License information can be entered at any time to install purchased WoltLab Suite™ Apps.]]></item>
 		<item name="wcf.acp.firstTimeSetup.options"><![CDATA[First Time Setup: General Settings]]></item>
-		<item name="wcf.acp.firstTimeSetup.options.description"><![CDATA[Personalize your community by entering a custom name and an optional description. We attempted to detect the correct time zone during installation. The current time is {TIME_NOW|plainTime}. Please select the correct time zone if the time is incorrect.]]></item>
+		<item name="wcf.acp.firstTimeSetup.options.description"><![CDATA[Personalize your community by entering a custom name and an optional description. We attempted to detect the correct time zone during installation. The current time is {time time=TIME_NOW type='plainTime'}. Please select the correct time zone if the time is incorrect.]]></item>
 		<item name="wcf.acp.firstTimeSetup.optionsEmail"><![CDATA[First Time Setup: Email Settings]]></item>
 		<item name="wcf.acp.firstTimeSetup.optionsEmail.description"><![CDATA[Configure the email addresses used by your community. Emails will be sent directly by PHP by default. After completing the first time setup you will be able to configure an SMTP server within the options.]]></item>
 		<item name="wcf.acp.firstTimeSetup.completed"><![CDATA[First Time Setup Completed]]></item>
@@ -1978,7 +1978,7 @@ The database is carefully maintained, but there will be always be a margin of er
 		<item name="wcf.acp.package.validation.errorCode.32"><![CDATA[A placeholder without a preceding version number in “fromversion” is invalid.]]></item>
 		<item name="wcf.acp.package.validation.failed"><![CDATA[The package cannot be installed, please review the validation results below.]]></item>
 		<item name="wcf.acp.package.evaluation.expired"><![CDATA[The evaluation period of <strong>{$packageName}</strong> has expired. {if $pluginStoreFileID || $isWoltLab}<br>The latest version can be purchased quickly and securely <strong>{if $pluginStoreFileID}<a href="https://pluginstore.woltlab.com/file/{$pluginStoreFileID}/">in the WoltLab Plugin-Store</a>{else}<a href="https://www.woltlab.com/en/purchase/">on WoltLab.com</a>{/if}</strong>.{/if}]]></item>
-		<item name="wcf.acp.package.evaluation.pending"><![CDATA[The evaluation period of the apps listed below will expire on <strong>{$evaluationEndDate|plainTime}</strong> ({@$evaluationEndDate|dateDiff:TIME_NOW:true}). The apps will automatically disable themselves after this date and become unusable, you'll need to install the latest versions of the apps to active them again.
+		<item name="wcf.acp.package.evaluation.pending"><![CDATA[The evaluation period of the apps listed below will expire on <strong>{time time=$evaluationEndDate type='plainTime'}</strong> ({@$evaluationEndDate|dateDiff:TIME_NOW:true}). The apps will automatically disable themselves after this date and become unusable, you'll need to install the latest versions of the apps to active them again.
 <ul class="nativeList">
 	{foreach from=$pendingApps item=pendingApp}
 		<li>{$pendingApp}</li>
@@ -3141,7 +3141,7 @@ user account {@$mailbox->getUser()->username} on the website {@PAGE_TITLE|phrase
 
     {link controller='NewPassword' object=$mailbox->getUser() isEmail=true}k={@$lostPasswordKey}{/link} {* this line ends with a space *}
 
-If you read this message after {@$mailbox->getUser()->lastLostPasswordRequestTime+86400|plainTime} you’ll have to use
+If you read this message after {time time=$mailbox->getUser()->lastLostPasswordRequestTime+86400 type='plainTime'} you’ll have to use
 the lost password form [URL:{link controller='LostPassword' isEmail=true}{/link}] for security reasons.]]></item>
 		<item name="wcf.acp.user.sendNewPassword.mail.html.headline"><![CDATA[Dear {$mailbox->getUser()->username},]]></item>
 		<item name="wcf.acp.user.sendNewPassword.mail.html.intro"><![CDATA[
@@ -3149,7 +3149,7 @@ the lost password form [URL:{link controller='LostPassword' isEmail=true}{/link}
 user account {$mailbox->getUser()->username} on the website <a href="{link isHtmlEmail=true}{/link}">{PAGE_TITLE|phrase}</a> again:</p>]]></item>
 		<item name="wcf.acp.user.sendNewPassword.mail.html.reset"><![CDATA[Choose new password]]></item>
 		<item name="wcf.acp.user.sendNewPassword.mail.html.outro"><![CDATA[
-<p>If you read this message after {$mailbox->getUser()->lastLostPasswordRequestTime+86400|plainTime} you’ll have to use
+<p>If you read this message after {time time=$mailbox->getUser()->lastLostPasswordRequestTime+86400 type='plainTime'} you’ll have to use
 the lost password form <a href="{link controller='LostPassword' isHtmlEmail=true}{/link}">lost password form</a> for security reasons.</p>]]></item>
 		<item name="wcf.acp.user.sendNewPassword.workerTitle"><![CDATA[Sending New Passwords]]></item>
 		<item name="wcf.acp.user.authentication.failure.list"><![CDATA[Failed Login Attempts]]></item>
@@ -3261,7 +3261,7 @@ Your account on {@PAGE_TITLE|phrase} [URL:{link isEmail=true}{/link}] has been a
 		<item name="wcf.article.search.name"><![CDATA[Search Titles]]></item>
 		<item name="wcf.article.search.results"><![CDATA[Search Results]]></item>
 		<item name="wcf.article.publicationStatus.0"><![CDATA[This article has not been published yet.]]></item>
-		<item name="wcf.article.publicationStatus.2"><![CDATA[This article will be published on {@$publicationDate|plainTime}.]]></item>
+		<item name="wcf.article.publicationStatus.2"><![CDATA[This article will be published on {time time=$publicationDate type='plainTime'}.]]></item>
 		<item name="wcf.article.like.notification.title"><![CDATA[Reaction to your article]]></item>
 		<item name="wcf.article.like.notification.title.stacked"><![CDATA[{#$count} users reacted to your article]]></item>
 		<item name="wcf.article.like.notification.message"><![CDATA[<strong>{$author}</strong> reacted with {unsafe:$reaction->renderIcon()} to your article <strong>{$article->getTitle()}</strong>.]]></item>
@@ -3424,7 +3424,7 @@ Allowed extensions: {', '|implode:$attachmentHandler->getFormattedAllowedExtensi
 		<item name="wcf.objectFilter.daysOfWeek.summary"><![CDATA[Day of the week: {$values}]]></item>
 		<item name="wcf.objectFilter.editFilter"><![CDATA[Edit Condition]]></item>
 		<item name="wcf.objectFilter.endDate"><![CDATA[End Date]]></item>
-		<item name="wcf.objectFilter.endDate.summary"><![CDATA[Until {$value|plainTime}]]></item>
+		<item name="wcf.objectFilter.endDate.summary"><![CDATA[Until {time time=$value type='plainTime'}]]></item>
 		<item name="wcf.objectFilter.error.notRepeatable"><![CDATA[The condition “{$title}” can only be added once.]]></item>
 		<item name="wcf.objectFilter.filter"><![CDATA[Condition]]></item>
 		<item name="wcf.objectFilter.joiner"><![CDATA[AND]]></item>
@@ -3434,7 +3434,7 @@ Allowed extensions: {', '|implode:$attachmentHandler->getFormattedAllowedExtensi
 		<item name="wcf.objectFilter.requestedPage"><![CDATA[Requested Page]]></item>
 		<item name="wcf.objectFilter.requestedPage.summary"><![CDATA[Requested page is one of: {$values}]]></item>
 		<item name="wcf.objectFilter.startDate"><![CDATA[Start Date]]></item>
-		<item name="wcf.objectFilter.startDate.summary"><![CDATA[From {$value|plainTime}]]></item>
+		<item name="wcf.objectFilter.startDate.summary"><![CDATA[From {time time=$value type='plainTime'}]]></item>
 		<item name="wcf.objectFilter.timeRange"><![CDATA[Time of Day]]></item>
 		<item name="wcf.objectFilter.timeRange.error.sameTime"><![CDATA[The start and end time must not be identical.]]></item>
 		<item name="wcf.objectFilter.timeRange.summary"><![CDATA[{if $from !== null && $to !== null}Between {$from} and {$to}{if $overnight} (overnight){/if}{elseif $from !== null}From {$from}{else}Before {$to}{/if}]]></item>
@@ -3795,13 +3795,13 @@ Attachments:
 		<item name="wcf.edit.currentVersion"><![CDATA[Current]]></item>
 		<item name="wcf.edit.revert"><![CDATA[Revert]]></item>
 		<item name="wcf.edit.revert.confirmMessage"><![CDATA[Do you really want to revert to the version at {time time=$edit->time type='plainTime'}, created by “{$edit->username}”?]]></item>
-		<item name="wcf.edit.reverted"><![CDATA[Reverted to the version at {$edit->time|plainTime}, created by {$edit->username}]]></item>
+		<item name="wcf.edit.reverted"><![CDATA[Reverted to the version at {time time=$edit->time type='plainTime'}, created by {$edit->username}]]></item>
 		<item name="wcf.edit.button.compare"><![CDATA[Compare]]></item>
 		<item name="wcf.edit.button.goToContent"><![CDATA[Go to Related Content]]></item>
 		<item name="wcf.edit.headline.comparison"><![CDATA[Comparison]]></item>
-		<item name="wcf.edit.headline.old"><![CDATA[{if $oldID == 'current'}Current version{else}Version{/if} as of {@$old->time|plainTime} ({$old->username})]]></item>
-		<item name="wcf.edit.headline.new"><![CDATA[{if $newID == 'current'}Current version{else}Version{/if} as of {@$new->time|plainTime} ({$new->username})]]></item>
-		<item name="wcf.edit.headline.newOrCurrent"><![CDATA[{if $newID == 'current'}Current version{else}Version as of {@$new->time|plainTime}{/if}{if $new->username} ({$new->username}){/if}]]></item>
+		<item name="wcf.edit.headline.old"><![CDATA[{if $oldID == 'current'}Current version{else}Version{/if} as of {time time=$old->time type='plainTime'} ({$old->username})]]></item>
+		<item name="wcf.edit.headline.new"><![CDATA[{if $newID == 'current'}Current version{else}Version{/if} as of {time time=$new->time type='plainTime'} ({$new->username})]]></item>
+		<item name="wcf.edit.headline.newOrCurrent"><![CDATA[{if $newID == 'current'}Current version{else}Version as of {time time=$new->time type='plainTime'}{/if}{if $new->username} ({$new->username}){/if}]]></item>
 		<item name="wcf.edit.mode.html"><![CDATA[HTML]]></item>
 		<item name="wcf.edit.mode.raw"><![CDATA[Raw]]></item>
 	</category>
@@ -4555,12 +4555,12 @@ Attachments:
 		<item name="wcf.poll.resultsRequireEnd.error.endTimeRequired"><![CDATA[This option requires an end time for the poll.]]></item>
 		<item name="wcf.poll.sortByVotes"><![CDATA[Sort result by votes]]></item>
 		<item name="wcf.poll.totalVotes"><![CDATA[A total of {#$poll->votes} vote{if $poll->votes != 1}s{/if}]]></item>
-		<item name="wcf.poll.endTimeInfo"><![CDATA[Poll ends on {@$poll->endTime|plainTime}]]></item>
+		<item name="wcf.poll.endTimeInfo"><![CDATA[Poll ends on {time time=$poll->endTime type='plainTime'}]]></item>
 		<item name="wcf.poll.access"><![CDATA[Access]]></item>
 		<item name="wcf.poll.add"><![CDATA[Create Poll]]></item>
 		<item name="wcf.poll.edit"><![CDATA[Edit Poll]]></item>
 		<item name="wcf.poll.manager"><![CDATA[Polls]]></item>
-		<item name="wcf.poll.manager.item.meta"><![CDATA[{#$poll->votes} vote{if $poll->votes != 1}s{/if} · created {@$poll->time|plainTime}{if $poll->isFinished()} · ended{/if}]]></item>
+		<item name="wcf.poll.manager.item.meta"><![CDATA[{#$poll->votes} vote{if $poll->votes != 1}s{/if} · created {time time=$poll->time type='plainTime'}{if $poll->isFinished()} · ended{/if}]]></item>
 		<item name="wcf.poll.manager.selection.none"><![CDATA[No poll selected]]></item>
 		<item name="wcf.poll.search.placeholder"><![CDATA[Search polls …]]></item>
 		<item name="wcf.poll.time"><![CDATA[Created]]></item>
@@ -4573,8 +4573,8 @@ Attachments:
 		<item name="wcf.poll.widget.hint.voted"><![CDATA[You have voted.]]></item>
 		<item name="wcf.poll.widget.hint.resultsAfterEnd"><![CDATA[The results will be shown once the poll has ended.]]></item>
 		<item name="wcf.poll.widget.ownVote"><![CDATA[Your vote]]></item>
-		<item name="wcf.poll.widget.endTime"><![CDATA[Ends on {@$poll->endTime|plainTime}]]></item>
-		<item name="wcf.poll.widget.ended"><![CDATA[Ended on {@$poll->endTime|plainTime}]]></item>
+		<item name="wcf.poll.widget.endTime"><![CDATA[Ends on {time time=$poll->endTime type='plainTime'}]]></item>
+		<item name="wcf.poll.widget.ended"><![CDATA[Ended on {time time=$poll->endTime type='plainTime'}]]></item>
 		<item name="wcf.poll.widget.optionResult"><![CDATA[: {#$option->votes} vote{if $option->votes != 1}s{/if}, {#$option->getRelativeVotes($poll)} %]]></item>
 	</category>
 	<category name="wcf.reactions">
@@ -4777,14 +4777,14 @@ the following link:
 
     {link controller='NewPassword' object=$mailbox->getUser() isEmail=true}k={@$lostPasswordKey}{/link} {* this line ends with a space *}
 
-If you don’t want to change your password you can simply wait. The request will expire at {@$mailbox->getUser()->lastLostPasswordRequestTime+86400|plainTime}.]]></item>
+If you don’t want to change your password you can simply wait. The request will expire at {time time=$mailbox->getUser()->lastLostPasswordRequestTime+86400 type='plainTime'}.]]></item>
 		<item name="wcf.user.lostPassword.mail.html.headline"><![CDATA[Dear {$mailbox->getUser()->username},]]></item>
 		<item name="wcf.user.lostPassword.mail.html.intro"><![CDATA[
 <p>You (or someone else) claimed to have lost the password for the user account {$mailbox->getUser()->username} on
 the website <a href="{link isHtmlEmail=true}{/link}">{@PAGE_TITLE|phrase}</a>.</p>]]></item>
 		<item name="wcf.user.lostPassword.mail.html.reset"><![CDATA[Change Password]]></item>
 		<item name="wcf.user.lostPassword.mail.html.outro"><![CDATA[
-<p>If you don’t want to change your password you can simply wait. The request will expire at {$mailbox->getUser()->lastLostPasswordRequestTime+86400|plainTime}.</p>]]></item>
+<p>If you don’t want to change your password you can simply wait. The request will expire at {time time=$mailbox->getUser()->lastLostPasswordRequestTime+86400 type='plainTime'}.</p>]]></item>
 		<item name="wcf.user.lostPassword.mail.sent"><![CDATA[You should receive an email shortly.]]></item>
 		<item name="wcf.user.lostPasswordKey"><![CDATA[Security Key]]></item>
 		<item name="wcf.user.lostPasswordKey.error.invalid"><![CDATA[The Security Key is invalid.]]></item>
@@ -5024,7 +5024,7 @@ You can manage multi-factor authentication within the Account Security page [URL
 		<item name="wcf.user.security.multifactor.backup.regenerateCodes.description"><![CDATA[<p>Generate new backup codes if you lost or used up your existing set. Generating new backup codes will invalidate all existing codes.</p>]]></item>
 		<item name="wcf.user.security.multifactor.backup.status"><![CDATA[<ul class="inlineList small dotSeparated">
 <li>{plural value=$count 0="No codes remaining" 1="One code remaining" other="# codes remaining"}</li>
-{if $lastUsed}<li>Last used on {@$lastUsed|plainTime}</li>{/if}
+{if $lastUsed}<li>Last used on {time time=$lastUsed type='plainTime'}</li>{/if}
 </ul>]]></item>
 		<item name="wcf.user.security.multifactor.backup.success"><![CDATA[New Codes were generated successfully. Any existing codes are no longer valid. Please carefully note down the codes.]]></item>
 		<item name="wcf.user.security.multifactor.com.woltlab.wcf.multifactor.backup"><![CDATA[Backup Codes]]></item>
@@ -5107,7 +5107,7 @@ You also received a list of backup codes to use when your second factor becomes 
 </ol>]]></item>
 		<item name="wcf.user.security.multifactor.totp.status"><![CDATA[<ul class="inlineList small dotSeparated">
 <li>{plural value=$count 0="Not set up" 1="One device set up" other="# devices set up"}</li>
-{if $lastUsed}<li>Last used on {@$lastUsed|plainTime}</li>{/if}
+{if $lastUsed}<li>Last used on {time time=$lastUsed type='plainTime'}</li>{/if}
 </ul>]]></item>
 		<item name="wcf.user.security.multifactor.totp.success.add"><![CDATA[Your smartphone <strong>{$deviceName}</strong> has successfully been added.]]></item>
 		<item name="wcf.user.security.multifactor.totp.success.delete"><![CDATA[Your smartphone <strong>{$deviceName}</strong> has successfully been removed.]]></item>

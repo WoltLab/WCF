@@ -22,7 +22,7 @@
 							{$article->username}
 						{/if}
 						&#xb7;
-						<a href="{$articleContent->getLink()}"><small>{$article->time|plainTime}</small></a>
+						<a href="{$articleContent->getLink()}"><small>{time time=$article->time type='plainTime'}</small></a>
 					</h3>
 				</div>
 				<div>

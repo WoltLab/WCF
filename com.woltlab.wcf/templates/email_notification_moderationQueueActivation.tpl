@@ -25,7 +25,7 @@
 									{$moderationQueue->username}
 								{/if}
 								&#xb7;
-								<small>{$moderationQueue->time|plainTime}</small>
+								<small>{time time=$moderationQueue->time type='plainTime'}</small>
 							</h3>
 						</div>
 						<div>
