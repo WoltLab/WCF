@@ -50,6 +50,7 @@
 		{jsphrase name='wcf.editor.restoreDraft'}
 		{jsphrase name='wcf.editor.restoreDraft.preview'}
 		{jsphrase name='wcf.editor.restoreDraft.restoreOrDiscard'}
+		{jsphrase name='wcf.media.edit'}
 		{if MODULE_POLL && $__wcf->session->getPermission('user.poll.canCreatePoll')}
 			{jsphrase name='wcf.poll.manager'}
 			{jsphrase name='wcf.poll.manager.selection.none'}
@@ -85,6 +86,7 @@
 			list: true,
 			mark: {if $__wcf->getBBCodeHandler()->isAvailableBBCode('mark')}true{else}false{/if},
 			media: {if $__wcf->session->getPermission('admin.content.cms.canUseMedia')}true{else}false{/if},
+			mediaEdit: '{if $__wcf->session->getPermission('admin.content.cms.canUseMedia') && $__wcf->session->getPermission('admin.content.cms.canManageMedia')}{link controller='MediaEdit' forceFrontend=true encode=false}id=%s{/link}{/if}',
 			mention: {if $__wcf->session->hasPermission('user.message.canMention')}element.dataset.supportMention === "true"{else}false{/if},
 			poll: {if MODULE_POLL && $__wcf->session->getPermission('user.poll.canCreatePoll') && $__wcf->getBBCodeHandler()->isAvailableBBCode('poll')}true{else}false{/if},
 			quoteBlock: true,

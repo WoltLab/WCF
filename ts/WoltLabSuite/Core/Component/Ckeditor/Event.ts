@@ -2,8 +2,8 @@
  * Provides a strongly typed event interface for CKEditor on top of native DOM
  * events to prevent memory leaks.
  *
- * @author Alexander Ebert
- * @copyright 2001-2023 WoltLab GmbH
+ * @author Alexander Ebert, Marcel Werk
+ * @copyright 2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  */
@@ -11,7 +11,7 @@
 import type { CKEditor } from "../Ckeditor";
 import type { Features } from "./Configuration";
 import type { InsertAttachmentPayload, RemoveAttachmentPayload, UploadAttachmentEventPayload } from "./Attachment";
-import type { UploadMediaEventPayload } from "./Media";
+import type { EditMediaEventPayload, UploadMediaEventPayload } from "./Media";
 import type { InsertQuoteEventPayload } from "./Quote";
 import type { AutosavePayload } from "./Autosave";
 import type { CKEditor5 } from "@woltlab/editor";
@@ -23,6 +23,7 @@ const enum EventNames {
   CollectMetaData = "ckeditor5:collect-meta-data",
   Destroy = "ckeditor5:destroy",
   DiscardRecoveredData = "ckeditor5:discard-recovered-data",
+  EditMedia = "ckeditor5:edit-media",
   InsertAttachment = "ckeditor5:insert-attachment",
   InsertQuote = "ckeditor5:insert-quote",
   Ready = "ckeditor5:ready",
@@ -322,6 +323,19 @@ class EventListener {
 
   uploadAttachment(callback: (payload: UploadAttachmentEventPayload) => void): this {
     this.#element.addEventListener(EventNames.UploadAttachment, (event: CustomEvent<UploadAttachmentEventPayload>) => {
+      callback(event.detail);
+    });
+
+    return this;
+  }
+
+  /**
+   * Fired by CKEditor when the edit button of a media image is clicked.
+   *
+   * @since 6.3
+   */
+  editMedia(callback: (payload: EditMediaEventPayload) => void): this {
+    this.#element.addEventListener(EventNames.EditMedia, (event: CustomEvent<EditMediaEventPayload>) => {
       callback(event.detail);
     });
 

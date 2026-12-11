@@ -1,8 +1,8 @@
 /**
  * Helper class to construct the CKEditor configuration.
  *
- * @author Alexander Ebert
- * @copyright 2001-2023 WoltLab GmbH
+ * @author Alexander Ebert, Marcel Werk
+ * @copyright 2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  * @woltlabExcludeBundle tiny
@@ -252,6 +252,7 @@ define(["require", "exports", "../../Language", "WoltLabSuite/Core/Component/Emo
             dictionary["Quote from %0"] = (0, Language_1.getPhrase)("wcf.ckeditor.quoteFrom");
             dictionary["Remove Quote"] = (0, Language_1.getPhrase)("wcf.ckeditor.quote.remove");
             dictionary["Spoiler"] = (0, Language_1.getPhrase)("wcf.editor.button.spoiler");
+            dictionary["Edit media"] = (0, Language_1.getPhrase)("wcf.media.edit");
             // TODO: The typings are both incompleted and outdated.
             return {
                 alignment: {
@@ -328,6 +329,9 @@ define(["require", "exports", "../../Language", "WoltLabSuite/Core/Component/Emo
                     viewportOffset: {
                         top: 50,
                     },
+                },
+                woltlabMedia: {
+                    edit: this.#features.media && this.#features.mediaEdit !== "",
                 },
                 woltlabToolbarGroup: this.#toolbarGroups,
                 extraPlugins: [],

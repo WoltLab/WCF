@@ -1,8 +1,8 @@
 /**
  * Helper class to construct the CKEditor configuration.
  *
- * @author Alexander Ebert
- * @copyright 2001-2023 WoltLab GmbH
+ * @author Alexander Ebert, Marcel Werk
+ * @copyright 2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  * @woltlabExcludeBundle tiny
@@ -291,6 +291,7 @@ class ConfigurationBuilder {
     dictionary["Quote from %0"] = getPhrase("wcf.ckeditor.quoteFrom");
     dictionary["Remove Quote"] = getPhrase("wcf.ckeditor.quote.remove");
     dictionary["Spoiler"] = getPhrase("wcf.editor.button.spoiler");
+    dictionary["Edit media"] = getPhrase("wcf.media.edit");
 
     // TODO: The typings are both incompleted and outdated.
     return {
@@ -369,6 +370,9 @@ class ConfigurationBuilder {
           top: 50,
         },
       },
+      woltlabMedia: {
+        edit: this.#features.media && this.#features.mediaEdit !== "",
+      },
       woltlabToolbarGroup: this.#toolbarGroups,
       extraPlugins: [],
     };
@@ -391,6 +395,14 @@ export type Features = {
   list: boolean;
   mark: boolean;
   media: boolean;
+  /**
+   * The endpoint of the dialog to edit media files with `%s` as the
+   * placeholder for the id, or an empty string if media files cannot be
+   * edited.
+   *
+   * @since 6.3
+   */
+  mediaEdit: string;
   mention: boolean;
   poll: boolean;
   quoteBlock: boolean;

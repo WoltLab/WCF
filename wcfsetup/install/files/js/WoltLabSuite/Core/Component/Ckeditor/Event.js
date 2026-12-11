@@ -2,8 +2,8 @@
  * Provides a strongly typed event interface for CKEditor on top of native DOM
  * events to prevent memory leaks.
  *
- * @author Alexander Ebert
- * @copyright 2001-2023 WoltLab GmbH
+ * @author Alexander Ebert, Marcel Werk
+ * @copyright 2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  */
@@ -185,6 +185,17 @@ define(["require", "exports"], function (require, exports) {
         }
         uploadAttachment(callback) {
             this.#element.addEventListener("ckeditor5:upload-attachment" /* EventNames.UploadAttachment */, (event) => {
+                callback(event.detail);
+            });
+            return this;
+        }
+        /**
+         * Fired by CKEditor when the edit button of a media image is clicked.
+         *
+         * @since 6.3
+         */
+        editMedia(callback) {
+            this.#element.addEventListener("ckeditor5:edit-media" /* EventNames.EditMedia */, (event) => {
                 callback(event.detail);
             });
             return this;

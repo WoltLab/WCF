@@ -1,5 +1,6 @@
 /**
- * Forwards upload requests from the editor to the media system.
+ * Forwards upload requests from the editor to the media system and opens the
+ * dialog to edit media images.
  *
  * @author Alexander Ebert, Marcel Werk
  * @copyright 2001-2026 WoltLab GmbH
@@ -7,7 +8,7 @@
  * @since 6.0
  * @woltlabExcludeBundle tiny
  */
-define(["require", "exports", "./Event", "./Filename", "../Media/Manager", "../Media/Insert", "../../Helper/PromiseMutex"], function (require, exports, Event_1, Filename_1, Manager_1, Insert_1, PromiseMutex_1) {
+define(["require", "exports", "./Event", "./Filename", "../Media/Manager", "../Media/Insert", "../Media/Upload", "../../Helper/PromiseMutex"], function (require, exports, Event_1, Filename_1, Manager_1, Insert_1, Upload_1, PromiseMutex_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
@@ -66,6 +67,17 @@ define(["require", "exports", "./Event", "./Filename", "../Media/Manager", "../M
             if (!ckeditor.features.attachment) {
                 (0, Event_1.listenToCkeditor)(ckeditor.sourceElement).uploadMedia((payload) => {
                     void insertMedia(ckeditor, payload.file);
+                });
+            }
+            const editEndpoint = ckeditor.features.mediaEdit;
+            if (editEndpoint !== "") {
+                const openEditor = (0, PromiseMutex_1.promiseMutex)(async ({ mediaId, refresh }) => {
+                    if (await (0, Upload_1.editMedia)(editEndpoint, mediaId)) {
+                        refresh();
+                    }
+                });
+                (0, Event_1.listenToCkeditor)(ckeditor.sourceElement).editMedia((payload) => {
+                    openEditor(payload);
                 });
             }
         });

@@ -1,5 +1,6 @@
 /**
- * Forwards upload requests from the editor to the media system.
+ * Forwards upload requests from the editor to the media system and opens the
+ * dialog to edit media images.
  *
  * @author Alexander Ebert, Marcel Werk
  * @copyright 2001-2026 WoltLab GmbH
@@ -12,6 +13,7 @@ import { dispatchToCkeditor, listenToCkeditor } from "./Event";
 import { normalizePastedFilename } from "./Filename";
 import { openMediaManager } from "../Media/Manager";
 import { chooseInsertOptions, insertIntoCkeditor } from "../Media/Insert";
+import { editMedia } from "../Media/Upload";
 import { promiseMutex } from "../../Helper/PromiseMutex";
 import type { CKEditor } from "../Ckeditor";
 
@@ -29,6 +31,14 @@ type MediaData = {
   mediaId: number;
   mediaSize: string;
   url: string;
+};
+
+export type EditMediaEventPayload = {
+  mediaId: number;
+  /**
+   * Reloads the images of the media file in the editor.
+   */
+  refresh: () => void;
 };
 
 export type UploadMediaEventPayload = {
@@ -103,6 +113,18 @@ export function setup(element: HTMLElement): void {
       if (!ckeditor.features.attachment) {
         listenToCkeditor(ckeditor.sourceElement).uploadMedia((payload) => {
           void insertMedia(ckeditor, payload.file);
+        });
+      }
+
+      const editEndpoint = ckeditor.features.mediaEdit;
+      if (editEndpoint !== "") {
+        const openEditor = promiseMutex(async ({ mediaId, refresh }: EditMediaEventPayload) => {
+          if (await editMedia(editEndpoint, mediaId)) {
+            refresh();
+          }
+        });
+        listenToCkeditor(ckeditor.sourceElement).editMedia((payload) => {
+          openEditor(payload);
         });
       }
     });
