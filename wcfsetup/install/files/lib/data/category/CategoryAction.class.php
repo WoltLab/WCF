@@ -207,7 +207,11 @@ class CategoryAction extends AbstractDatabaseObjectAction implements
         }
 
         foreach ($this->getObjects() as $categoryEditor) {
-            if (!$categoryEditor->getProcessor()->canDeleteCategory()) {
+            $processor = $categoryEditor->getProcessor();
+            if (
+                !$processor->canDeleteCategory()
+                || !$processor->isDeletable($categoryEditor->getDecoratedObject())
+            ) {
                 throw new PermissionDeniedException();
             }
         }

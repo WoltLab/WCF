@@ -37,7 +37,8 @@ final class DeleteCategory implements IController
 
     private function assertCategoryCanBeDeleted(Category $category): void
     {
-        if (!$category->getObjectType()->getProcessor()->canDeleteCategory()) {
+        $processor = $category->getObjectType()->getProcessor();
+        if (!$processor->canDeleteCategory() || !$processor->isDeletable($category)) {
             throw new PermissionDeniedException();
         }
     }

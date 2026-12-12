@@ -63,7 +63,12 @@ final class CategoryInteractions extends AbstractInteractionProvider
             new Divider(),
             new DeleteInteraction(
                 'core/categories/%s',
-                static fn(Category $category) => $category->getObjectType()->getProcessor()->canDeleteCategory(),
+                static function (Category $category): bool {
+                    $processor = $category->getObjectType()->getProcessor();
+                    \assert($processor instanceof ICategoryType);
+
+                    return $processor->canDeleteCategory() && $processor->isDeletable($category);
+                },
                 static function (Category $category): array {
                     $processor = $category->getObjectType()->getProcessor();
                     \assert($processor instanceof ICategoryType);

@@ -244,4 +244,10 @@ abstract class AbstractCategoryType implements ICategoryType
     {
         return [];
     }
+
+    #[\Override]
+    public function isDeletable(Category $category): bool
+    {
+        return true;
+    }
 }

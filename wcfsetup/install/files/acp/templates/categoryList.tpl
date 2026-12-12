@@ -62,7 +62,7 @@
 									<a href="{link controller=$editController application=$objectType->getProcessor()->getApplication() id=$category->categoryID title=$category->getTitle()}{/link}" title="{lang}wcf.global.button.edit{/lang}" class="jsTooltip">{icon name='pencil'}</a>
 								{/if}
 								
-								{if $objectType->getProcessor()->canDeleteCategory()}
+								{if $objectType->getProcessor()->canDeleteCategory() && $objectType->getProcessor()->isDeletable($category->getDecoratedObject())}
 									<button
 										type="button"
 										class="jsObjectAction jsTooltip"

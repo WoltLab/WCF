@@ -164,4 +164,12 @@ interface ICategoryType
      * @since 6.3
      */
     public function getAffectedObjects(): array;
+
+    /**
+     * Returns true if the given category may be deleted based on its content.
+     * Permissions are checked separately by `canDeleteCategory()`.
+     *
+     * @since 6.3
+     */
+    public function isDeletable(Category $category): bool;
 }
