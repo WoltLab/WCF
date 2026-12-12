@@ -21,7 +21,7 @@
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  */
-define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util", "./Confirmation/Custom"], function (require, exports, tslib_1, Dialog_1, Language_1, DomUtil, Custom_1) {
+define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util", "../StringUtil", "./Confirmation/Custom"], function (require, exports, tslib_1, Dialog_1, Language_1, DomUtil, StringUtil_1, Custom_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.confirmationFactory = confirmationFactory;
@@ -65,7 +65,7 @@ define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util",
                 question = (0, Language_1.getPhrase)("wcf.dialog.confirmation.delete.indeterminate");
             }
             else {
-                question = (0, Language_1.getPhrase)("wcf.dialog.confirmation.delete", { title });
+                question = (0, StringUtil_1.unescapeHTML)((0, Language_1.getPhrase)("wcf.dialog.confirmation.delete", { title }));
             }
             dialog.show(question);
             return new Promise((resolve) => {
@@ -80,7 +80,7 @@ define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util",
                 question = (0, Language_1.getPhrase)("wcf.dialog.confirmation.disable.indeterminate");
             }
             else {
-                question = (0, Language_1.getPhrase)("wcf.dialog.confirmation.disable", { title });
+                question = (0, StringUtil_1.unescapeHTML)((0, Language_1.getPhrase)("wcf.dialog.confirmation.disable", { title }));
             }
             dialog.show(question);
             return new Promise((resolve) => {
@@ -95,7 +95,7 @@ define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util",
                 question = (0, Language_1.getPhrase)("wcf.dialog.confirmation.restore.indeterminate");
             }
             else {
-                question = (0, Language_1.getPhrase)("wcf.dialog.confirmation.restore", { title });
+                question = (0, StringUtil_1.unescapeHTML)((0, Language_1.getPhrase)("wcf.dialog.confirmation.restore", { title }));
             }
             dialog.show(question);
             return new Promise((resolve) => {
@@ -109,7 +109,7 @@ define(["require", "exports", "tslib", "./Dialog", "../Language", "../Dom/Util",
                 question = (0, Language_1.getPhrase)("wcf.dialog.confirmation.softDelete.indeterminate");
             }
             else {
-                question = (0, Language_1.getPhrase)("wcf.dialog.confirmation.softDelete", { title });
+                question = (0, StringUtil_1.unescapeHTML)((0, Language_1.getPhrase)("wcf.dialog.confirmation.softDelete", { title }));
             }
             if (askForReason) {
                 return this.withReason(question, true);

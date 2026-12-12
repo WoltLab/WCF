@@ -25,6 +25,7 @@
 import { dialogFactory } from "./Dialog";
 import { getPhrase } from "../Language";
 import * as DomUtil from "../Dom/Util";
+import { unescapeHTML } from "../StringUtil";
 import { ConfirmationCustom } from "./Confirmation/Custom";
 
 type ResultSoftDeleteWithoutReason = {
@@ -81,7 +82,7 @@ class ConfirmationPrefab {
     if (title === undefined) {
       question = getPhrase("wcf.dialog.confirmation.delete.indeterminate");
     } else {
-      question = getPhrase("wcf.dialog.confirmation.delete", { title });
+      question = unescapeHTML(getPhrase("wcf.dialog.confirmation.delete", { title }));
     }
     dialog.show(question);
 
@@ -98,7 +99,7 @@ class ConfirmationPrefab {
     if (title === undefined) {
       question = getPhrase("wcf.dialog.confirmation.disable.indeterminate");
     } else {
-      question = getPhrase("wcf.dialog.confirmation.disable", { title });
+      question = unescapeHTML(getPhrase("wcf.dialog.confirmation.disable", { title }));
     }
 
     dialog.show(question);
@@ -116,7 +117,7 @@ class ConfirmationPrefab {
     if (title === undefined) {
       question = getPhrase("wcf.dialog.confirmation.restore.indeterminate");
     } else {
-      question = getPhrase("wcf.dialog.confirmation.restore", { title });
+      question = unescapeHTML(getPhrase("wcf.dialog.confirmation.restore", { title }));
     }
 
     dialog.show(question);
@@ -139,7 +140,7 @@ class ConfirmationPrefab {
     if (title === undefined) {
       question = getPhrase("wcf.dialog.confirmation.softDelete.indeterminate");
     } else {
-      question = getPhrase("wcf.dialog.confirmation.softDelete", { title });
+      question = unescapeHTML(getPhrase("wcf.dialog.confirmation.softDelete", { title }));
     }
 
     if (askForReason) {
