@@ -113,6 +113,7 @@
 							require(["WoltLabSuite/Core/Ui/User/Menu/Data/Notification"], ({ setup }) => {
 								{jsphrase name='wcf.user.notification.enableDesktopNotifications'}
 								{jsphrase name='wcf.user.notification.enableDesktopNotifications.button'}
+								{jsphrase name='wcf.user.notification.enableDesktopNotifications.denied'}
 
 								setup({
 									noItems: '{jslang}wcf.user.notification.noMoreNotifications{/jslang}',

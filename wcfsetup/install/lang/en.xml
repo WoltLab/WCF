@@ -5465,6 +5465,7 @@ your notifications on <a href="{link isHtmlEmail=true}{/link}">{PAGE_TITLE|phras
 		<item name="wcf.user.notification.status.email"><![CDATA[Email]]></item>
 		<item name="wcf.user.notification.enableDesktopNotifications"><![CDATA[Enable desktop notifications to receive alerts for new notifications.]]></item>
 		<item name="wcf.user.notification.enableDesktopNotifications.button"><![CDATA[Change Preference]]></item>
+		<item name="wcf.user.notification.enableDesktopNotifications.denied"><![CDATA[Desktop notifications are blocked for this site. You can allow them in your browser’s website settings.]]></item>
 		<item name="wcf.user.notification.com.woltlab.wcf.user.registration.notification.needActivation"><![CDATA[User requires activation]]></item>
 		<item name="wcf.user.notification.userNeedActivation.title"><![CDATA[User requires activation]]></item>
 		<item name="wcf.user.notification.userNeedActivation.title.stacked"><![CDATA[{#$count} users require activation]]></item>

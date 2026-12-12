@@ -196,8 +196,16 @@ define(["require", "exports", "tslib", "../View", "../Manager", "WoltLabSuite/Co
                 if (permission === "granted") {
                     (0, Handler_1.enableNotifications)();
                     (0, ServiceWorker_1.registerServiceWorker)();
+                    element.remove();
                 }
-                element.remove();
+                else if (permission === "denied") {
+                    // Safari conceals a stored denial until `requestPermission()` is called,
+                    // which then resolves without showing a prompt.
+                    element.textContent = (0, Language_1.getPhrase)("wcf.user.notification.enableDesktopNotifications.denied");
+                }
+                else {
+                    element.remove();
+                }
             });
             buttonContainer.append(button);
             return element;

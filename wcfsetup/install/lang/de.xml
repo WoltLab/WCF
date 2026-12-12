@@ -5470,6 +5470,7 @@ Benachrichtigungen auf <a href="{link isHtmlEmail=true}{/link}">{PAGE_TITLE|phra
 		<item name="wcf.user.notification.status.email"><![CDATA[E-Mail]]></item>
 		<item name="wcf.user.notification.enableDesktopNotifications"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Aktiviere{else}Aktivieren Sie{/if} die Desktop-Benachrichtigungen, um einen Hinweis für neue Benachrichtigungen zu erhalten.]]></item>
 		<item name="wcf.user.notification.enableDesktopNotifications.button"><![CDATA[Präferenz festlegen]]></item>
+		<item name="wcf.user.notification.enableDesktopNotifications.denied"><![CDATA[Desktop-Benachrichtigungen sind für diese Seite blockiert. {if LANGUAGE_USE_INFORMAL_VARIANT}Du kannst{else}Sie können{/if} sie in den Website-Einstellungen {if LANGUAGE_USE_INFORMAL_VARIANT}deines{else}Ihres{/if} Browsers erlauben.]]></item>
 		<item name="wcf.user.notification.com.woltlab.wcf.user.registration.notification.needActivation"><![CDATA[Benutzer benötigt Freischaltung]]></item>
 		<item name="wcf.user.notification.userNeedActivation.title"><![CDATA[Benutzer benötigt Freischaltung]]></item>
 		<item name="wcf.user.notification.userNeedActivation.title.stacked"><![CDATA[{#$count} Benutzer benötigen Freischaltung]]></item>

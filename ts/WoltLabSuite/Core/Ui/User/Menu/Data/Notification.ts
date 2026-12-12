@@ -257,9 +257,14 @@ class UserMenuDataNotification implements DesktopNotifications, UserMenuProvider
       if (permission === "granted") {
         enableNotifications();
         registerServiceWorker();
+        element.remove();
+      } else if (permission === "denied") {
+        // Safari conceals a stored denial until `requestPermission()` is called,
+        // which then resolves without showing a prompt.
+        element.textContent = getPhrase("wcf.user.notification.enableDesktopNotifications.denied");
+      } else {
+        element.remove();
       }
-
-      element.remove();
     });
     buttonContainer.append(button);
 
