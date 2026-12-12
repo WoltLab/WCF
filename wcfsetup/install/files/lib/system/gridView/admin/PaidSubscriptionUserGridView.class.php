@@ -109,6 +109,7 @@ final class PaidSubscriptionUserGridView extends AbstractGridView
             ON          user_table.userID = paid_subscription_user.userID
             LEFT JOIN   wcf1_paid_subscription paid_subscription
             ON          paid_subscription.subscriptionID = paid_subscription_user.subscriptionID";
+        $list->getConditionBuilder()->add('paid_subscription_user.isActive = ?', [1]);
 
         return $list;
     }
