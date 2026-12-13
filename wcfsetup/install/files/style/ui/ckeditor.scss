@@ -620,6 +620,26 @@ html[data-color-scheme="dark"] {
 	margin: 1em 0;
 }
 
+/* Spoilers are clamped to a short preview, unless the caret is inside. */
+.ck.ck-content .ck-woltlabspoiler__content {
+	--spoiler-preview-height: 100px;
+
+	max-height: var(--spoiler-preview-height);
+	overflow: hidden;
+	/* Absolute stops keep the fade at the clamp edge; content of 60-100px fades slightly despite not being clipped. */
+	mask-image: linear-gradient(
+		to bottom,
+		#000 calc(var(--spoiler-preview-height) - 40px),
+		transparent var(--spoiler-preview-height)
+	);
+}
+
+.ck.ck-content .ck-woltlabspoiler:focus-within .ck-woltlabspoiler__content {
+	max-height: none;
+	overflow: visible;
+	mask-image: none;
+}
+
 /* Text Markers */
 .marker-error,
 .marker-info,
