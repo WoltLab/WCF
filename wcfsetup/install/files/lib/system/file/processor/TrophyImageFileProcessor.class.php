@@ -115,13 +115,17 @@ final class TrophyImageFileProcessor extends AbstractFileProcessor
     #[\Override]
     public function canDelete(File $file): bool
     {
+        if ($this->getTrophyIDByFile($file) === null) {
+            return false;
+        }
+
         return WCF::getSession()->hasPermission('admin.trophy.canManageTrophy');
     }
 
     #[\Override]
     public function canDownload(File $file): bool
     {
-        return true;
+        return $this->getTrophyIDByFile($file) !== null;
     }
 
     #[\Override]
@@ -152,6 +156,12 @@ final class TrophyImageFileProcessor extends AbstractFileProcessor
 
     #[\Override]
     public function isSingleFile(): bool
+    {
+        return true;
+    }
+
+    #[\Override]
+    public function usesUploaderToken(): bool
     {
         return true;
     }

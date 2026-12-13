@@ -79,13 +79,17 @@ final class UserRankImageFileProcessor extends AbstractFileProcessor
     #[\Override]
     public function canDelete(File $file): bool
     {
+        if ($this->getRankIDByFile($file) === null) {
+            return false;
+        }
+
         return WCF::getSession()->hasPermission('admin.user.rank.canManageRank');
     }
 
     #[\Override]
     public function canDownload(File $file): bool
     {
-        return true;
+        return $this->getRankIDByFile($file) !== null;
     }
 
     #[\Override]
@@ -116,6 +120,12 @@ final class UserRankImageFileProcessor extends AbstractFileProcessor
 
     #[\Override]
     public function isSingleFile(): bool
+    {
+        return true;
+    }
+
+    #[\Override]
+    public function usesUploaderToken(): bool
     {
         return true;
     }

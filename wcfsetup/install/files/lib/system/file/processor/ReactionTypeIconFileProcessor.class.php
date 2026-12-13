@@ -79,13 +79,17 @@ final class ReactionTypeIconFileProcessor extends AbstractFileProcessor
     #[\Override]
     public function canDelete(File $file): bool
     {
+        if ($this->getReactionTypeIDByFile($file) === null) {
+            return false;
+        }
+
         return WCF::getSession()->hasPermission('admin.content.reaction.canManageReactionType');
     }
 
     #[\Override]
     public function canDownload(File $file): bool
     {
-        return true;
+        return $this->getReactionTypeIDByFile($file) !== null;
     }
 
     #[\Override]
@@ -116,6 +120,12 @@ final class ReactionTypeIconFileProcessor extends AbstractFileProcessor
 
     #[\Override]
     public function isSingleFile(): bool
+    {
+        return true;
+    }
+
+    #[\Override]
+    public function usesUploaderToken(): bool
     {
         return true;
     }

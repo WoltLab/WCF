@@ -63,6 +63,12 @@ final class MediaFileProcessor extends AbstractFileProcessor
     }
 
     #[\Override]
+    public function usesUploaderToken(): bool
+    {
+        return true;
+    }
+
+    #[\Override]
     public function acceptUpload(string $filename, int $fileSize, array $context): FileProcessorPreflightResult
     {
         if (!WCF::getSession()->hasPermission('admin.content.cms.canManageMedia')) {
@@ -153,6 +159,8 @@ final class MediaFileProcessor extends AbstractFileProcessor
                 ->setUser(WCF::getUser()->userID ?: null, WCF::getUser()->username)
                 ->setUploadTime(\TIME_NOW)
         )();
+
+        UploaderToken::release([$file->fileID]);
     }
 
     #[\Override]
@@ -296,6 +304,8 @@ final class MediaFileProcessor extends AbstractFileProcessor
                 ->setFile($file)
                 ->setFileUpdateTime(\TIME_NOW)
         )();
+
+        UploaderToken::release([$file->fileID]);
     }
 
     private static function isValidCategory(int $categoryID): bool

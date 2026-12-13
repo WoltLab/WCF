@@ -21,7 +21,6 @@ use wcf\util\FileUtil;
  */
 final class UserCoverPhotoFileProcessor extends AbstractFileProcessor
 {
-    private const SESSION_VARIABLE = 'wcf_user_cover_photo_processor_%d';
     public const SMALL_THUMBNAIL_HEIGHT = 200;
     public const SMALL_THUMBNAIL_WIDTH = 800;
 
@@ -85,13 +84,18 @@ final class UserCoverPhotoFileProcessor extends AbstractFileProcessor
             return;
         }
 
-        // Save the `fileID` in the session variable so that the current user can delete the old cover photo
-        if ($user->coverPhotoFileID !== null) {
-            WCF::getSession()->register(\sprintf(self::SESSION_VARIABLE, $user->coverPhotoFileID), \TIME_NOW);
-            WCF::getSession()->update();
-        }
-
         new SetCoverPhoto($user->getDecoratedObject(), $file)();
+
+        UploaderToken::release([$file->fileID]);
+
+        // The client deletes the previous cover photo, which is no longer bound to the user.
+        $uploaderToken = UploaderToken::fromContext($context);
+        if ($uploaderToken !== null && $user->coverPhotoFileID !== null) {
+            $previousFile = new File($user->coverPhotoFileID);
+            if ($previousFile->fileID !== 0) {
+                UploaderToken::store($previousFile, $uploaderToken);
+            }
+        }
     }
 
     #[\Override]
@@ -168,9 +172,7 @@ final class UserCoverPhotoFileProcessor extends AbstractFileProcessor
     {
         $user = $this->getUserByFile($file);
         if ($user === null) {
-            return WCF::getSession()->getVar(
-                \sprintf(self::SESSION_VARIABLE, $file->fileID)
-            ) !== null;
+            return false;
         }
 
         return $user->canEditCoverPhoto();
@@ -190,12 +192,6 @@ final class UserCoverPhotoFileProcessor extends AbstractFileProcessor
     #[\Override]
     public function delete(array $fileIDs, array $thumbnailIDs): void
     {
-        foreach ($fileIDs as $fileID) {
-            WCF::getSession()->unregister(
-                \sprintf(self::SESSION_VARIABLE, $fileID)
-            );
-        }
-
         $conditionBuilder = new PreparedStatementConditionBuilder();
         $conditionBuilder->add('coverPhotoFileID IN (?)', [$fileIDs]);
 
@@ -230,6 +226,12 @@ final class UserCoverPhotoFileProcessor extends AbstractFileProcessor
 
     #[\Override]
     public function isSingleFile(): bool
+    {
+        return true;
+    }
+
+    #[\Override]
+    public function usesUploaderToken(): bool
     {
         return true;
     }
