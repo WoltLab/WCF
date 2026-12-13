@@ -90,6 +90,21 @@ final class ReactionHandler extends SingletonFactory
     }
 
     /**
+     * Returns the reaction type if it is the only one, otherwise `null`.
+     *
+     * @since 6.3
+     */
+    public function getSoleReactionType(): ?ReactionType
+    {
+        $reactionTypes = $this->getReactionTypes();
+        if (\count($reactionTypes) === 1) {
+            return \reset($reactionTypes);
+        }
+
+        return null;
+    }
+
+    /**
      * Builds the data attributes for the object container.
      *
      * @deprecated 6.3

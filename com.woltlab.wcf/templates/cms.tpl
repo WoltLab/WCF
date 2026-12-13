@@ -44,6 +44,10 @@
 
 {include file='header'}
 
+{if $page->isDisabled}
+	<woltlab-core-notice type="info">{lang}wcf.page.isDisabled{/lang}</woltlab-core-notice>
+{/if}
+
 {if $content->content}
 	{if $page->pageType == 'text'}
 		<div class="section cmsContent htmlContent">

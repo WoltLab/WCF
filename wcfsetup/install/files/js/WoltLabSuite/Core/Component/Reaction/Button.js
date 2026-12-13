@@ -204,6 +204,9 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Api/Reactions/RevertRe
         if (reactionType !== undefined) {
             button.innerHTML = reactionType.renderedIcon;
         }
+        else if (availableReactions.length === 1) {
+            button.innerHTML = availableReactions[0].renderedIcon;
+        }
         else {
             const icon = document.createElement("fa-icon");
             icon.setIcon("face-smile");
