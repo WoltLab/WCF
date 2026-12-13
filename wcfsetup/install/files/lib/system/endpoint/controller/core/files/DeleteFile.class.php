@@ -10,6 +10,7 @@ use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
 use wcf\system\exception\PermissionDeniedException;
+use wcf\system\file\processor\FileProcessor;
 
 /**
  * Deletes the file with the given ID.
@@ -36,14 +37,7 @@ final class DeleteFile implements IController
                 EOT,
         );
 
-        $uploaderToken = $parameters['uploaderToken'] ?? null;
-        if ($uploaderToken !== null) {
-            $canDelete = $file->canDeleteWithUploaderToken($uploaderToken);
-        } else {
-            $canDelete = $file->canDelete();
-        }
-
-        if (!$canDelete) {
+        if (!FileProcessor::getInstance()->canDelete($file, $parameters['uploaderToken'] ?? null)) {
             throw new PermissionDeniedException();
         }
 

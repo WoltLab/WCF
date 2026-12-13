@@ -190,21 +190,6 @@ class File extends DatabaseObject implements ITitledLinkObject, IImageDataProvid
         return $processor->canDelete($this);
     }
 
-    /**
-     * Returns true if the uploader of the file can delete it, see `UploaderToken`.
-     *
-     * @since 6.3
-     */
-    public function canDeleteWithUploaderToken(string $uploaderToken): bool
-    {
-        $processor = $this->getProcessor();
-        if ($processor === null) {
-            return true;
-        }
-
-        return $processor->canDeleteWithUploaderToken($this, $uploaderToken);
-    }
-
     public function addThumbnail(FileThumbnail $thumbnail): void
     {
         $this->thumbnails[$thumbnail->identifier] = $thumbnail;

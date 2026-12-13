@@ -133,6 +133,23 @@ final class FileProcessorFormField extends AbstractFormField
     {
         parent::populate();
 
+        if ($this->getFileProcessor()->usesUploaderToken()) {
+            // The form data is only collected to save the form, which binds the files.
+            $this->getDocument()->getDataHandler()->addProcessor(
+                new CustomFormDataProcessor(
+                    'fileProcessorUploaderToken',
+                    function (IFormDocument $document, array $parameters) {
+                        // The files of a field that is hidden by a dependency are not saved.
+                        if ($this->checkDependencies()) {
+                            UploaderToken::release(\array_keys($this->files));
+                        }
+
+                        return $parameters;
+                    }
+                )
+            );
+        }
+
         if ($this->isSingleFileUpload()) {
             return $this;
         }

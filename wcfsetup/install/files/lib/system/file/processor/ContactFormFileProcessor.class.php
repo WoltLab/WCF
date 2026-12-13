@@ -22,10 +22,6 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
             return FileProcessorPreflightResult::InsufficientPermissions;
         }
 
-        if (UploaderToken::fromContext($context) === null) {
-            return FileProcessorPreflightResult::InvalidContext;
-        }
-
         if ($fileSize > $this->getMaximumSize($context)) {
             return FileProcessorPreflightResult::FileSizeTooLarge;
         }
@@ -40,27 +36,14 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
     #[\Override]
     public function canAdopt(File $file, array $context): bool
     {
-        $uploaderToken = UploaderToken::fromContext($context);
-        if ($uploaderToken === null) {
-            return false;
-        }
-
-        // The file is claimed by `adopt()`, which is invoked right after this check
-        // once the upload has been completed.
-        if (UploaderToken::isUnclaimed($file)) {
-            return true;
-        }
-
-        return UploaderToken::matches($file, $uploaderToken);
+        // Contact files are never bound to an object, a released file belongs to a submitted message.
+        return UploaderToken::isPending($file);
     }
 
     #[\Override]
     public function adopt(File $file, array $context): void
     {
-        $uploaderToken = UploaderToken::fromContext($context);
-        if ($uploaderToken !== null) {
-            UploaderToken::store($file, $uploaderToken);
-        }
+        // The files are attached to the message when the form is submitted.
     }
 
     #[\Override]
@@ -103,25 +86,9 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
     }
 
     #[\Override]
-    public function canDeleteWithUploaderToken(File $file, string $uploaderToken): bool
-    {
-        return UploaderToken::matches($file, $uploaderToken);
-    }
-
-    #[\Override]
     public function canDownload(File $file): bool
     {
         return WCF::getSession()->hasPermission('admin.contact.canManageContactForm');
-    }
-
-    #[\Override]
-    public function canDownloadWithUploaderToken(File $file, string $uploaderToken): bool
-    {
-        if ($this->canDownload($file)) {
-            return true;
-        }
-
-        return UploaderToken::matches($file, $uploaderToken);
     }
 
     #[\Override]
@@ -145,17 +112,5 @@ final class ContactFormFileProcessor extends AbstractFileProcessor
     public function getObjectTypeName(): string
     {
         return 'com.woltlab.wcf.contact.form';
-    }
-
-    /**
-     * Releases the claim of the uploader on the files of a message that has been
-     * submitted. The files are retained until they are pruned, but they can no
-     * longer be deleted by the uploader or be adopted by another message.
-     *
-     * @param list<int> $fileIDs
-     */
-    public function releaseFiles(array $fileIDs): void
-    {
-        UploaderToken::release($fileIDs);
     }
 }

@@ -11,6 +11,7 @@ use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\SystemException;
 use wcf\system\file\processor\AttachmentFileProcessor;
 use wcf\system\file\processor\FileProcessor;
+use wcf\system\file\processor\UploaderToken;
 use wcf\system\session\SessionHandler;
 use wcf\system\WCF;
 
@@ -139,6 +140,18 @@ class AttachmentHandler implements \Countable
         $conditions->add("(objectID IS NULL OR objectID = 0)");
         self::addUploaderCondition($conditions);
 
+        // Only the temporary attachments of guests are still pending, see `AttachmentFileProcessor::adopt()`.
+        $fileIDs = [];
+        if (WCF::getUser()->isGuest()) {
+            $sql = "SELECT  fileID
+                    FROM    wcf1_attachment
+                    " . $conditions . "
+                        AND fileID IS NOT NULL";
+            $statement = WCF::getDB()->prepare($sql);
+            $statement->execute($conditions->getParameters());
+            $fileIDs = $statement->fetchAll(\PDO::FETCH_COLUMN);
+        }
+
         $sql = "UPDATE  wcf1_attachment
                 SET     objectID = ?,
                         tmpHash = ''
@@ -149,6 +162,8 @@ class AttachmentHandler implements \Countable
         \array_unshift($parameters, $objectID);
 
         $statement->execute($parameters);
+
+        UploaderToken::release($fileIDs);
     }
 
     /**

@@ -81,6 +81,10 @@ final class FileProcessor extends SingletonFactory
      */
     public function getHtmlElement(IFileProcessor $fileProcessor, array $context): string
     {
+        if ($fileProcessor->usesUploaderToken() && UploaderToken::fromContext($context) === null) {
+            $context[UploaderToken::CONTEXT_KEY] = UploaderToken::generate();
+        }
+
         $allowedFileExtensions = $fileProcessor->getAllowedFileExtensions($context);
         if (\in_array('*', $allowedFileExtensions, true)) {
             $allowedFileExtensions = '';
@@ -149,7 +153,57 @@ final class FileProcessor extends SingletonFactory
             return false;
         }
 
+        if ($fileProcessor->usesUploaderToken()) {
+            $isUploader = $this->isUploader($fileProcessor, $file, UploaderToken::fromContext($context));
+            if (!$isUploader && UploaderToken::isPending($file)) {
+                return false;
+            }
+        }
+
         return $fileProcessor->canAdopt($file, $context);
+    }
+
+    /**
+     * Validates that the current user can delete the file, the uploader of a
+     * pending file is identified by the token.
+     */
+    public function canDelete(File $file, ?string $uploaderToken): bool
+    {
+        $processor = $file->getProcessor();
+        if ($processor === null) {
+            return true;
+        }
+
+        if ($this->isUploader($processor, $file, $uploaderToken)) {
+            return true;
+        }
+
+        return $processor->canDelete($file);
+    }
+
+    /**
+     * Validates that the current user may download the file, the uploader of a
+     * pending file is identified by the token.
+     */
+    public function canDownload(File $file, ?string $uploaderToken): bool
+    {
+        $processor = $file->getProcessor();
+        if ($processor === null) {
+            return false;
+        }
+
+        if ($this->isUploader($processor, $file, $uploaderToken)) {
+            return true;
+        }
+
+        return $processor->canDownload($file);
+    }
+
+    private function isUploader(IFileProcessor $fileProcessor, File $file, ?string $uploaderToken): bool
+    {
+        return $fileProcessor->usesUploaderToken()
+            && UploaderToken::isValid($uploaderToken)
+            && UploaderToken::matches($file, $uploaderToken);
     }
 
     #[\NoDiscard("as the file itself could change")]

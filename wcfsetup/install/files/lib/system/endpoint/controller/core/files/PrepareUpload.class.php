@@ -14,6 +14,7 @@ use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\file\processor\FileProcessor;
 use wcf\system\file\processor\FileProcessorPreflightResult;
+use wcf\system\file\processor\UploaderToken;
 use wcf\util\ExifUtil;
 use WoltLab\WebpExif\Chunk\Exif;
 
@@ -41,6 +42,10 @@ final class PrepareUpload implements IController
         try {
             $decodedContext = \json_decode($parameters->context, true, flags: \JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
+            throw new UserInputException('context', 'invalid');
+        }
+
+        if ($fileProcessor->usesUploaderToken() && UploaderToken::fromContext($decodedContext) === null) {
             throw new UserInputException('context', 'invalid');
         }
 

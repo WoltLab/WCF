@@ -69,17 +69,19 @@ final class UploaderToken
     }
 
     /**
-     * Returns true if no token was recorded for the file yet.
+     * Returns true if the file is owned by the token of its uploader and has
+     * not been released since.
      */
-    public static function isUnclaimed(File $file): bool
+    public static function isPending(File $file): bool
     {
         $sql = "SELECT  COUNT(*)
                 FROM    wcf1_file_uploader_token
-                WHERE   fileID = ?";
+                WHERE   fileID = ?
+                    AND tokenHash IS NOT NULL";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute([$file->fileID]);
 
-        return $statement->fetchSingleColumn() === 0;
+        return $statement->fetchSingleColumn() > 0;
     }
 
     /**
@@ -119,7 +121,8 @@ final class UploaderToken
 
     /**
      * Revokes the ownership of the uploader, e.g. once the files were submitted.
-     * The files remain claimed and cannot be adopted by anyone else.
+     * From then on, the processor alone decides whether the files can be adopted,
+     * deleted or downloaded.
      *
      * @param list<int> $fileIDs
      */
@@ -132,14 +135,8 @@ final class UploaderToken
         $conditionBuilder = new PreparedStatementConditionBuilder();
         $conditionBuilder->add('fileID IN (?)', [$fileIDs]);
 
-        // Files without a record, e.g. uploaded before the update, would otherwise
-        // remain unclaimed and could still be adopted by someone else.
-        $sql = "INSERT INTO             wcf1_file_uploader_token
-                                        (fileID, tokenHash)
-                SELECT                  fileID, NULL
-                FROM                    wcf1_file
-                {$conditionBuilder}
-                ON DUPLICATE KEY UPDATE tokenHash = NULL";
+        $sql = "DELETE FROM wcf1_file_uploader_token
+                {$conditionBuilder}";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute($conditionBuilder->getParameters());
     }

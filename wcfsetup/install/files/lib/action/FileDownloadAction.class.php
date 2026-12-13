@@ -17,6 +17,7 @@ use wcf\http\Helper;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
+use wcf\system\file\processor\FileProcessor;
 use wcf\system\Regex;
 use wcf\util\FileUtil;
 
@@ -53,14 +54,7 @@ final class FileDownloadAction implements RequestHandlerInterface
             throw new IllegalLinkException();
         }
 
-        $uploaderToken = $parameters['uploaderToken'] ?? null;
-        if ($uploaderToken !== null) {
-            $canDownload = $processor->canDownloadWithUploaderToken($file, $uploaderToken);
-        } else {
-            $canDownload = $processor->canDownload($file);
-        }
-
-        if (!$canDownload) {
+        if (!FileProcessor::getInstance()->canDownload($file, $parameters['uploaderToken'] ?? null)) {
             throw new PermissionDeniedException();
         }
 

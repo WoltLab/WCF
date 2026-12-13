@@ -125,6 +125,16 @@ final class SaveChunk implements IController
 
             $processor = $file->getProcessor();
 
+            $uploaderToken = null;
+            if ($processor !== null && $processor->usesUploaderToken()) {
+                $uploaderToken = UploaderToken::fromContext($context);
+            }
+
+            // Uploads that were prepared before the update to 6.3 carry no token.
+            if ($uploaderToken !== null) {
+                UploaderToken::store($file, $uploaderToken);
+            }
+
             if ($processor !== null) {
                 try {
                     $processor->validateUpload($file);
@@ -164,11 +174,6 @@ final class SaveChunk implements IController
             $data = [];
             if ($processor !== null) {
                 $data = $processor->getUploadResponse($file);
-            }
-
-            $uploaderToken = null;
-            if ($processor !== null && $processor->usesUploaderToken()) {
-                $uploaderToken = UploaderToken::fromContext($context);
             }
 
             return new JsonResponse([

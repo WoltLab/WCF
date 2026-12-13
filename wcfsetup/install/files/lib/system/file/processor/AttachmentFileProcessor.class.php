@@ -78,7 +78,19 @@ final class AttachmentFileProcessor extends AbstractFileProcessor
             ->setUploadTime(\TIME_NOW)
             ->setShowOrder($showOrder);
 
-        new CreateAttachment($builder)();
+        $attachment = new CreateAttachment($builder)();
+
+        // The temporary attachments of guests remain pending until the message is
+        // submitted, see `AttachmentHandler::updateObjectID()`.
+        if (!$this->isTemporaryGuestAttachment($attachment)) {
+            UploaderToken::release([$file->fileID]);
+        }
+    }
+
+    #[\Override]
+    public function usesUploaderToken(): bool
+    {
+        return true;
     }
 
     #[\Override]
@@ -112,24 +124,9 @@ final class AttachmentFileProcessor extends AbstractFileProcessor
             return false;
         }
 
-        // Only the uploader can delete the temporary attachments of guests, proven by the tmpHash.
+        // Only the uploader can delete the temporary attachments of guests, identified by their token.
         if ($this->isTemporaryGuestAttachment($attachment)) {
             return false;
-        }
-
-        return $attachment->canDelete();
-    }
-
-    #[\Override]
-    public function canDeleteWithUploaderToken(File $file, string $uploaderToken): bool
-    {
-        $attachment = Attachment::findByFileID($file->fileID);
-        if ($attachment === null) {
-            return false;
-        }
-
-        if ($this->isTemporaryGuestAttachment($attachment)) {
-            return \hash_equals($attachment->tmpHash, $uploaderToken);
         }
 
         return $attachment->canDelete();
@@ -185,9 +182,10 @@ final class AttachmentFileProcessor extends AbstractFileProcessor
             'tmpHash' => $tmpHash,
         ];
 
-        // Guests are identified by the tmpHash that only they know, see `canDeleteWithUploaderToken()`.
+        // The token of guests is derived from their secret tmpHash, because their pending
+        // attachments must remain accessible when the form is rendered again.
         if (WCF::getUser()->isGuest() && $tmpHash !== '') {
-            $context[UploaderToken::CONTEXT_KEY] = \explode(',', $tmpHash)[0];
+            $context[UploaderToken::CONTEXT_KEY] = \substr(\hash('sha256', \explode(',', $tmpHash)[0]), 0, 32);
         }
 
         return FileProcessor::getInstance()->getHtmlElement($this, $context);

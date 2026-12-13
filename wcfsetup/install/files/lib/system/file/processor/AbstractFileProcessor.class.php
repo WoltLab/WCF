@@ -142,16 +142,4 @@ abstract class AbstractFileProcessor implements IFileProcessor
     {
         return false;
     }
-
-    #[\Override]
-    public function canDeleteWithUploaderToken(File $file, string $uploaderToken): bool
-    {
-        return $this->canDelete($file);
-    }
-
-    #[\Override]
-    public function canDownloadWithUploaderToken(File $file, string $uploaderToken): bool
-    {
-        return $this->canDownload($file);
-    }
 }

@@ -69,13 +69,7 @@ final class GenerateThumbnails implements IController
             throw new PermissionDeniedException();
         }
 
-        if ($uploaderToken !== null) {
-            $canDelete = $processor->canDeleteWithUploaderToken($file, $uploaderToken);
-        } else {
-            $canDelete = $processor->canDelete($file);
-        }
-
-        if (!$canDelete) {
+        if (!FileProcessor::getInstance()->canDelete($file, $uploaderToken)) {
             throw new PermissionDeniedException();
         }
     }

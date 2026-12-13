@@ -6,13 +6,13 @@ use wcf\data\contact\option\ContactOption;
 use wcf\data\contact\option\ContactOptionList;
 use wcf\data\contact\recipient\ContactRecipient;
 use wcf\data\contact\recipient\ContactRecipientList;
+use wcf\data\file\FileList;
 use wcf\event\page\ContactFormSpamChecking;
 use wcf\command\contact\form\SubmitContactForm;
+use wcf\command\file\DeleteFiles;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\NamedUserException;
 use wcf\system\exception\PermissionDeniedException;
-use wcf\system\file\processor\ContactFormFileProcessor;
-use wcf\system\file\processor\FileProcessor;
 use wcf\system\flood\FloodControl;
 use wcf\system\form\builder\field\CaptchaFormField;
 use wcf\system\form\builder\field\EmailFormField;
@@ -127,12 +127,13 @@ class ContactForm extends AbstractFormBuilderForm
             }
         }
 
+        $fileIDs = $formData['attachments'] ?? [];
+
         $this->handleSpamCheck(
             $data['email'],
-            $optionValues
+            $optionValues,
+            $fileIDs
         );
-
-        $fileIDs = $formData['attachments'] ?? [];
 
         new SubmitContactForm(
             $recipient,
@@ -142,8 +143,6 @@ class ContactForm extends AbstractFormBuilderForm
             $fileIDs,
             WCF::getUser()->isGuest() ? null : WCF::getUser()
         )();
-
-        $this->releaseAttachments($fileIDs);
 
         $this->saved();
 
@@ -158,24 +157,10 @@ class ContactForm extends AbstractFormBuilderForm
     }
 
     /**
+     * @param array<int, mixed> $optionValues
      * @param list<int> $fileIDs
      */
-    private function releaseAttachments(array $fileIDs): void
-    {
-        if ($fileIDs === []) {
-            return;
-        }
-
-        $fileProcessor = FileProcessor::getInstance()->getProcessorByName('com.woltlab.wcf.contact.form');
-        if ($fileProcessor instanceof ContactFormFileProcessor) {
-            $fileProcessor->releaseFiles($fileIDs);
-        }
-    }
-
-    /**
-     * @param array<int, mixed> $optionValues
-     */
-    private function handleSpamCheck(string $email, array $optionValues): void
+    private function handleSpamCheck(string $email, array $optionValues, array $fileIDs): void
     {
         $messages = [];
         foreach ($this->getAvailableOptions() as $option) {
@@ -204,7 +189,30 @@ class ContactForm extends AbstractFormBuilderForm
         );
         EventHandler::getInstance()->fire($spamCheckEvent);
         if ($spamCheckEvent->defaultPrevented()) {
+            // The files were already released when the form data was collected,
+            // and a rejected message must not leave anything behind.
+            $this->deleteFiles($fileIDs);
+
             throw new PermissionDeniedException();
+        }
+    }
+
+    /**
+     * @param list<int> $fileIDs
+     */
+    private function deleteFiles(array $fileIDs): void
+    {
+        if ($fileIDs === []) {
+            return;
+        }
+
+        $fileList = new FileList();
+        $fileList->setObjectIDs($fileIDs);
+        $fileList->readObjects();
+        $files = \array_values($fileList->getObjects());
+
+        if ($files !== []) {
+            new DeleteFiles($files)();
         }
     }
 

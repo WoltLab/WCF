@@ -232,31 +232,26 @@ interface IFileProcessor
 
     /**
      * Opts into the tracking of ownership through a secret token that is only
-     * known to the uploader, see `UploaderToken`. The form field adds the token
-     * to the `$context` and it is sent along when the uploader deletes or
-     * downloads one of the files.
+     * known to the uploader, see `UploaderToken`. A file is pending from its
+     * upload until it is bound to its object, only the uploader can adopt,
+     * delete or download a pending file.
      *
-     * Use this instead of the session to track the files of guests, their
-     * session is only started on demand and parallel uploads would otherwise
-     * each start a session of their own.
+     * A processor that returns `true` must follow this contract:
+     *
+     * 1. When `adopt()` binds the file to an object, it calls
+     *    `UploaderToken::release([$file->fileID])`.
+     * 2. When that replaces a previous file, it hands the previous file to the
+     *    uploader with `UploaderToken::store($previousFile, $token)` so that
+     *    the client can delete it.
+     * 3. `canDelete()` and `canDownload()` return `false` for files that are
+     *    not bound to an object.
+     * 4. Nothing else: Core generates, stores and verifies the token, and
+     *    `FileProcessorFormField` releases the files once the form is saved.
+     *
+     * Returning `false` is the legacy behaviour that is kept for backwards
+     * compatibility, the ownership of pending files is not tracked then.
      *
      * @since 6.3
      */
     public function usesUploaderToken(): bool;
-
-    /**
-     * Validates that the uploader identified by `$uploaderToken` can delete
-     * this file. Only invoked for requests that carry a token.
-     *
-     * @since 6.3
-     */
-    public function canDeleteWithUploaderToken(File $file, string $uploaderToken): bool;
-
-    /**
-     * Validates that the uploader identified by `$uploaderToken` may download
-     * this file. Only invoked for requests that carry a token.
-     *
-     * @since 6.3
-     */
-    public function canDownloadWithUploaderToken(File $file, string $uploaderToken): bool;
 }
