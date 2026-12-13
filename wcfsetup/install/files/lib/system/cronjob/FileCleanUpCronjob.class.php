@@ -2,8 +2,10 @@
 
 namespace wcf\system\cronjob;
 
+use wcf\command\file\DeleteFiles;
 use wcf\data\cronjob\Cronjob;
 use wcf\data\file\FileBuilder;
+use wcf\data\file\FileList;
 use wcf\data\file\temporary\FileTemporaryBuilder;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
@@ -26,6 +28,12 @@ class FileCleanUpCronjob extends AbstractCronjob
      */
     private const TEMPORARY_FILE_LIFETIME = 86_400;
 
+    /**
+     * Pending uploads belong to a form that somebody may still be working on,
+     * 7 days allow people to work on their content for more than a day.
+     */
+    private const PENDING_FILE_LIFETIME = 7 * 86_400;
+
     #[\Override]
     public function execute(Cronjob $cronjob)
     {
@@ -33,6 +41,7 @@ class FileCleanUpCronjob extends AbstractCronjob
 
         $this->pruneTemporaryFiles();
         $this->pruneOrphanedChunks();
+        $this->pruneAbandonedPendingFiles();
 
         $sql = "SELECT  fileID
                 FROM    wcf1_file
@@ -70,6 +79,43 @@ class FileCleanUpCronjob extends AbstractCronjob
         ]);
 
         return $statement->fetchAll(\PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * Deletes files that are still pending long after their upload, because
+     * their form was abandoned or the client did not delete a replaced file.
+     */
+    private function pruneAbandonedPendingFiles(): void
+    {
+        // Files without an upload time predate the column and can only be pending as a handed-over replaced file.
+        $sql = "SELECT      file.fileID
+                FROM        wcf1_file_uploader_token uploader_token
+                INNER JOIN  wcf1_file file
+                ON          file.fileID = uploader_token.fileID
+                WHERE       uploader_token.tokenHash IS NOT NULL
+                        AND (
+                                file.uploadTime IS NULL
+                                OR file.uploadTime < ?
+                            )";
+        $statement = WCF::getDB()->prepare($sql, 1_000);
+        $statement->execute([
+            \TIME_NOW - self::PENDING_FILE_LIFETIME,
+        ]);
+        $fileIDs = $statement->fetchAll(\PDO::FETCH_COLUMN);
+
+        if ($fileIDs === []) {
+            return;
+        }
+
+        $fileList = new FileList();
+        $fileList->setObjectIDs($fileIDs);
+        $fileList->readObjects();
+        $files = \array_values($fileList->getObjects());
+
+        // The processor of a pending file can already hold rows for it, which only `DeleteFiles` removes.
+        if ($files !== []) {
+            new DeleteFiles($files)();
+        }
     }
 
     private function pruneTemporaryFiles(): void

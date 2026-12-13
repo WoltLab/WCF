@@ -139,8 +139,9 @@ final class FileProcessorFormField extends AbstractFormField
                 new CustomFormDataProcessor(
                     'fileProcessorUploaderToken',
                     function (IFormDocument $document, array $parameters) {
-                        // The files of a field that is hidden by a dependency are not saved.
-                        if ($this->checkDependencies()) {
+                        // Every file handed to the form data must be released, or it is pruned once bound. A single
+                        // file is only saved when the dependencies are met, multiple files are handed over regardless.
+                        if (!$this->isSingleFileUpload() || $this->checkDependencies()) {
                             UploaderToken::release(\array_keys($this->files));
                         }
 
