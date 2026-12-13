@@ -63,9 +63,28 @@ html[data-color-scheme="dark"] .reactionPopover {
 	animation: reactionButtonIcon 0.36s ease-out;
 }
 
+// Only matches with a single reaction type, which is shown in place of the
+// neutral icon before reacting.
+.reactionButton[aria-pressed="false"] .reactionType {
+	filter: grayscale(1);
+	opacity: 0.6;
+	transition:
+		filter 0.12s linear,
+		opacity 0.12s linear;
+}
+
+.reactionButton[aria-pressed="false"]:is(:hover, :focus-visible) .reactionType {
+	filter: none;
+	opacity: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.reactionButton--animated > * {
 		animation: none;
+	}
+
+	.reactionButton[aria-pressed="false"] .reactionType {
+		transition: none;
 	}
 }
 

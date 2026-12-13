@@ -276,6 +276,8 @@ function updateButton(button: HTMLButtonElement, reactionTypeId: number): void {
   const reactionType = window.REACTION_TYPES[reactionTypeId];
   if (reactionType !== undefined) {
     button.innerHTML = reactionType.renderedIcon;
+  } else if (availableReactions.length === 1) {
+    button.innerHTML = availableReactions[0].renderedIcon;
   } else {
     const icon = document.createElement("fa-icon");
     icon.setIcon("face-smile");
