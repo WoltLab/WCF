@@ -34,9 +34,16 @@ final class UserBirthdayCache extends AbstractTolerantCache
 
         $data = [];
         $birthday = 'userOption' . $userOptionID;
-        $sql = "SELECT  userID, " . $birthday . "
-                FROM    wcf1_user_option_value
-                WHERE   " . $birthday . " LIKE ?";
+        // STRAIGHT_JOIN because the optimizer underestimates how many users match
+        // `activationCode = 0 AND banned = 0` and would otherwise drive the query
+        // from the `activationCode` index, which is several times slower.
+        $sql = "SELECT          user_option_value.userID, user_option_value." . $birthday . "
+                FROM            wcf1_user_option_value user_option_value
+                STRAIGHT_JOIN   wcf1_user user_table
+                ON              user_table.userID = user_option_value.userID
+                WHERE           user_option_value." . $birthday . " LIKE ?
+                            AND user_table.activationCode = 0
+                            AND user_table.banned = 0";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute(['%-' . ($this->month < 10 ? '0' : '') . $this->month . '-%']);
         while ($row = $statement->fetchArray()) {
