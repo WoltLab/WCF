@@ -74,7 +74,9 @@
 		padding-left: 7ch;
 
 		> code {
-			display: block;
+			display: grid;
+			/* Stretches every line to the longest one, so the `:target` highlight covers the scrolled area. */
+			grid-template-columns: minmax(max-content, 1fr);
 			overflow-x: auto;
 			font-family: var(--wcfFontFamilyMonospace);
 			font-size: 14px;
@@ -104,11 +106,6 @@
 					/* Prevent empty lines from collapsing. */
 					&:empty {
 						display: inline-block;
-					}
-
-					@include screen-md-up {
-						white-space: pre-wrap;
-						word-break: break-all;
 					}
 				}
 
