@@ -32,7 +32,8 @@ final class LabelFormField extends AbstractFormField implements IObjectTypeFormN
     protected $javaScriptDataHandlerModule = 'WoltLabSuite/Core/Form/Builder/Field/Label';
 
     /**
-     * `true` if the value `-1` can be selected for objects without any label of the label group
+     * `true` if the value `-1` can be selected for objects without any label of the label group,
+     * which can be combined with labels if more than one label can be selected
      * @since 6.3
      */
     protected bool $invertible = false;
@@ -49,7 +50,7 @@ final class LabelFormField extends AbstractFormField implements IObjectTypeFormN
 
     /**
      * maximum number of labels that can be selected, the value is a list of label ids if more
-     * than one label can be selected
+     * than one label can be selected, `-1` does not count towards it
      * @since 6.3
      */
     protected int $maxSelection = 1;
@@ -91,16 +92,13 @@ final class LabelFormField extends AbstractFormField implements IObjectTypeFormN
      * Sets whether the value `-1` can be selected for objects without any label of the label
      * group and returns this form field.
      *
+     * If more than one label can be selected, `-1` can be selected in addition to labels.
      * Per default, the value `-1` cannot be selected.
      *
      * @since 6.3
      */
     public function invertible(bool $invertible = true): static
     {
-        if ($invertible && $this->maxSelection > 1) {
-            throw new \BadMethodCallException("Field '{$this->getId()}' cannot be invertible if more than one label can be selected.");
-        }
-
         $this->invertible = $invertible;
 
         return $this;
@@ -130,9 +128,6 @@ final class LabelFormField extends AbstractFormField implements IObjectTypeFormN
         if ($maxSelection < 1) {
             throw new \InvalidArgumentException("The maximum selection of field '{$this->getId()}' must be at least 1.");
         }
-        if ($maxSelection > 1 && $this->isInvertible()) {
-            throw new \BadMethodCallException("Field '{$this->getId()}' cannot select more than one label because it is invertible.");
-        }
 
         $this->maxSelection = $maxSelection;
 
@@ -158,10 +153,25 @@ final class LabelFormField extends AbstractFormField implements IObjectTypeFormN
     public function getSelectedLabelIDs(): array
     {
         if (\is_array($this->getValue())) {
-            return $this->getValue();
+            return \array_values(\array_filter($this->getValue(), static fn(int $labelID) => $labelID > 0));
         }
 
         return $this->getValue() > 0 ? [$this->getValue()] : [];
+    }
+
+    /**
+     * Returns the value of a field that allows to select more than one label: the ids of the
+     * selected labels and `-1` if objects without any label of the label group are selected.
+     *
+     * @return list<int>
+     */
+    private function getSelectedValues(): array
+    {
+        if (\is_array($this->getValue())) {
+            return $this->getValue();
+        }
+
+        return $this->getSelectedLabelIDs();
     }
 
     /**
@@ -237,8 +247,8 @@ final class LabelFormField extends AbstractFormField implements IObjectTypeFormN
                 }
 
                 if ($this->maxSelection > 1) {
-                    if ($this->getSelectedLabelIDs() !== []) {
-                        $parameters[$this->getObjectProperty()][$this->getLabelGroup()->groupID] = $this->getSelectedLabelIDs();
+                    if ($this->getSelectedValues() !== []) {
+                        $parameters[$this->getObjectProperty()][$this->getLabelGroup()->groupID] = $this->getSelectedValues();
                     }
 
                     return $parameters;
@@ -270,7 +280,7 @@ final class LabelFormField extends AbstractFormField implements IObjectTypeFormN
                 $labelIDs = \array_map(static fn($labelID) => (int)$labelID, (array)$value);
                 $this->value = \array_values(\array_unique(\array_filter(
                     $labelIDs,
-                    static fn(int $labelID) => $labelID > 0
+                    fn(int $labelID) => $labelID > 0 || ($labelID === -1 && $this->isInvertible())
                 )));
             } elseif (!\is_array($value)) {
                 $this->value = (int)$value;
@@ -284,14 +294,15 @@ final class LabelFormField extends AbstractFormField implements IObjectTypeFormN
     public function validate(): void
     {
         if ($this->maxSelection > 1) {
-            $labelIDs = $this->getSelectedLabelIDs();
-            if ($labelIDs === []) {
+            if ($this->getSelectedValues() === []) {
                 if ($this->isRequired()) {
                     $this->addValidationError(new FormFieldValidationError('empty'));
                 }
 
                 return;
             }
+
+            $labelIDs = $this->getSelectedLabelIDs();
 
             if (\array_diff($labelIDs, $this->getLabelGroup()->getLabelIDs()) !== []) {
                 $this->addValidationError(new FormFieldValidationError(

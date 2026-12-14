@@ -266,7 +266,8 @@ class ViewableLabelGroup extends DatabaseObjectDecorator implements \Countable, 
      *
      * The selected value is `0` or `null` for no selection, `-1` for objects
      * without any label of this group (requires `$invertible`) or a label id.
-     * If `$maxSelection` is greater than 1, the value is a list of label ids.
+     * If `$maxSelection` is greater than 1, the value is a list of label ids,
+     * which may contain `-1` in addition to the labels if `$invertible` is set.
      * Invalid values are treated as no selection.
      *
      * @param int|list<int>|null $value
@@ -280,21 +281,23 @@ class ViewableLabelGroup extends DatabaseObjectDecorator implements \Countable, 
         string $id = '',
         int $maxSelection = 1,
     ): string {
-        if ($invertible && $maxSelection > 1) {
-            throw new \InvalidArgumentException("A label picker cannot be invertible if more than one label can be selected.");
-        }
-
         $labels = [];
         foreach ($this->labels as $label) {
             $labels[] = [$label->labelID, $label->render()];
         }
 
         if ($maxSelection > 1) {
-            $labelIDs = \array_filter(
-                \array_unique((array)$value),
-                fn(int $labelID) => $this->isValid($labelID)
+            $values = \array_unique((array)$value);
+            $labelIDs = \array_slice(
+                \array_filter($values, fn(int $labelID) => $this->isValid($labelID)),
+                0,
+                $maxSelection
             );
-            $value = \implode(',', \array_slice($labelIDs, 0, $maxSelection));
+            if ($invertible && \in_array(-1, $values, true)) {
+                $labelIDs[] = -1;
+            }
+
+            $value = \implode(',', $labelIDs);
         } elseif (\is_array($value) || $value === null || ($value === -1 ? !$invertible : !$this->isValid($value))) {
             $value = 0;
         }

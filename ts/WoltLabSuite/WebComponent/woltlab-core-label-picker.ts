@@ -6,11 +6,13 @@
  *
  * Setting `max` to a value greater than 1 allows the selection of up to `max`
  * labels. The value is then a comma-separated list of label ids and each
- * selected label is submitted as `name[]`.
+ * selected label is submitted as `name[]`. With `invertible`, `-1` can be
+ * selected in addition to the labels and does not count towards `max`.
  *
  * The labels are presented as a listbox inside a native popover. The popover
  * is positioned by `WoltLabSuite/Core/Component/LabelPicker`. When selecting
- * multiple labels, a footer names the limit and offers to reset the selection.
+ * multiple labels, a footer offers to reset the selection and names the limit
+ * unless it allows every label of the group.
  *
  * Usage: `<woltlab-core-label-picker name="labelIDs[1]" labels="[[1,&quot;…&quot;]]" value="1"></woltlab-core-label-picker>`
  *
@@ -57,10 +59,6 @@
       if (this.hasAttribute("labels")) {
         this.#labels = new Map(JSON.parse(this.getAttribute("labels")!));
         this.removeAttribute("labels");
-      }
-
-      if (this.multiple && this.invertible) {
-        throw new Error("A label picker cannot be invertible if more than one label can be selected.");
       }
 
       this.#defaultValue = this.getAttribute("value") || "";
@@ -191,10 +189,11 @@
       }
 
       if (this.multiple) {
-        const limit = document.createElement("span");
-        limit.id = `${id}Limit`;
-        limit.classList.add("labelPicker__limit");
-        limit.textContent = window.WoltLabLanguage.getPhrase("wcf.label.picker.maxSelection", { max: this.max });
+        if (this.invertible) {
+          const option = this.#createOption(-1, this.#getBadge("wcf.label.withoutSelection"));
+          option.classList.add("labelPicker__option--separated");
+          this.#listbox.append(option);
+        }
 
         this.#resetButton = document.createElement("button");
         this.#resetButton.type = "button";
@@ -211,10 +210,20 @@
 
         const footer = document.createElement("div");
         footer.classList.add("labelPicker__footer");
-        footer.append(limit, this.#resetButton);
+
+        if (this.max < this.#labels.size) {
+          const limit = document.createElement("span");
+          limit.id = `${id}Limit`;
+          limit.classList.add("labelPicker__limit");
+          limit.textContent = window.WoltLabLanguage.getPhrase("wcf.label.picker.maxSelection", { max: this.max });
+          footer.append(limit);
+
+          this.#listbox.setAttribute("aria-describedby", limit.id);
+        }
+
+        footer.append(this.#resetButton);
 
         this.#listbox.setAttribute("aria-multiselectable", "true");
-        this.#listbox.setAttribute("aria-describedby", limit.id);
 
         return [this.#listbox, footer];
       }
@@ -390,7 +399,7 @@
       const values = this.values;
       const index = values.indexOf(labelId);
       if (index === -1) {
-        if (values.length >= this.max) {
+        if (labelId !== -1 && this.#countLabels(values) >= this.max) {
           return;
         }
 
@@ -401,6 +410,13 @@
 
       this.values = values;
       this.#dispatchChange();
+    }
+
+    /**
+     * Counts the selected labels towards the limit, which excludes `-1`.
+     */
+    #countLabels(values: number[]): number {
+      return values.filter((value) => value !== -1).length;
     }
 
     #reset(): void {
@@ -459,7 +475,11 @@
       const values = this.values;
 
       if (this.#badges !== undefined) {
-        const html = values.map((labelId) => this.#labels.get(labelId)!).join("");
+        const html = values
+          .map((labelId) =>
+            labelId === -1 ? this.#getBadge("wcf.label.withoutSelection") : this.#labels.get(labelId)!,
+          )
+          .join("");
         this.#badges.innerHTML = html || this.#getBadge("wcf.label.none");
       }
 
@@ -467,12 +487,12 @@
         this.#resetButton.disabled = values.length === 0;
       }
 
-      const limitReached = values.length >= this.max;
+      const limitReached = this.#countLabels(values) >= this.max;
       for (const [labelId, option] of this.#options) {
         const selected = values.includes(labelId);
         option.setAttribute("aria-selected", selected.toString());
 
-        if (!selected && limitReached) {
+        if (!selected && limitReached && labelId !== -1) {
           option.setAttribute("aria-disabled", "true");
         } else {
           option.removeAttribute("aria-disabled");
@@ -519,7 +539,7 @@
     }
 
     set values(values: number[]) {
-      if (values.length > this.max) {
+      if (this.#countLabels(values) > this.max) {
         throw new Error(`Cannot select more than ${this.max} labels.`);
       }
 

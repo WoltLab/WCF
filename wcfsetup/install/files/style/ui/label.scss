@@ -293,6 +293,7 @@ a.labelBadge:hover {
 .labelPicker__reset {
 	color: var(--wcfDropdownLink);
 	cursor: pointer;
+	margin-inline-start: auto;
 
 	&:hover {
 		color: var(--wcfDropdownLinkActive);
