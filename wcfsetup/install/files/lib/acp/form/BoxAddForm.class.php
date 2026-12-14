@@ -11,6 +11,7 @@ use wcf\data\media\Media;
 use wcf\data\media\MediaList;
 use wcf\data\object\type\ObjectType;
 use wcf\data\object\type\ObjectTypeCache;
+use wcf\data\package\Package;
 use wcf\data\page\Page;
 use wcf\data\page\PageNode;
 use wcf\data\page\PageNodeTree;
@@ -195,6 +196,12 @@ class BoxAddForm extends AbstractForm
     public $availableBoxControllers = [];
 
     /**
+     * @var list<array{package: Package, boxControllers: list<ObjectType>}>
+     * @since 6.3
+     */
+    public array $groupedBoxControllers = [];
+
+    /**
      * list of available positions per box handler
      * @var array<int, string[]>
      */
@@ -272,7 +279,44 @@ class BoxAddForm extends AbstractForm
             )
         );
 
+        $this->readGroupedBoxControllers($collator);
         $this->readBoxPositions();
+    }
+
+    /**
+     * Groups the available box controllers by the package providing them, with Core first.
+     *
+     * @since 6.3
+     */
+    protected function readGroupedBoxControllers(\Collator $collator): void
+    {
+        $groups = [];
+        foreach ($this->availableBoxControllers as $boxController) {
+            if (!isset($groups[$boxController->packageID])) {
+                $groups[$boxController->packageID] = [
+                    'package' => $boxController->getPackage(),
+                    'boxControllers' => [],
+                ];
+            }
+
+            $groups[$boxController->packageID]['boxControllers'][] = $boxController;
+        }
+
+        \usort(
+            $groups,
+            static function (array $a, array $b) use ($collator) {
+                if ($a['package']->packageID === 1) {
+                    return -1;
+                }
+                if ($b['package']->packageID === 1) {
+                    return 1;
+                }
+
+                return $collator->compare($a['package']->getName(), $b['package']->getName());
+            }
+        );
+
+        $this->groupedBoxControllers = $groups;
     }
 
     /**
@@ -864,6 +908,7 @@ class BoxAddForm extends AbstractForm
             'availableBoxTypes' => Box::$availableBoxTypes,
             'availablePositions' => Box::$availablePositions,
             'availableBoxControllers' => $this->availableBoxControllers,
+            'groupedBoxControllers' => $this->groupedBoxControllers,
             'boxController' => $this->boxController,
             'pageNodeList' => $this->pageNodeList,
             'pageHandlers' => $this->pageHandlers,

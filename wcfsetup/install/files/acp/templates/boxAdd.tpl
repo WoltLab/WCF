@@ -126,8 +126,12 @@
 						<dt><label for="boxControllerID">{lang}wcf.acp.box.boxController{/lang}</label></dt>
 						<dd>
 							<select name="boxControllerID" id="boxControllerID">
-								{foreach from=$availableBoxControllers item=availableBoxController}
-									<option value="{$availableBoxController->objectTypeID}"{if $boxController && $availableBoxController->objectTypeID == $boxController->objectTypeID} selected{/if} data-supported-positions='[{implode from=$availableBoxPositions[$availableBoxController->objectTypeID] item=$__position}"{$__position}"{/implode}]'>{lang}wcf.acp.box.boxController.{$availableBoxController->objectType}{/lang}</option>
+								{foreach from=$groupedBoxControllers item=boxControllerGroup}
+									<optgroup label="{$boxControllerGroup[package]->getName()}">
+										{foreach from=$boxControllerGroup[boxControllers] item=availableBoxController}
+											<option value="{$availableBoxController->objectTypeID}"{if $boxController && $availableBoxController->objectTypeID == $boxController->objectTypeID} selected{/if} data-supported-positions='[{implode from=$availableBoxPositions[$availableBoxController->objectTypeID] item=$__position}"{$__position}"{/implode}]'>{lang}wcf.acp.box.boxController.{$availableBoxController->objectType}{/lang}</option>
+										{/foreach}
+									</optgroup>
 								{/foreach}
 							</select>
 
