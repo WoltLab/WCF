@@ -19,6 +19,12 @@ use wcf\system\WCF;
  */
 class TagCloudCache extends AbstractTolerantCache
 {
+    /**
+     * Tags used less often are left out, otherwise a young community's cloud
+     * consists mostly of tags that were used just once.
+     */
+    private const MINIMUM_USAGES = 5;
+
     public function __construct(
         /** @var int[] */
         public readonly array $objectTypeIDs,
@@ -91,9 +97,13 @@ class TagCloudCache extends AbstractTolerantCache
                 " . $this->getJoin() . "
                 " . $conditionBuilder . "
                 GROUP BY   tag.tagID
+                HAVING     counter >= ?
                 ORDER BY   counter DESC";
         $statement = WCF::getDB()->prepare($sql, $this->getLimit());
-        $statement->execute($conditionBuilder->getParameters());
+        $statement->execute([
+            ...$conditionBuilder->getParameters(),
+            self::MINIMUM_USAGES,
+        ]);
 
         return $statement->fetchMap('tagID', 'counter');
     }
