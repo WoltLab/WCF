@@ -3552,6 +3552,8 @@ Attachments:
 		<item name="wcf.acp.content.provider.removeContentSectionTitle"><![CDATA[Content]]></item>
 		<item name="wcf.acp.content.provider.removeContentInfo"><![CDATA[Select which content of {if $users|count == 1}“<a href="{link controller='UserEdit' id=$user->userID}{/link}">{$user->username}</a>”{else}{#$users|count} users{/if} should be deleted.]]></item>
 		<item name="wcf.acp.content.provider.removeContentWarning"><![CDATA[<strong>Attention</strong>: The content will be deleted irrevocably and without any further confirmation prompt!]]></item>
+		<item name="wcf.acp.content.removeContent.deleteUsers"><![CDATA[Delete {if $users|count == 1}User{else}Users{/if} as Well]]></item>
+		<item name="wcf.acp.content.removeContent.deleteUsers.description"><![CDATA[{if $users|count == 1}The user is{else}The users are{/if} deleted after the selected content has been removed. Content that has not been selected is kept.]]></item>
 		<item name="wcf.acp.content.provider.com.woltlab.wcf.comment"><![CDATA[Comments]]></item>
 		<item name="wcf.acp.content.provider.com.woltlab.wcf.commentResponse"><![CDATA[Comment Replies]]></item>
 		<item name="wcf.acp.content.provider.com.woltlab.wcf.article"><![CDATA[Articles]]></item>

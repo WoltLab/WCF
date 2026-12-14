@@ -14,6 +14,7 @@ use wcf\data\user\UserList;
 use wcf\http\Helper;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
+use wcf\system\form\builder\field\BooleanFormField;
 use wcf\system\form\builder\field\MultipleSelectionFormField;
 use wcf\system\form\builder\NoticeFormNode;
 use wcf\system\form\builder\NoticeFormNodeType;
@@ -23,7 +24,8 @@ use wcf\util\HtmlString;
 
 /**
  * Selects the content of one or more users that will be removed. The removal
- * itself is performed by the `UserContentRemoveWorker` on the client side.
+ * itself is performed by the `UserContentRemoveWorker` on the client side,
+ * followed by the optional deletion of the users.
  *
  * @author      Marcel Werk
  * @copyright   2001-2026 WoltLab GmbH
@@ -47,10 +49,13 @@ final class UserContentRemoveAction implements RequestHandlerInterface
                 return $response;
             }
 
+            $data = $form->getData();
+
             return new JsonResponse([
                 'result' => [
                     'userIDs' => \array_keys($users),
-                    'contentProviders' => \array_values($form->getData()['contentProviders']),
+                    'contentProviders' => \array_values($data['contentProviders']),
+                    'deleteUsers' => $data['data']['deleteUsers'] === 1,
                 ],
             ]);
         } else {
@@ -133,6 +138,13 @@ final class UserContentRemoveAction implements RequestHandlerInterface
                 ->choices($options)
                 ->value(\array_keys($options))
                 ->required(),
+            BooleanFormField::create('deleteUsers')
+                ->label('wcf.acp.content.removeContent.deleteUsers', [
+                    'users' => $users,
+                ])
+                ->description('wcf.acp.content.removeContent.deleteUsers.description', [
+                    'users' => $users,
+                ]),
         ]);
         $form->build();
 
