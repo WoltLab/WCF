@@ -27,7 +27,7 @@
 									<span class="invisible">{lang}wcf.user.button.unfollow{/lang}</span>
 								</button>
 							</li>
-						{else}
+						{elseif $user->canBeFollowed !== 0}
 							<li class="jsOnly">
 								<button
 									type="button"

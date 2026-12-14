@@ -79,9 +79,23 @@ final class UpdateUser
             new RefreshUserOnlineMarkings([$user])();
         }
 
+        if ($this->isFollowingDisallowed($user)) {
+            new RemoveFollowers($user)();
+        }
+
         EventHandler::getInstance()->fire(new UserUpdated($user, $this->builder));
 
         return $user;
+    }
+
+    private function isFollowingDisallowed(User $user): bool
+    {
+        $optionID = User::getUserOptionID('canBeFollowed');
+        if ($optionID === null) {
+            return false;
+        }
+
+        return isset($this->builder->getUserOptions()[$optionID]) && $user->canBeFollowed === 0;
     }
 
     /**

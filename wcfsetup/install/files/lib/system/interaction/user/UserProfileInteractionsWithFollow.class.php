@@ -25,6 +25,7 @@ final class UserProfileInteractionsWithFollow extends UserProfileInteractions
                 'core/users/%s/follow',
                 'wcf.user.button.follow',
                 isAvailableCallback: static fn(UserProfile $user) => self::canFollow($user)
+                    && $user->canBeFollowed !== 0
                     && !UserProfileHandler::getInstance()->isFollowing($user->userID),
             ),
             new RpcInteraction(

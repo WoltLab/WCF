@@ -46,6 +46,15 @@ class UserFollowAction extends AbstractDatabaseObjectAction implements IGroupedU
      */
     public function validateFollow()
     {
+        $this->validateTargetUser();
+
+        if (new User($this->parameters['data']['userID'])->canBeFollowed === 0) {
+            throw new PermissionDeniedException();
+        }
+    }
+
+    private function validateTargetUser(): void
+    {
         $this->readInteger('userID', false, 'data');
 
         if ($this->parameters['data']['userID'] === WCF::getUser()->userID) {
@@ -90,7 +99,7 @@ class UserFollowAction extends AbstractDatabaseObjectAction implements IGroupedU
      */
     public function validateUnfollow()
     {
-        $this->validateFollow();
+        $this->validateTargetUser();
     }
 
     /**

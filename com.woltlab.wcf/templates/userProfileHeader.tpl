@@ -111,7 +111,7 @@
 							class="userProfileHeader__button button small jsTooltip"
 							title="{lang}wcf.user.button.unfollow{/lang}"
 						>{icon name='user-minus' type='solid'}</button>
-					{else}
+					{elseif $user->canBeFollowed !== 0}
 						<button
 							type="button"
 							data-following="0"

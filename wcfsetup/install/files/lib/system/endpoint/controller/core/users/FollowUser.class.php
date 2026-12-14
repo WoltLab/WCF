@@ -50,6 +50,10 @@ final class FollowUser implements IController
         if ($target->userID === WCF::getUser()->userID) {
             throw new PermissionDeniedException();
         }
+
+        if ($target->canBeFollowed === 0) {
+            throw new PermissionDeniedException();
+        }
     }
 
     private function assertUserIsNotIgnored(User $target): void

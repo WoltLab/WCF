@@ -217,6 +217,12 @@ dark:wcf.style.setColorScheme.dark</selectoptions>
 				<defaultvalue>1</defaultvalue>
 				<editable>3</editable>
 			</option>
+			<option name="canBeFollowed">
+				<categoryname>settings.privacy.messaging</categoryname>
+				<optiontype>boolean</optiontype>
+				<defaultvalue>1</defaultvalue>
+				<editable>3</editable>
+			</option>
 			<!-- /settings -->
 			<option name="canWriteProfileComments">
 				<categoryname>settings.privacy.messaging</categoryname>

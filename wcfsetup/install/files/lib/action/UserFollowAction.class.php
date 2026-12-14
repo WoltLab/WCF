@@ -58,6 +58,10 @@ final class UserFollowAction implements RequestHandlerInterface
             if ($bodyParameters['action'] === 'follow') {
                 $this->assertUserIsNotIgnored($user);
 
+                if ($user->canBeFollowed === 0) {
+                    throw new PermissionDeniedException();
+                }
+
                 new Follow(WCF::getUser(), $user)();
             } else {
                 new Unfollow(WCF::getUser(), $user)();
