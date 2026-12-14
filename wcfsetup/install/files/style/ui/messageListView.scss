@@ -508,11 +508,9 @@
 	}
 }
 
-/* Shows the sidebar as a reduced row above the message, used on small screens and by `.messageListView--sidebarTop`. */
+/* Shows the sidebar of an item as a reduced row above the message, used on small screens and by the `sidebarTop` modifiers. */
 @mixin messageListViewSidebarTop {
-	.messageListView__item {
-		grid-template-columns: minmax(0, 1fr);
-	}
+	grid-template-columns: minmax(0, 1fr);
 
 	.messageListView__item__sidebar {
 		border-bottom: 1px solid var(--wcfContentBorderInner);
@@ -538,7 +536,7 @@
 		width: 12px;
 	}
 
-	.messageListView__item--contentAuthor .messageListView__item__avatar img {
+	&.messageListView__item--contentAuthor .messageListView__item__avatar img {
 		box-shadow:
 			0 0 0 2px var(--wcfContentBackground),
 			0 0 0 4px var(--wcfButtonPrimaryBackground);
@@ -573,11 +571,17 @@
 		--messageListView-padding: 10px;
 	}
 
-	@include messageListViewSidebarTop;
+	.messageListView__item {
+		@include messageListViewSidebarTop;
+	}
 }
 
-/* Uses the reduced sidebar on all screen sizes, e.g. in narrow containers. Resets the properties of the column layout from `screen-md-up`. */
-.messageListView--sidebarTop {
+/*
+ * Uses the reduced sidebar on all screen sizes, e.g. in narrow containers, for every item of a list or for a single
+ * item outside of a list, e.g. a quick reply form. Resets the properties of the column layout from `screen-md-up`.
+ */
+.messageListView--sidebarTop .messageListView__item,
+.messageListView__item--sidebarTop {
 	@include messageListViewSidebarTop;
 
 	.messageListView__item__sidebar {
@@ -599,11 +603,11 @@
 	.messageListView__item__main {
 		border-top-right-radius: 0;
 	}
+}
 
-	/* Aligns the icon with the start of the message text: card border + main padding. */
-	.messageListView__modificationLog {
-		padding-left: calc(1px + var(--messageListView-padding));
-	}
+/* Aligns the icon with the start of the message text: card border + main padding. */
+.messageListView--sidebarTop .messageListView__modificationLog {
+	padding-left: calc(1px + var(--messageListView-padding));
 }
 
 html[data-color-scheme="dark"] {
