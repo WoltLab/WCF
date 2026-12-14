@@ -195,6 +195,37 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
             ? FilterableSelectFormField::create('categoryID')
             : SelectFormField::create('categoryID');
 
+        $timeFormField = DateFormField::create('time')
+            ->supportTime()
+            ->required()
+            ->label('wcf.global.date')
+            ->value(\TIME_NOW)
+            ->addValidator(new FormFieldValidator('futureCheck', function (IFormField $field) {
+                $statusField = $field->getDocument()->getFormField('publicationStatus');
+                $status = $statusField !== null
+                    ? (int)$statusField->getSaveValue()
+                    : Article::UNPUBLISHED;
+                if ($status === Article::PUBLISHED && (int)$field->getSaveValue() > \TIME_NOW) {
+                    $field->addValidationError(new FormFieldValidationError('invalid'));
+                }
+            }))
+            ->saveValueCallback(static function (ArticleBuilder $builder, IFormField $field) {
+                $builder->setTime((int)$field->getSaveValue());
+            })
+            ->loadValueCallback(static function (Article $object, IFormField $field) {
+                $field->value($object->time);
+            });
+        if ($canManage) {
+            // Publishing a delayed article replaces its date with the publication
+            // date, so a date entered here would be discarded.
+            $timeFormField->addDependency(
+                ValueFormFieldDependency::create('publicationStatus')
+                    ->fieldId('publicationStatus')
+                    ->values([Article::DELAYED_PUBLICATION])
+                    ->negate()
+            );
+        }
+
         $this->form->appendChildren([
             HiddenFormField::create('isMultilingual')
                 ->value($this->isMultilingual)
@@ -230,26 +261,7 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                 ->loadValueCallback(static function (Article $object, IFormField $field) {
                     $field->value($object->userID);
                 }),
-            DateFormField::create('time')
-                ->supportTime()
-                ->required()
-                ->label('wcf.global.date')
-                ->value(\TIME_NOW)
-                ->addValidator(new FormFieldValidator('futureCheck', function (IFormField $field) {
-                    $statusField = $field->getDocument()->getFormField('publicationStatus');
-                    $status = $statusField !== null
-                        ? (int)$statusField->getSaveValue()
-                        : Article::UNPUBLISHED;
-                    if ($status === Article::PUBLISHED && (int)$field->getSaveValue() > \TIME_NOW) {
-                        $field->addValidationError(new FormFieldValidationError('invalid'));
-                    }
-                }))
-                ->saveValueCallback(static function (ArticleBuilder $builder, IFormField $field) {
-                    $builder->setTime((int)$field->getSaveValue());
-                })
-                ->loadValueCallback(static function (Article $object, IFormField $field) {
-                    $field->value($object->time);
-                }),
+            $timeFormField,
             BooleanFormField::create('flagAsUpdated')
                 ->label('wcf.acp.article.flagAsUpdated')
                 ->description('wcf.acp.article.flagAsUpdated.description')
@@ -277,8 +289,6 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                         ->fieldId('flagAsUpdated')
                 )
                 ->addValidator(new FormFieldValidator('timeCheck', static function (IFormField $field) {
-                    $timeField = $field->getDocument()->getFormField('time');
-                    $time = $timeField !== null ? (int)$timeField->getSaveValue() : 0;
                     $lastUpdateTime = (int)$field->getSaveValue();
 
                     // Delayed articles may be flagged as updated in the future,
@@ -287,6 +297,12 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                     $status = $statusField !== null
                         ? (int)$statusField->getSaveValue()
                         : Article::UNPUBLISHED;
+
+                    // Publishing a delayed article replaces its date with the publication date.
+                    $timeField = $field->getDocument()->getFormField(
+                        $status === Article::DELAYED_PUBLICATION ? 'publicationDate' : 'time'
+                    );
+                    $time = $timeField !== null ? (int)$timeField->getSaveValue() : 0;
 
                     if (
                         $lastUpdateTime < $time
