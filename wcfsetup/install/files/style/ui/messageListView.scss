@@ -3,6 +3,7 @@
 }
 
 .content .contentInteraction + .messageListView__container,
+.content .userNotice + .messageListView__container,
 .content woltlab-core-notice + .messageListView__container {
 	margin-top: 20px;
 }

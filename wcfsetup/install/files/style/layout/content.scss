@@ -512,7 +512,11 @@ fieldset {
 	container-name: content;
 
 	.contentInteraction + .section,
-	.contentInteraction + form {
+	.contentInteraction + form,
+	.userNotice + .section,
+	.userNotice + form,
+	woltlab-core-notice + .section,
+	woltlab-core-notice + form {
 		margin-top: 20px;
 	}
 }

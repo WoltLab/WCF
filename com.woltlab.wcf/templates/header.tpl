@@ -187,8 +187,6 @@
 					{/if}
 				{/if}
 				
-				{include file='userNotice'}
-				
 				{hascontent}
 					<div class="boxesContentTop">
 						<div class="boxContainer">
@@ -208,3 +206,5 @@
 				{event name='contents'}
 
 				{include file='contentInteraction'}
+
+				{include file='userNotice'}
