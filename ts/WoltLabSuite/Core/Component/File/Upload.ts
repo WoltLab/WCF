@@ -57,7 +57,7 @@ async function upload(
   exifData: Exif | null,
   ignoreExifRotation: boolean,
   sourceFile: File,
-): Promise<ResponseCompleted | undefined> {
+): Promise<{ response: ResponseCompleted; fileElement: WoltlabCoreFileElement } | undefined> {
   const fileElement = document.createElement("woltlab-core-file");
   fileElement.dataset.filename = file.name;
   fileElement.dataset.fileSize = file.size.toString();
@@ -67,7 +67,12 @@ async function upload(
   element.dispatchEvent(event);
 
   try {
-    return await transferFile(element, fileElement, file, fileHash, exifData, ignoreExifRotation);
+    const response = await transferFile(element, fileElement, file, fileHash, exifData, ignoreExifRotation);
+    if (response === undefined) {
+      return undefined;
+    }
+
+    return { response, fileElement };
   } catch (e) {
     // Settles the element for failures without a response from the server,
     // such as connection errors, which are reported by the global handler.
@@ -652,13 +657,15 @@ export function setup(): void {
 
           try {
             const checksum = await getSha256Hash(resizeFile);
-            const data = await upload(element, resizeFile, checksum, exifData, false, file);
-            if (data === undefined || typeof data.data.attachmentID !== "number") {
+            const result = await upload(element, resizeFile, checksum, exifData, false, file);
+            if (result === undefined || typeof result.response.data.attachmentID !== "number") {
               promiseReject();
             } else {
+              const thumbnail = result.fileElement.thumbnails.find((thumbnail) => thumbnail.identifier === "");
+
               const attachmentData: AttachmentData = {
-                attachmentId: data.data.attachmentID,
-                url: data.link,
+                attachmentId: result.response.data.attachmentID,
+                url: thumbnail?.link ?? result.response.link,
               };
 
               promiseResolve(attachmentData);

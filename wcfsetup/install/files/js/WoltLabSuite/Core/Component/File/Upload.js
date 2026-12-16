@@ -13,7 +13,11 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Helper/Selector", "Wol
         const event = new CustomEvent("uploadStart", { detail: fileElement });
         element.dispatchEvent(event);
         try {
-            return await transferFile(element, fileElement, file, fileHash, exifData, ignoreExifRotation);
+            const response = await transferFile(element, fileElement, file, fileHash, exifData, ignoreExifRotation);
+            if (response === undefined) {
+                return undefined;
+            }
+            return { response, fileElement };
         }
         catch (e) {
             // Settles the element for failures without a response from the server,
@@ -473,14 +477,15 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Helper/Selector", "Wol
                     }
                     try {
                         const checksum = await getSha256Hash(resizeFile);
-                        const data = await upload(element, resizeFile, checksum, exifData, false, file);
-                        if (data === undefined || typeof data.data.attachmentID !== "number") {
+                        const result = await upload(element, resizeFile, checksum, exifData, false, file);
+                        if (result === undefined || typeof result.response.data.attachmentID !== "number") {
                             promiseReject();
                         }
                         else {
+                            const thumbnail = result.fileElement.thumbnails.find((thumbnail) => thumbnail.identifier === "");
                             const attachmentData = {
-                                attachmentId: data.data.attachmentID,
-                                url: data.link,
+                                attachmentId: result.response.data.attachmentID,
+                                url: thumbnail?.link ?? result.response.link,
                             };
                             promiseResolve(attachmentData);
                         }
