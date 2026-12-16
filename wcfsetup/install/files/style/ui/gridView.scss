@@ -354,6 +354,13 @@ html[data-color-scheme="dark"] .gridView__footer__container {
 
 .gridView__filter__item {
 	margin: 0 !important;
+
+	/* Span the column like the other filter inputs. */
+	.labelPicker__toggle {
+		display: flex;
+		min-width: 0;
+		width: 100%;
+	}
 }
 
 .gridView__filter__list > .formSection__header {

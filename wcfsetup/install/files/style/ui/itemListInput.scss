@@ -3,8 +3,7 @@
 
 	display: flex;
 	flex-wrap: wrap;
-	padding-bottom: 0;
-	padding-top: 5px;
+	gap: 5px;
 
 	&[data-accepts-new-items="true"] {
 		cursor: text;
@@ -20,11 +19,6 @@
 	> .item,
 	> .input {
 		flex: 0 0 auto;
-		margin-bottom: 5px;
-
-		&:not(:last-child) {
-			margin-right: 5px;
-		}
 	}
 
 	> .item {
@@ -33,7 +27,7 @@
 		color: var(--wcfButtonText);
 		cursor: default;
 		max-width: 100%;
-		padding: 1px 5px;
+		padding: 0 5px;
 
 		&.active {
 			background-color: var(--wcfButtonBackgroundActive);
@@ -42,7 +36,7 @@
 	}
 
 	&:not(.disabled) {
-		> item:hover {
+		> .item:hover {
 			background-color: var(--wcfButtonBackgroundActive);
 			color: var(--wcfButtonTextActive);
 		}
@@ -59,7 +53,6 @@
 
 .inputItemListLimitReached {
 	color: var(--wcfContentDimmedText);
-	vertical-align: middle;
 
 	/* The input field does not have a distinct appearance, making the text unselectable
 	   will prevent the browser from displaying a potentially misleading caret cursor. */

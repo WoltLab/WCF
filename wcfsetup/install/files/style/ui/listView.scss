@@ -193,6 +193,13 @@ html[data-color-scheme="dark"] .listView__footer__container {
 
 .listView__filter__item {
 	margin: 0 !important;
+
+	/* Span the column like the other filter inputs. */
+	.labelPicker__toggle {
+		display: flex;
+		min-width: 0;
+		width: 100%;
+	}
 }
 
 .listView__filter__list > .formSection__header {

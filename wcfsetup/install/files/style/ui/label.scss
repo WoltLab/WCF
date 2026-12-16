@@ -164,10 +164,13 @@ a.labelBadge:hover {
 }
 
 .labelPicker__badges {
+	align-items: center;
 	display: flex;
 	flex: 1 1 auto;
 	flex-wrap: wrap;
 	gap: 5px;
+	/* Match the height of a single line of text in other inputs. */
+	min-height: calc(1em * var(--wcfFontLineHeight));
 	min-width: 0;
 }
 
