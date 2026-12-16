@@ -109,5 +109,7 @@
 	because the script rebuilds the configuration of all user options and would discard the
 	social media profile configuration of the `facebook` and `twitter` options.
 	<instruction type="userOption" />
+
+	<instruction type="script" run="standalone">acp/update_com.woltlab.wcf_6.3_recentActivityBoxHeader.php</instruction>
 	-->
 </package>
