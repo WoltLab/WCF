@@ -4,14 +4,27 @@
 	border-radius: var(--wcfBorderRadius);
 	color: var(--wcfInputText);
 	max-height: 500px;
-	max-width: 500px;
+	max-width: 100%;
+	/* Short labels keep the box at 500px, long labels widen it up to the container. */
+	min-width: min(100%, 500px);
 	overflow: auto;
+	overflow-wrap: anywhere;
 	padding: 5px;
+	width: fit-content;
+}
 
-	li {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+/* Hanging indent, wrapped lines align with the label text instead of the checkbox. */
+.scrollableCheckboxList li > label,
+.scrollableCheckboxList__selectAll > label {
+	display: block;
+	padding-left: 24px;
+	position: relative;
+
+	> input:first-child {
+		left: 0;
+		margin: 0;
+		position: absolute;
+		top: calc((1em * var(--wcfFontLineHeight) - 16px) / 2);
 	}
 }
 
@@ -30,13 +43,17 @@
 }
 
 .itemListFilter {
-	max-width: 500px;
+	max-width: 100%;
+	min-width: min(100%, 500px);
+	width: fit-content;
 
 	> .inputAddon {
 		margin-top: 5px;
 	}
 
 	.scrollableCheckboxList {
+		width: auto;
+
 		&[data-filter="highlightActive"] > li:not(.active) {
 			opacity: 0.6;
 		}

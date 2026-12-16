@@ -179,6 +179,22 @@ class UiItemListFilter {
   }
 
   /**
+   * The container is as wide as its longest item, so hiding items while
+   * filtering would shrink it with every keystroke.
+   */
+  protected _lockWidth(): void {
+    if (this._container.style.width !== "") {
+      return;
+    }
+
+    // `offsetWidth` rounds, which can wrap the longest label by a fraction of a pixel.
+    const width = this._container.getBoundingClientRect().width;
+    if (width > 0) {
+      this._container.style.setProperty("width", `${Math.ceil(width)}px`, "");
+    }
+  }
+
+  /**
    * Rebuilds the list on keyup, uses case-insensitive matching.
    */
   protected _keyup(): void {
@@ -186,6 +202,8 @@ class UiItemListFilter {
     if (this._value === value) {
       return;
     }
+
+    this._lockWidth();
 
     if (value) {
       this._clearButton.classList.remove("disabled");
@@ -362,6 +380,8 @@ class UiItemListFilter {
       // filter did not change
       return;
     }
+
+    this._lockWidth();
 
     this._element.dataset.filter = type;
 

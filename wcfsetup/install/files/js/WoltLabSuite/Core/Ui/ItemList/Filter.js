@@ -138,6 +138,20 @@ define(["require", "exports", "tslib", "../../Core", "../../Dom/Util", "WoltLabS
             };
         }
         /**
+         * The container is as wide as its longest item, so hiding items while
+         * filtering would shrink it with every keystroke.
+         */
+        _lockWidth() {
+            if (this._container.style.width !== "") {
+                return;
+            }
+            // `offsetWidth` rounds, which can wrap the longest label by a fraction of a pixel.
+            const width = this._container.getBoundingClientRect().width;
+            if (width > 0) {
+                this._container.style.setProperty("width", `${Math.ceil(width)}px`, "");
+            }
+        }
+        /**
          * Rebuilds the list on keyup, uses case-insensitive matching.
          */
         _keyup() {
@@ -145,6 +159,7 @@ define(["require", "exports", "tslib", "../../Core", "../../Dom/Util", "WoltLabS
             if (this._value === value) {
                 return;
             }
+            this._lockWidth();
             if (value) {
                 this._clearButton.classList.remove("disabled");
             }
@@ -290,6 +305,7 @@ define(["require", "exports", "tslib", "../../Core", "../../Dom/Util", "WoltLabS
                 // filter did not change
                 return;
             }
+            this._lockWidth();
             this._element.dataset.filter = type;
             const activeElement = this._dropdown.querySelector(".active");
             activeElement.classList.remove("active");
