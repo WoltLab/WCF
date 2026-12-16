@@ -5,6 +5,7 @@ namespace wcf\system\html\output\node;
 use GuzzleHttp\Psr7\Exception\MalformedUriException;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriComparator;
+use GuzzleHttp\Psr7\UriNormalizer;
 use Psr\Http\Message\UriInterface;
 use wcf\system\application\ApplicationHandler;
 use wcf\system\html\node\AbstractHtmlNodeProcessor;
@@ -99,47 +100,17 @@ class HtmlOutputNodeA extends AbstractHtmlOutputNode
             }
 
             if ($this->outputType === 'text/html' || $this->outputType === 'text/simplified-html') {
-                if ($value === $href->__toString()) {
+                if ($this->isBareUrl($value, $href)) {
                     while ($element->childNodes->length) {
                         DOMUtil::removeNode($element->childNodes->item(0));
                     }
 
-                    $newValue = $value;
-                    if (\mb_strlen($newValue) > 60) {
-                        try {
-                            // The value returned by `Uri::__toString()` can be malformed.
-                            // https://github.com/guzzle/psr7/issues/583
-                            $uri = new Uri($newValue);
-                        } catch (MalformedUriException) {
-                            $uri = clone $href;
-                        }
-
-                        $schemeHost = Uri::composeComponents(
-                            $uri->getScheme(),
-                            $uri->getAuthority(),
-                            '',
-                            null,
-                            null,
-                        );
-                        $pathQueryFragment = Uri::composeComponents(
-                            null,
-                            null,
-                            $uri->getPath(),
-                            $uri->getQuery(),
-                            $uri->getFragment(),
-                        );
-                        if (\mb_strlen($pathQueryFragment) > 35) {
-                            $pathQueryFragment = \mb_substr($pathQueryFragment, 0, 15) . StringUtil::HELLIP . \mb_substr($pathQueryFragment, -15);
-                        }
-                        $newValue = $schemeHost . $pathQueryFragment;
-                    }
-
                     $element->appendChild(
-                        $element->ownerDocument->createTextNode($newValue)
+                        $element->ownerDocument->createTextNode($this->shortenUrl($value))
                     );
                 }
             } elseif ($this->outputType === 'text/plain') {
-                if ($value !== $href->__toString()) {
+                if (!$this->isBareUrl($value, $href)) {
                     $text = $value . ' [URL:' . $href->__toString() . ']';
                 } else {
                     $text = $href->__toString();
@@ -148,6 +119,55 @@ class HtmlOutputNodeA extends AbstractHtmlOutputNode
                 $htmlNodeProcessor->replaceElementWithText($element, $text, false);
             }
         }
+    }
+
+    /**
+     * Returns whether the link value is the link target itself, allowing for the
+     * differences between the URL as written and its normalized form, such as
+     * percent-encoding, the case of the host or a missing scheme in `www.` URLs.
+     */
+    private function isBareUrl(string $value, UriInterface $href): bool
+    {
+        // The value returned by `Uri::__toString()` can be malformed, causing
+        // the parsing below to fail.
+        // https://github.com/guzzle/psr7/issues/583
+        if ($value === $href->__toString()) {
+            return true;
+        }
+
+        try {
+            $valueUri = new Uri($value);
+            if ($valueUri->getScheme() === '' && $href->getScheme() !== '') {
+                $valueUri = new Uri($href->getScheme() . '://' . $value);
+            }
+        } catch (MalformedUriException) {
+            return false;
+        }
+
+        return UriNormalizer::isEquivalent($href, $valueUri);
+    }
+
+    /**
+     * Shortens long URLs by truncating the middle of path, query and fragment.
+     * The scheme and authority remain fully visible to reveal the link target.
+     */
+    private function shortenUrl(string $url): string
+    {
+        if (\mb_strlen($url) <= 60) {
+            return $url;
+        }
+
+        \preg_match('~^(?:[a-z][a-z0-9+.\-]*:)?(?://)?[^/?#]*~i', $url, $matches);
+        $schemeAuthority = $matches[0];
+        $pathQueryFragment = \substr($url, \strlen($schemeAuthority));
+        if (\mb_strlen($pathQueryFragment) <= 35) {
+            return $url;
+        }
+
+        return $schemeAuthority
+            . \mb_substr($pathQueryFragment, 0, 15)
+            . StringUtil::HELLIP
+            . \mb_substr($pathQueryFragment, -15);
     }
 
     /**
