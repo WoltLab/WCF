@@ -5,10 +5,13 @@ namespace wcf\page;
 use wcf\data\article\AccessibleArticleList;
 use wcf\data\article\category\ArticleCategory;
 use wcf\data\article\CategoryArticleList;
+use wcf\data\media\Media;
+use wcf\data\tag\Tag;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\rssFeed\RssFeed;
 use wcf\system\rssFeed\RssFeedItem;
+use wcf\system\tagging\TagEngine;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
 
@@ -93,6 +96,8 @@ class ArticleRssFeedPage extends AbstractRssFeedPage
         }
         $feed->channel($channel);
 
+        $tags = $this->getTags();
+
         foreach ($this->articles as $article) {
             $content = $article->getArticleContent();
             if ($content === null) {
@@ -105,19 +110,16 @@ class ArticleRssFeedPage extends AbstractRssFeedPage
             $item
                 ->title($content->getTitle())
                 ->link($link)
-                ->description(StringUtil::truncateHTML($content->getFormattedTeaser(), 255))
+                ->description($content->getFormattedTeaser())
                 ->pubDateFromTimestamp($article->time)
                 ->creator($article->username)
                 ->guid($link)
                 ->contentEncoded($content->getSimplifiedFormattedContent())
                 ->slashComments($content->comments);
 
-            if ($article->getImage() !== null) {
-                $item->enclosure(
-                    $article->getImage()->getThumbnailLink('small'),
-                    $article->getImage()->smallThumbnailSize,
-                    $article->getImage()->smallThumbnailType
-                );
+            $image = $article->getTeaserImage();
+            if ($image !== null) {
+                $this->addEnclosure($item, $image);
             }
 
             $category = $article->getCategory();
@@ -128,9 +130,87 @@ class ArticleRssFeedPage extends AbstractRssFeedPage
                 }
             }
 
+            foreach ($tags[$content->articleContentID] ?? [] as $tag) {
+                $item->category($tag->name);
+            }
+
             $channel->item($item);
         }
 
         return $feed;
+    }
+
+    /**
+     * @return array<int, array<int, Tag>>
+     */
+    private function getTags(): array
+    {
+        if (\MODULE_TAGGING === 0 || !WCF::getSession()->hasPermission('user.tag.canViewTag')) {
+            return [];
+        }
+
+        $articleContentIDs = [];
+        foreach ($this->articles as $article) {
+            $content = $article->getArticleContent();
+            if ($content !== null) {
+                $articleContentIDs[] = $content->articleContentID;
+            }
+        }
+
+        if ($articleContentIDs === []) {
+            return [];
+        }
+
+        return TagEngine::getInstance()->getObjectsTags('com.woltlab.wcf.article', $articleContentIDs);
+    }
+
+    /**
+     * The `length` and `type` must describe the file behind the URL, which is the
+     * large thumbnail or, for images smaller than that, the full size image.
+     */
+    private function addEnclosure(RssFeedItem $item, Media $image): void
+    {
+        $file = $image->getFile();
+        if ($file === null) {
+            return;
+        }
+
+        $thumbnail = $file->getThumbnail('large');
+        if ($thumbnail !== null) {
+            $item->enclosure(
+                $thumbnail->getLink(),
+                $this->getFilesize($thumbnail->getPathname()),
+                $thumbnail->getMimeType()
+            );
+
+            return;
+        }
+
+        $fullSizeImageSource = $file->getFullSizeImageSource();
+        if ($fullSizeImageSource === null) {
+            $item->enclosure($file->getLink(), $file->fileSize, $file->mimeType);
+
+            return;
+        }
+
+        $pathnameWebp = $file->getPathnameWebp();
+        if ($pathnameWebp !== null) {
+            $item->enclosure($fullSizeImageSource, $this->getFilesize($pathnameWebp), 'image/webp');
+        } else {
+            $item->enclosure($fullSizeImageSource, $file->fileSize, $file->mimeType);
+        }
+    }
+
+    /**
+     * Returns `0` for a missing file, the value the RSS Advisory Board recommends
+     * for an unknown enclosure length.
+     */
+    private function getFilesize(string $pathname): int
+    {
+        if (!\is_file($pathname)) {
+            return 0;
+        }
+
+        return (int)\filesize($pathname);
     }
 }
