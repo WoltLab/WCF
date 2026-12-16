@@ -11,6 +11,7 @@
 import { dialogFactory } from "../Dialog";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import WoltlabCoreDialogElement from "../../Element/woltlab-core-dialog";
+import DialogControls from "../Dialog/Controls";
 
 type CallbackWithFormElements = (dialog: WoltlabCoreDialogElement) => void;
 type ResultWithFormElements = {
@@ -20,7 +21,9 @@ type ResultWithFormElements = {
 
 export class ConfirmationCustom {
   readonly #question: string;
+  #isBackdropDismissible = true;
   #isDangerous = false;
+  #primaryLabel?: string;
 
   constructor(question: string) {
     this.#question = question;
@@ -37,6 +40,30 @@ export class ConfirmationCustom {
     return this;
   }
 
+  /**
+   * Replaces the generic label of the confirm button, which should
+   * name the action, for example “Uninstall”.
+   *
+   * @since 6.3
+   */
+  withPrimaryLabel(label: string): this {
+    this.#primaryLabel = label;
+
+    return this;
+  }
+
+  /**
+   * Keeps the dialog open when the user clicks on the backdrop.
+   * It can still be canceled with the cancel button and the escape key.
+   *
+   * @since 6.3
+   */
+  withoutBackdropDismissal(): this {
+    this.#isBackdropDismissible = false;
+
+    return this;
+  }
+
   async message(message: string): Promise<boolean> {
     if (message.trim() === "") {
       throw new Error(
@@ -44,12 +71,7 @@ export class ConfirmationCustom {
       );
     }
 
-    const dialog = dialogFactory()
-      .fromHtml(`<p>${message}</p>`)
-      .asConfirmation({
-        primary: getPhrase("wcf.dialog.button.primary.confirm"),
-        isDanger: this.#isDangerous,
-      });
+    const dialog = this.#createDialog(dialogFactory().fromHtml(`<p>${message}</p>`));
 
     dialog.show(this.#question);
 
@@ -60,12 +82,7 @@ export class ConfirmationCustom {
   }
 
   async withFormElements(callback: CallbackWithFormElements): Promise<ResultWithFormElements> {
-    const dialog = dialogFactory()
-      .withoutContent()
-      .asConfirmation({
-        primary: getPhrase("wcf.dialog.button.primary.confirm"),
-        isDanger: this.#isDangerous,
-      });
+    const dialog = this.#createDialog(dialogFactory().withoutContent());
 
     callback(dialog);
 
@@ -89,12 +106,7 @@ export class ConfirmationCustom {
   }
 
   async withoutMessage(): Promise<boolean> {
-    const dialog = dialogFactory()
-      .withoutContent()
-      .asConfirmation({
-        primary: getPhrase("wcf.dialog.button.primary.confirm"),
-        isDanger: this.#isDangerous,
-      });
+    const dialog = this.#createDialog(dialogFactory().withoutContent());
 
     dialog.show(this.#question);
 
@@ -102,5 +114,20 @@ export class ConfirmationCustom {
       dialog.addEventListener("primary", () => resolve(true));
       dialog.addEventListener("cancel", () => resolve(false));
     });
+  }
+
+  #createDialog(controls: DialogControls): WoltlabCoreDialogElement {
+    const dialog = controls.asConfirmation({
+      primary: this.#primaryLabel ?? getPhrase("wcf.dialog.button.primary.confirm"),
+      isDanger: this.#isDangerous,
+    });
+
+    if (!this.#isBackdropDismissible) {
+      // The dialog controls turn a backdrop click into a click on the cancel
+      // button, but only if no earlier listener has canceled the event.
+      dialog.addEventListener("backdrop", (event) => event.preventDefault());
+    }
+
+    return dialog;
   }
 }

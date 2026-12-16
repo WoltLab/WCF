@@ -151,6 +151,10 @@ export class WoltlabCoreDialogControlElement extends HTMLElement {
       this.append(this.#cancelButton);
 
       dialog.addEventListener("backdrop", (event) => {
+        if (event.defaultPrevented) {
+          return;
+        }
+
         event.preventDefault();
 
         this.#cancelButton!.click();

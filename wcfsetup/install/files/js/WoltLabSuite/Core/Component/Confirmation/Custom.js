@@ -13,7 +13,9 @@ define(["require", "exports", "../Dialog", "WoltLabSuite/Core/Language"], functi
     exports.ConfirmationCustom = void 0;
     class ConfirmationCustom {
         #question;
+        #isBackdropDismissible = true;
         #isDangerous = false;
+        #primaryLabel;
         constructor(question) {
             this.#question = question;
         }
@@ -26,16 +28,31 @@ define(["require", "exports", "../Dialog", "WoltLabSuite/Core/Language"], functi
             this.#isDangerous = true;
             return this;
         }
+        /**
+         * Replaces the generic label of the confirm button, which should
+         * name the action, for example “Uninstall”.
+         *
+         * @since 6.3
+         */
+        withPrimaryLabel(label) {
+            this.#primaryLabel = label;
+            return this;
+        }
+        /**
+         * Keeps the dialog open when the user clicks on the backdrop.
+         * It can still be canceled with the cancel button and the escape key.
+         *
+         * @since 6.3
+         */
+        withoutBackdropDismissal() {
+            this.#isBackdropDismissible = false;
+            return this;
+        }
         async message(message) {
             if (message.trim() === "") {
                 throw new Error("An empty message for the delete confirmation was provided. Please use `defaultMessage()` if you do not want to provide a custom message.");
             }
-            const dialog = (0, Dialog_1.dialogFactory)()
-                .fromHtml(`<p>${message}</p>`)
-                .asConfirmation({
-                primary: (0, Language_1.getPhrase)("wcf.dialog.button.primary.confirm"),
-                isDanger: this.#isDangerous,
-            });
+            const dialog = this.#createDialog((0, Dialog_1.dialogFactory)().fromHtml(`<p>${message}</p>`));
             dialog.show(this.#question);
             return new Promise((resolve) => {
                 dialog.addEventListener("primary", () => resolve(true));
@@ -43,12 +60,7 @@ define(["require", "exports", "../Dialog", "WoltLabSuite/Core/Language"], functi
             });
         }
         async withFormElements(callback) {
-            const dialog = (0, Dialog_1.dialogFactory)()
-                .withoutContent()
-                .asConfirmation({
-                primary: (0, Language_1.getPhrase)("wcf.dialog.button.primary.confirm"),
-                isDanger: this.#isDangerous,
-            });
+            const dialog = this.#createDialog((0, Dialog_1.dialogFactory)().withoutContent());
             callback(dialog);
             dialog.show(this.#question);
             return new Promise((resolve) => {
@@ -67,17 +79,24 @@ define(["require", "exports", "../Dialog", "WoltLabSuite/Core/Language"], functi
             });
         }
         async withoutMessage() {
-            const dialog = (0, Dialog_1.dialogFactory)()
-                .withoutContent()
-                .asConfirmation({
-                primary: (0, Language_1.getPhrase)("wcf.dialog.button.primary.confirm"),
-                isDanger: this.#isDangerous,
-            });
+            const dialog = this.#createDialog((0, Dialog_1.dialogFactory)().withoutContent());
             dialog.show(this.#question);
             return new Promise((resolve) => {
                 dialog.addEventListener("primary", () => resolve(true));
                 dialog.addEventListener("cancel", () => resolve(false));
             });
+        }
+        #createDialog(controls) {
+            const dialog = controls.asConfirmation({
+                primary: this.#primaryLabel ?? (0, Language_1.getPhrase)("wcf.dialog.button.primary.confirm"),
+                isDanger: this.#isDangerous,
+            });
+            if (!this.#isBackdropDismissible) {
+                // The dialog controls turn a backdrop click into a click on the cancel
+                // button, but only if no earlier listener has canceled the event.
+                dialog.addEventListener("backdrop", (event) => event.preventDefault());
+            }
+            return dialog;
         }
     }
     exports.ConfirmationCustom = ConfirmationCustom;

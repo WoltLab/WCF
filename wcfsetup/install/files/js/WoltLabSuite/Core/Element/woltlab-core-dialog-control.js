@@ -116,6 +116,9 @@ define(["require", "exports", "WoltLabSuite/Core/Language"], function (require, 
                 });
                 this.append(this.#cancelButton);
                 dialog.addEventListener("backdrop", (event) => {
+                    if (event.defaultPrevented) {
+                        return;
+                    }
                     event.preventDefault();
                     this.#cancelButton.click();
                 });
