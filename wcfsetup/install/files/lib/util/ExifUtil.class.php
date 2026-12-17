@@ -274,8 +274,12 @@ final class ExifUtil
             'image/gif' => 'gif',
             'image/png' => 'png',
             'image/webp' => 'webp',
-            default => 'bin',
+            default => null,
         };
+
+        if ($fileExtension === null) {
+            return null;
+        }
 
         if ($fileExtension === 'webp') {
             return self::getWebpWithoutExif($pathname);
@@ -293,20 +297,26 @@ final class ExifUtil
             return null;
         }
 
+
+        // Imagick may defer errors from reading a damaged image to any later
+        // call, writeImage() included, even after the file has been written.
         try {
             $img = new \Imagick($pathname);
+
+            $profiles = $img->getImageProfiles('icc', true);
+            $img->stripImage();
+            if ($profiles !== []) {
+                $img->profileImage('icc', $profiles['icc']);
+            }
+
+            $img->writeImage($tmpFile);
         } catch (\ImagickException) {
+            if (\file_exists($tmpFile)) {
+                \unlink($tmpFile);
+            }
+
             return null;
         }
-
-        $profiles = $img->getImageProfiles('icc', true);
-        $img->stripImage();
-        if ($profiles !== []) {
-            $img->profileImage('icc', $profiles['icc']);
-        }
-
-        $tmpFile = FileUtil::getTemporaryFilename('fileWithoutExif_', ".{$fileExtension}");
-        $img->writeImage($tmpFile);
 
         return $tmpFile;
     }
