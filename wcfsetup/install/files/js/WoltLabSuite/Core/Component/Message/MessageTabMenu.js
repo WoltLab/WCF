@@ -153,6 +153,10 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Helper/Selector", "Wol
                 activeTabName = tabMenu.dataset.preselect;
             }
         }
+        const erroneousIndex = Array.from(tabContainers).findIndex((container) => container.querySelector(".formError, .innerError") !== null);
+        if (erroneousIndex !== -1) {
+            activeTabName = tabs[erroneousIndex].dataset.name;
+        }
         const tabMenuObj = new TabMenu(Array.from(tabs), Array.from(tabContainers), activeTabName, tabMenu.dataset.wysiwygContainerId ?? "", tabMenu.dataset.collapsible !== "false");
         if (tabMenu.dataset.wysiwygContainerId) {
             tabMenus.set(tabMenu.dataset.wysiwygContainerId, tabMenuObj);

@@ -187,6 +187,13 @@ function initTabMenu(tabMenu: HTMLElement): void {
     }
   }
 
+  const erroneousIndex = Array.from(tabContainers).findIndex(
+    (container) => container.querySelector(".formError, .innerError") !== null,
+  );
+  if (erroneousIndex !== -1) {
+    activeTabName = tabs[erroneousIndex].dataset.name!;
+  }
+
   const tabMenuObj = new TabMenu(
     Array.from(tabs),
     Array.from(tabContainers),
