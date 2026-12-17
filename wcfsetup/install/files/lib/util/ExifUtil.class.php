@@ -297,6 +297,7 @@ final class ExifUtil
             return null;
         }
 
+        $tmpFile = FileUtil::getTemporaryFilename('fileWithoutExif_', ".{$fileExtension}");
 
         // Imagick may defer errors from reading a damaged image to any later
         // call, writeImage() included, even after the file has been written.
