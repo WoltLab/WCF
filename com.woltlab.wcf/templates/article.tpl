@@ -106,11 +106,11 @@
 	
 	{event name='beforeArticleContent'}
 
+	{if MODULE_WCF_AD}
+		{unsafe:$__wcf->getAdHandler()->getAds('com.woltlab.wcf.article.inArticle')}
+	{/if}
+
 	<div class="entry__content htmlContent" itemprop="description articleBody">
-		{if MODULE_WCF_AD}
-			{unsafe:$__wcf->getAdHandler()->getAds('com.woltlab.wcf.article.inArticle')}
-		{/if}
-		
 		{unsafe:$articleContent->getFormattedContent()}
 		
 		{event name='htmlArticleContent'}
