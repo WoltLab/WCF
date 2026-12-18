@@ -1,7 +1,7 @@
 <div class="dropdown {$configuration->cssClassName}">
 	<button
 		type="button"
-		class="dropdownToggle {$configuration->buttonCssClassName}{if !$configuration->label} jsTooltip{/if}"
+		class="dropdownToggle interactionButton {$configuration->buttonCssClassName}{if !$configuration->label} jsTooltip{/if}"
 		{if !$configuration->label}title="{lang}{$configuration->tooltip}{/lang}"{/if}
 	>
 		{unsafe:$configuration->getIconHtml()}

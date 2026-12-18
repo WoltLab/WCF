@@ -4,6 +4,7 @@ namespace wcf\system\interaction;
 
 use wcf\data\DatabaseObject;
 use wcf\system\WCF;
+use wcf\util\StringUtil;
 
 /**
  * Represents the component of an interaction content menu.
@@ -34,7 +35,11 @@ class InteractionContextMenuComponent
             if ($interaction instanceof Divider) {
                 $html .= '<li class="dropdownDivider"></li>';
             } else {
-                $html .= '<li>' . $interaction->render($object) . '</li>';
+                $html .= \sprintf(
+                    '<li data-interaction-identifier="%s">%s</li>',
+                    StringUtil::encodeHTML($interaction->getIdentifier()),
+                    $interaction->render($object)
+                );
             }
         }
 

@@ -206,6 +206,9 @@ export function setup(options: BoostrapOptions): void {
   whenFirstSeen(".pollWidget", () => {
     void import("./Component/Poll/Widget").then(({ setup }) => setup());
   });
+  whenFirstSeen(".interactionButton", () => {
+    void import("./Component/Interaction/EditOnDoubleClick").then(({ setup }) => setup());
+  });
 
   whenFirstSeen("[data-fancybox]", () => {
     void import("./Component/Image/Viewer").then(({ setup }) => setup());

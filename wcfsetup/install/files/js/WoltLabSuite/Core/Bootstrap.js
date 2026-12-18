@@ -166,18 +166,21 @@ define(["require", "exports", "tslib", "./Core", "./Date/Picker", "./Devtools", 
         (0, LazyLoader_1.whenFirstSeen)(".pollWidget", () => {
             void new Promise((resolve_15, reject_15) => { require(["./Component/Poll/Widget"], resolve_15, reject_15); }).then(tslib_1.__importStar).then(({ setup }) => setup());
         });
+        (0, LazyLoader_1.whenFirstSeen)(".interactionButton", () => {
+            void new Promise((resolve_16, reject_16) => { require(["./Component/Interaction/EditOnDoubleClick"], resolve_16, reject_16); }).then(tslib_1.__importStar).then(({ setup }) => setup());
+        });
         (0, LazyLoader_1.whenFirstSeen)("[data-fancybox]", () => {
-            void new Promise((resolve_16, reject_16) => { require(["./Component/Image/Viewer"], resolve_16, reject_16); }).then(tslib_1.__importStar).then(({ setup }) => setup());
+            void new Promise((resolve_17, reject_17) => { require(["./Component/Image/Viewer"], resolve_17, reject_17); }).then(tslib_1.__importStar).then(({ setup }) => setup());
         });
         (0, LazyLoader_1.whenFirstSeen)(".jsImageViewer", () => {
             console.warn("The class `jsImageViewer` is deprecated. Use the attribute `data-fancybox` instead.");
-            void new Promise((resolve_17, reject_17) => { require(["./Component/Image/Viewer"], resolve_17, reject_17); }).then(tslib_1.__importStar).then(({ setupLegacy }) => setupLegacy());
+            void new Promise((resolve_18, reject_18) => { require(["./Component/Image/Viewer"], resolve_18, reject_18); }).then(tslib_1.__importStar).then(({ setupLegacy }) => setupLegacy());
         });
         (0, LazyLoader_1.whenFirstSeen)(".jsEnablesOptions", () => {
-            void new Promise((resolve_18, reject_18) => { require(["./Component/Option/Enable"], resolve_18, reject_18); }).then(tslib_1.__importStar).then(({ setup }) => setup());
+            void new Promise((resolve_19, reject_19) => { require(["./Component/Option/Enable"], resolve_19, reject_19); }).then(tslib_1.__importStar).then(({ setup }) => setup());
         });
         (0, LazyLoader_1.whenFirstSeen)("[data-edit-cover-photo]", () => {
-            void new Promise((resolve_19, reject_19) => { require(["./Component/User/CoverPhoto"], resolve_19, reject_19); }).then(tslib_1.__importStar).then(({ setup }) => setup());
+            void new Promise((resolve_20, reject_20) => { require(["./Component/User/CoverPhoto"], resolve_20, reject_20); }).then(tslib_1.__importStar).then(({ setup }) => setup());
         });
         // Move the reCAPTCHA widget overlay to the `pageOverlayContainer`
         // when widget form elements are placed in a dialog.
