@@ -23,6 +23,9 @@
 		{foreach from=$article->getArticleContents() item='langArticleContent'}
 			{if $langArticleContent->getLanguage()}
 				<link rel="alternate" hreflang="{$langArticleContent->getLanguage()->languageCode}" href="{$langArticleContent->getLink()}">
+				{if $langArticleContent->getLanguage()->isDefault}
+					<link rel="alternate" hreflang="x-default" href="{$langArticleContent->getLink()}">
+				{/if}
 			{/if}
 		{/foreach}
 	{/if}

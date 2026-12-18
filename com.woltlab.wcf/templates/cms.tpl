@@ -7,6 +7,9 @@
 	{if $page->isMultilingual && $page->getPageLanguages()|count > 1}
 		{foreach from=$page->getPageLanguages() item='pageLanguage'}
 			<link rel="alternate" hreflang="{$pageLanguage->getLanguage()->languageCode}" href="{$pageLanguage->getLink()}">
+			{if $pageLanguage->getLanguage()->isDefault}
+				<link rel="alternate" hreflang="x-default" href="{$pageLanguage->getLink()}">
+			{/if}
 		{/foreach}
 	{/if}
 {/capture}
