@@ -15,19 +15,24 @@
 	</ol>
 
 	{if $isUnveiled}
-		<button type="button" class="button multifactorBackupCodesPrintButton">
-			{lang}wcf.user.security.multifactor.backup.print{/lang}
-			<script>
-			document.currentScript.closest('button').addEventListener('click', () => {
-				try {
-					// Safari refuses to execute `window.print()` if there are
-					// any in-flight requests.
-					document.execCommand("print", false, null);
-				} catch {
-					window.print();
-				}
-			});
-			</script>
-		</button>
+		<div class="formSubmit">
+			<a href="{link controller='AccountSecurity'}#section_multifactor{/link}" class="button buttonPrimary">
+				{lang}wcf.user.security.multifactor.backup.done{/lang}
+			</a>
+			<button type="button" class="button multifactorBackupCodesPrintButton">
+				{lang}wcf.user.security.multifactor.backup.print{/lang}
+				<script>
+				document.currentScript.closest('button').addEventListener('click', () => {
+					try {
+						// Safari refuses to execute `window.print()` if there are
+						// any in-flight requests.
+						document.execCommand("print", false, null);
+					} catch {
+						window.print();
+					}
+				});
+				</script>
+			</button>
+		</div>
 	{/if}
 </div>
