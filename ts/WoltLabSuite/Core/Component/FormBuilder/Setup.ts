@@ -10,6 +10,7 @@
 import { prepareRequest } from "../../Ajax/Backend";
 import * as DomUtil from "../../Dom/Util";
 import * as FormBuilderManager from "../../Form/Builder/Manager";
+import { getScrollBehavior } from "../../Ui/Scroll";
 
 type ResponseGetForm = {
   dialog: string;
@@ -54,6 +55,9 @@ export class FormBuilderSetup {
             FormBuilderManager.unregisterForm(json.formId);
 
             DomUtil.setInnerHtml(dialog.content, response.dialog);
+
+            const error = dialog.content.querySelector('.formField__errors, woltlab-core-notice[type="error"]');
+            error?.scrollIntoView({ behavior: getScrollBehavior(), block: "center" });
 
             return false;
           } else {

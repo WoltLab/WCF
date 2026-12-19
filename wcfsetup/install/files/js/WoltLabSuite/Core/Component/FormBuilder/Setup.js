@@ -6,7 +6,7 @@
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  */
-define(["require", "exports", "tslib", "../../Ajax/Backend", "../../Dom/Util", "../../Form/Builder/Manager"], function (require, exports, tslib_1, Backend_1, DomUtil, FormBuilderManager) {
+define(["require", "exports", "tslib", "../../Ajax/Backend", "../../Dom/Util", "../../Form/Builder/Manager", "../../Ui/Scroll"], function (require, exports, tslib_1, Backend_1, DomUtil, FormBuilderManager, Scroll_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.FormBuilderSetup = void 0;
@@ -28,6 +28,8 @@ define(["require", "exports", "tslib", "../../Ajax/Backend", "../../Dom/Util", "
                         if ("dialog" in response) {
                             FormBuilderManager.unregisterForm(json.formId);
                             DomUtil.setInnerHtml(dialog.content, response.dialog);
+                            const error = dialog.content.querySelector('.formField__errors, woltlab-core-notice[type="error"]');
+                            error?.scrollIntoView({ behavior: (0, Scroll_1.getScrollBehavior)(), block: "center" });
                             return false;
                         }
                         else {
