@@ -193,6 +193,9 @@ class ContactForm extends AbstractFormBuilderForm
             // and a rejected message must not leave anything behind.
             $this->deleteFiles($fileIDs);
 
+            // Resets the solved captcha, otherwise a resubmit would skip it.
+            $this->form->cleanup();
+
             throw new PermissionDeniedException();
         }
     }
