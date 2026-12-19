@@ -58,11 +58,13 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Co
         #allowRollback;
         #dialog;
         #queueId = 0;
+        #returnToCurrentPage;
         #title;
-        constructor(actionName, title, allowRollback, additionalParameters) {
+        constructor(actionName, title, allowRollback, additionalParameters, returnToCurrentPage = false) {
             this.#actionName = actionName;
             this.#additionalParameters = additionalParameters;
             this.#allowRollback = allowRollback;
+            this.#returnToCurrentPage = returnToCurrentPage;
             this.#title = title;
         }
         async start(parameters) {
@@ -177,7 +179,13 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Co
             }
             this.#clearInnerContent();
             const button = this.#appendButton((0, Language_1.getPhrase)("wcf.global.button.next"), () => {
-                window.location.href = data.redirectLocation;
+                if (this.#returnToCurrentPage) {
+                    // The grid view keeps its pagination, sorting and filters in the URL.
+                    window.location.reload();
+                }
+                else {
+                    window.location.href = data.redirectLocation;
+                }
             });
             this.#showInnerContent();
             button.focus();
@@ -334,8 +342,8 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Co
     /**
      * Uninstalls the package.
      */
-    async function startUninstallation(packageId) {
-        const uninstallation = new PackageInstallation("UninstallPackage", "wcf.acp.package.uninstallation.title", false, {});
+    async function startUninstallation(packageId, returnToCurrentPage = false) {
+        const uninstallation = new PackageInstallation("UninstallPackage", "wcf.acp.package.uninstallation.title", false, {}, returnToCurrentPage);
         await uninstallation.start({ packageID: packageId });
     }
     /**
@@ -361,7 +369,7 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Co
     /**
      * Handles the buttons to uninstall a package.
      */
-    function setupUninstallButtons() {
+    function setupUninstallButtons(options = { returnToCurrentPage: false }) {
         (0, Selector_1.wheneverFirstSeen)(".jsUninstallButton", (button) => {
             button.addEventListener("click", () => {
                 // The message is a phrase that contains HTML.
@@ -371,7 +379,7 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Co
                     .withoutMessage()
                     .then((result) => {
                     if (result) {
-                        void startUninstallation(parseInt(button.dataset.objectId, 10));
+                        void startUninstallation(parseInt(button.dataset.objectId, 10), options.returnToCurrentPage);
                     }
                 });
             });

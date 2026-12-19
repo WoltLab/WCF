@@ -63,12 +63,20 @@ class PackageInstallation {
   readonly #allowRollback: boolean;
   #dialog?: WoltlabCoreDialogElement;
   #queueId = 0;
+  readonly #returnToCurrentPage: boolean;
   readonly #title: string;
 
-  constructor(actionName: ActionName, title: string, allowRollback: boolean, additionalParameters: Parameters) {
+  constructor(
+    actionName: ActionName,
+    title: string,
+    allowRollback: boolean,
+    additionalParameters: Parameters,
+    returnToCurrentPage = false,
+  ) {
     this.#actionName = actionName;
     this.#additionalParameters = additionalParameters;
     this.#allowRollback = allowRollback;
+    this.#returnToCurrentPage = returnToCurrentPage;
     this.#title = title;
   }
 
@@ -226,7 +234,12 @@ class PackageInstallation {
 
     this.#clearInnerContent();
     const button = this.#appendButton(getPhrase("wcf.global.button.next"), () => {
-      window.location.href = data.redirectLocation!;
+      if (this.#returnToCurrentPage) {
+        // The grid view keeps its pagination, sorting and filters in the URL.
+        window.location.reload();
+      } else {
+        window.location.href = data.redirectLocation!;
+      }
     });
     this.#showInnerContent();
     button.focus();
@@ -428,8 +441,14 @@ export async function startDevtoolsInstallation(queueId: number, projectId: numb
 /**
  * Uninstalls the package.
  */
-export async function startUninstallation(packageId: number): Promise<void> {
-  const uninstallation = new PackageInstallation("UninstallPackage", "wcf.acp.package.uninstallation.title", false, {});
+export async function startUninstallation(packageId: number, returnToCurrentPage = false): Promise<void> {
+  const uninstallation = new PackageInstallation(
+    "UninstallPackage",
+    "wcf.acp.package.uninstallation.title",
+    false,
+    {},
+    returnToCurrentPage,
+  );
 
   await uninstallation.start({ packageID: packageId });
 }
@@ -465,7 +484,9 @@ export function setupConfirmation(
 /**
  * Handles the buttons to uninstall a package.
  */
-export function setupUninstallButtons(): void {
+export function setupUninstallButtons(
+  options: { returnToCurrentPage: boolean } = { returnToCurrentPage: false },
+): void {
   wheneverFirstSeen(".jsUninstallButton", (button: HTMLButtonElement) => {
     button.addEventListener("click", () => {
       // The message is a phrase that contains HTML.
@@ -476,7 +497,7 @@ export function setupUninstallButtons(): void {
         .withoutMessage()
         .then((result) => {
           if (result) {
-            void startUninstallation(parseInt(button.dataset.objectId!, 10));
+            void startUninstallation(parseInt(button.dataset.objectId!, 10), options.returnToCurrentPage);
           }
         });
     });

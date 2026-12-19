@@ -5,7 +5,7 @@
 		{jsphrase name='wcf.acp.package.uninstallation.title'}
 
 		require(['WoltLabSuite/Core/Acp/Component/Package/Installation'], ({ setupUninstallButtons }) => {
-			setupUninstallButtons();
+			setupUninstallButtons({ returnToCurrentPage: true });
 		});
 	{/if}
 
