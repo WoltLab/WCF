@@ -53,7 +53,7 @@ class SearchResultArticleContent extends DatabaseObjectDecorator implements ISea
                 ArticlePage::class,
                 [
                     'object' => $this->getDecoratedObject(),
-                    'highlight' => \urlencode($query),
+                    'highlight' => $query,
                 ]
             );
         }
