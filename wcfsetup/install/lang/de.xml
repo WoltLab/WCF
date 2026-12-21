@@ -4645,9 +4645,13 @@ Dateianhänge:
 		<item name="wcf.search.quick.flood"><![CDATA[Zu viele Suchanfragen in kurzer Zeit. {if LANGUAGE_USE_INFORMAL_VARIANT}Warte{else}Bitte warten Sie{/if} einen Moment.]]></item>
 		<item name="wcf.search.quick.tips"><![CDATA[Suchtipps]]></item>
 		<item name="wcf.search.quick.tips.allWords"><![CDATA[alle Begriffe müssen vorkommen]]></item>
+		<item name="wcf.search.quick.tips.allWords.example"><![CDATA[Begriff1 Begriff2]]></item>
 		<item name="wcf.search.quick.tips.excluded"><![CDATA[schließt einen Begriff aus]]></item>
+		<item name="wcf.search.quick.tips.excluded.example"><![CDATA[-Begriff]]></item>
 		<item name="wcf.search.quick.tips.phrase"><![CDATA[genau diese Wortfolge]]></item>
+		<item name="wcf.search.quick.tips.phrase.example"><![CDATA["genaue Wortfolge"]]></item>
 		<item name="wcf.search.quick.tips.prefix"><![CDATA[der Wortanfang genügt]]></item>
+		<item name="wcf.search.quick.tips.prefix.example"><![CDATA[Begr]]></item>
 	</category>
 	<category name="wcf.style">
 		<item name="wcf.style.changeStyle"><![CDATA[Stil ändern]]></item>

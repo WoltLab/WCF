@@ -4633,9 +4633,13 @@ Attachments:
 		<item name="wcf.search.quick.flood"><![CDATA[Too many searches in a short time. Please wait a moment.]]></item>
 		<item name="wcf.search.quick.tips"><![CDATA[Search Tips]]></item>
 		<item name="wcf.search.quick.tips.allWords"><![CDATA[all words must appear]]></item>
+		<item name="wcf.search.quick.tips.allWords.example"><![CDATA[word1 word2]]></item>
 		<item name="wcf.search.quick.tips.excluded"><![CDATA[excludes a word]]></item>
+		<item name="wcf.search.quick.tips.excluded.example"><![CDATA[-word]]></item>
 		<item name="wcf.search.quick.tips.phrase"><![CDATA[exactly this phrase]]></item>
+		<item name="wcf.search.quick.tips.phrase.example"><![CDATA["exact phrase"]]></item>
 		<item name="wcf.search.quick.tips.prefix"><![CDATA[the beginning of a word is enough]]></item>
+		<item name="wcf.search.quick.tips.prefix.example"><![CDATA[wor]]></item>
 		<item name="wcf.search.type"><![CDATA[Content Type]]></item>
 		<item name="wcf.search.type.everywhere"><![CDATA[Everywhere]]></item>
 		<item name="wcf.search.object.com.woltlab.wcf.article"><![CDATA[Article]]></item>

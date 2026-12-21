@@ -60,19 +60,19 @@
 			<h3 class="pageHeaderSearchSection__title">{lang}wcf.search.quick.tips{/lang}</h3>
 			<div class="pageHeaderSearchTips__list">
 				<div class="pageHeaderSearchTip">
-					<kbd class="pageHeaderSearchTip__example">upgrade 6.3</kbd>
+					<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.allWords.example{/lang}</kbd>
 					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.allWords{/lang}</span>
 				</div>
 				<div class="pageHeaderSearchTip">
-					<kbd class="pageHeaderSearchTip__example">-beta</kbd>
+					<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.excluded.example{/lang}</kbd>
 					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.excluded{/lang}</span>
 				</div>
 				<div class="pageHeaderSearchTip">
-					<kbd class="pageHeaderSearchTip__example">"dark mode"</kbd>
+					<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.phrase.example{/lang}</kbd>
 					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.phrase{/lang}</span>
 				</div>
 				<div class="pageHeaderSearchTip">
-					<kbd class="pageHeaderSearchTip__example">upgr</kbd>
+					<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.prefix.example{/lang}</kbd>
 					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.prefix{/lang}</span>
 				</div>
 			</div>
