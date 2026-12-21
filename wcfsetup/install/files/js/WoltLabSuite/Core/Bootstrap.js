@@ -113,6 +113,10 @@ define(["require", "exports", "tslib", "./Core", "./Date/Picker", "./Devtools", 
                 jq.browser.mobile = Environment.platform() !== "desktop";
                 window.jQuery.holdReady(false);
             }
+            else if (document.readyState === "complete") {
+                // jQuery is included by a parser-blocking script, it is not coming once the document has loaded.
+                window.clearInterval(interval);
+            }
         }, 20);
         document.querySelectorAll(".pagination").forEach((el) => UiPageJumpTo.init(el));
         window.requestAnimationFrame(() => {

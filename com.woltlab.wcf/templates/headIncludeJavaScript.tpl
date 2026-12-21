@@ -145,6 +145,7 @@ button:not([type]):not(.fancybox__container *)::before {
 </style>
 {/if}
 
+{if $__wcf->loadJquery()}
 <script data-relocate="true">
 	// prevent jQuery and other libraries from utilizing define()
 	__require_define_amd = define.amd;
@@ -173,6 +174,7 @@ button:not([type]):not(.fancybox__container *)::before {
 {js application='wcf' file='WCF.Message' bundle='WCF.Combined' hasTiny=true}
 {js application='wcf' file='WCF.User' bundle='WCF.Combined' hasTiny=true}
 {js application='wcf' file='WCF.Moderation' bundle='WCF.Combined' hasTiny=true}
+{/if}
 
 {event name='javascriptInclude'}
 
@@ -188,11 +190,20 @@ button:not([type]):not(.fancybox__container *)::before {
 	</style>
 </noscript>
 
+{if $__wcf->loadJquery()}
 <script data-relocate="true">
 	$(function() {
 		{event name='javascriptInit'}
 	});
 </script>
+{else}
+<script data-relocate="true">
+	{* `require.linearExecution.js` runs this after the callback of `BootstrapFrontend` above. *}
+	require([], () => {
+		{event name='javascriptInit'}
+	});
+</script>
+{/if}
 
 {if ENABLE_POLLING && !$__wcf->user->isGuest()}
 	<script data-relocate="true">

@@ -109,6 +109,7 @@
 	
 	{include file='__devtoolsLanguageChooser'}
 	
+	{if $__wcf->loadJquery()}
 	<script>
 		// prevent jQuery and other libraries from utilizing define()
 		__require_define_amd = define.amd;
@@ -138,7 +139,16 @@
 			WCF.DOMNodeInsertedHandler.execute();
 		});
 	</script>
+	{/if}
 	{event name='javascriptInclude'}
+	{if !$__wcf->loadJquery()}
+	<script>
+		{* `require.linearExecution.js` runs this after the callback of `AcpBootstrap` above. *}
+		require([], () => {
+			{event name='javascriptInit'}
+		});
+	</script>
+	{/if}
 	
 	{if !$headContent|empty}
 		{unsafe:$headContent}

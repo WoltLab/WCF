@@ -141,6 +141,9 @@ export function setup(options: BoostrapOptions): void {
       jq.browser.mobile = Environment.platform() !== "desktop";
 
       window.jQuery.holdReady(false);
+    } else if (document.readyState === "complete") {
+      // jQuery is included by a parser-blocking script, it is not coming once the document has loaded.
+      window.clearInterval(interval);
     }
   }, 20);
 

@@ -280,6 +280,12 @@
 				<defaultvalue></defaultvalue>
 				<hidden>1</hidden>
 			</option>
+			<option name="jquery_packages">
+				<categoryname>hidden</categoryname>
+				<optiontype>text</optiontype>
+				<defaultvalue></defaultvalue>
+				<hidden>1</hidden>
+			</option>
 			<option name="visitor_use_tiny_build">
 				<categoryname>module.system</categoryname>
 				<optiontype>boolean</optiontype>
@@ -289,6 +295,14 @@
 				<categoryname>module.system</categoryname>
 				<optiontype>boolean</optiontype>
 				<defaultvalue>0</defaultvalue>
+			</option>
+			<option name="load_jquery">
+				<categoryname>module.system</categoryname>
+				<optiontype>radioButton</optiontype>
+				<defaultvalue>auto</defaultvalue>
+				<selectoptions>auto:wcf.acp.option.load_jquery.auto
+always:wcf.acp.option.load_jquery.always
+never:wcf.acp.option.load_jquery.never</selectoptions>
 			</option>
 			<option name="module_article">
 				<categoryname>module.content</categoryname>

@@ -775,4 +775,8 @@ return [
                 ->onDelete('CASCADE')
                 ->onUpdate('NO ACTION'),
         ]),
+    PartialDatabaseTable::create('wcf1_package_update_version')
+        ->columns([
+            DefaultFalseBooleanDatabaseTableColumn::create('isJqueryFree'),
+        ]),
 ];

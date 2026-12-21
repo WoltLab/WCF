@@ -1143,6 +1143,25 @@ class WCF
     }
 
     /**
+     * Returns whether jQuery and the legacy `WCF.*` scripts are loaded.
+     *
+     * @since 6.3
+     */
+    public function loadJquery(): bool
+    {
+        // The option is missing during the update to 6.3 until it has been installed.
+        if (!\defined('LOAD_JQUERY')) {
+            return true;
+        }
+
+        return match (\LOAD_JQUERY) {
+            'auto' => \JQUERY_PACKAGES !== '',
+            'always' => true,
+            'never' => false,
+        };
+    }
+
+    /**
      * @deprecated 6.0 This method always returns true.
      */
     public function useDesktopNotifications(): bool

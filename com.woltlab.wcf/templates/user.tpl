@@ -3,9 +3,15 @@
 {capture assign='headContent'}
 	{event name='javascriptInclude'}
 	<script data-relocate="true">
+		{if $__wcf->loadJquery()}
 		$(function() {
 			{event name='javascriptInit'}
 		});
+		{else}
+		require([], () => {
+			{event name='javascriptInit'}
+		});
+		{/if}
 
 		require(['WoltLabSuite/Core/Controller/User/Profile'], ({ setup }) => {
 			setup({$user->userID}, {if $editOnInit}true{else}false{/if});

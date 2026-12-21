@@ -25,6 +25,8 @@ parameters:
         - WOLTLAB_BRANDING
         - VISITOR_USE_TINY_BUILD
         - VISITOR_ON_DEMAND_SESSION
+        - LOAD_JQUERY
+        - JQUERY_PACKAGES
         - ENABLE_DEBUG_MODE
         - ENABLE_BENCHMARK
         - LOG_IP_ADDRESS

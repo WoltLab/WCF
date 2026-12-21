@@ -2897,6 +2897,7 @@ return [
             NotNullVarchar255DatabaseTableColumn::create('licenseURL')
                 ->defaultValue(''),
             DefaultTrueBooleanDatabaseTableColumn::create('isAccessible'),
+            DefaultFalseBooleanDatabaseTableColumn::create('isJqueryFree'),
         ])
         ->indices([
             DatabaseTablePrimaryIndex::create()

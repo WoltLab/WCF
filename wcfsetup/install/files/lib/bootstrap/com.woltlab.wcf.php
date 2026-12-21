@@ -80,6 +80,12 @@ return new class {
                 }
             }
         );
+        $eventHandler->register(
+            \wcf\event\package\PackageListChanged::class,
+            static function () {
+                new \wcf\command\package\UpdateJqueryPackages()();
+            }
+        );
 
         $eventHandler->register(
             \wcf\event\l10n\L10nDefinitionCollecting::class,
@@ -138,6 +144,14 @@ return new class {
         $eventHandler->register(
             \wcf\event\package\PackageUpdateListChanged::class,
             \wcf\system\event\listener\PackageUpdateListChangedLicenseListener::class
+        );
+        $eventHandler->register(
+            \wcf\event\package\PackageUpdateListChanged::class,
+            static function (\wcf\event\package\PackageUpdateListChanged $event) {
+                if ($event->updateServer->isWoltLabStoreServer()) {
+                    new \wcf\command\package\UpdateJqueryPackages()();
+                }
+            }
         );
 
         $eventHandler->register(

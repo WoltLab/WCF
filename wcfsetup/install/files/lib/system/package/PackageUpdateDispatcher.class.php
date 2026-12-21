@@ -42,6 +42,7 @@ use wcf\util\XML;
  *    isAccessible: int,
  *    file?: string,
  *    fromversions?: list<string>,
+ *    isJqueryFree?: bool,
  *    license?: array{license: string, licenseURL: string},
  *    packageDate: string,
  *    requiredPackages?: array<string, array{minversion?: string}>,
@@ -482,6 +483,12 @@ final class PackageUpdateDispatcher extends SingletonFactory
                         $packageInfo['versions'][$versionNo]['file'] = $child->textContent;
                         break;
 
+                    case 'isjqueryfree':
+                        if ($updateServer->isWoltLabStoreServer()) {
+                            $packageInfo['versions'][$versionNo]['isJqueryFree'] = $child->textContent === '1';
+                        }
+                        break;
+
                     case 'requiredpackages':
                         $requiredPackages = $xpath->query('child::*', $child);
 
@@ -612,6 +619,7 @@ final class PackageUpdateDispatcher extends SingletonFactory
                     $versionData['license']['license'] ?? '',
                     $versionData['license']['licenseURL'] ?? '',
                     $versionData['isAccessible'] !== 0 ? 1 : 0,
+                    ($versionData['isJqueryFree'] ?? false) === true ? 1 : 0,
                     $versionData['packageDate'],
                     $packageUpdateIDs[$package],
                     $packageVersion,
@@ -620,7 +628,7 @@ final class PackageUpdateDispatcher extends SingletonFactory
         }
         $this->insertRows(
             'wcf1_package_update_version',
-            ['filename', 'license', 'licenseURL', 'isAccessible', 'packageDate', 'packageUpdateID', 'packageVersion'],
+            ['filename', 'license', 'licenseURL', 'isAccessible', 'isJqueryFree', 'packageDate', 'packageUpdateID', 'packageVersion'],
             $versionInserts
         );
 

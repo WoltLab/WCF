@@ -19,6 +19,7 @@ use wcf\data\DatabaseObject;
  * @property-read   string  $license                name of the license of the package update version or empty if no license is given
  * @property-read   string  $licenseURL             link to the license of the package update version or empty if no license or license link is given
  * @property-read   0|1     $isAccessible           is `1` if the package update version is accessible and thus can be installed, otherwise `0`
+ * @property-read   0|1     $isJqueryFree           is `1` if the Plugin-Store confirmed that the package update version does not use jQuery, otherwise `0`
  */
 class PackageUpdateVersion extends DatabaseObject
 {

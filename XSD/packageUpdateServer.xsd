@@ -84,6 +84,7 @@
 				<xs:element minOccurs="0" ref="fromversions" />
 				<xs:element minOccurs="0" ref="requiredpackages" />
 				<xs:element minOccurs="0" ref="suggestedpackages" />
+				<xs:element minOccurs="0" ref="isjqueryfree" />
 				<xs:element ref="timestamp" />
 				<xs:element name="versiontype" type="woltlab_varchar" />
 				<xs:element ref="license" />
@@ -135,6 +136,9 @@
 	
 	<!-- suggested package element -->
 	<xs:element name="suggestedpackage" type="xs:NCName" />
+	
+	<!-- isjqueryfree element, only accepted from the Plugin-Store -->
+	<xs:element name="isjqueryfree" type="woltlab_boolean" />
 	
 	<!-- timestamp element -->
 	<xs:element name="timestamp" type="xs:integer" />
