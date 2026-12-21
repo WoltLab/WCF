@@ -1,7 +1,9 @@
 /**
  * Opens the search of the `system_pageHeader` in place of the main menu.
  *
- * The suggestions, the search scope and the submission are handled by `Ui/Search/Page`.
+ * The panel below the field (scopes, suggestions, results and the submission) is handled
+ * by `Component/PageHeaderSearch/Panel`, which listens to the `pageHeaderSearch:open` and
+ * `pageHeaderSearch:close` events of `#pageHeaderSearch`.
  *
  * @author    Alexander Ebert
  * @copyright 2001-2026 WoltLab GmbH
@@ -10,8 +12,6 @@
  */
 
 import UiCloseOverlay, { Origin } from "../Ui/CloseOverlay";
-import UiDropdownSimple from "../Ui/Dropdown/Simple";
-import DomUtil from "../Dom/Util";
 
 let header: HTMLElement;
 let search: HTMLElement;
@@ -20,6 +20,15 @@ let button: HTMLAnchorElement;
 
 function isOpen(): boolean {
   return header.classList.contains("searchBarOpen");
+}
+
+/**
+ * The panel may use the space below the header, which differs between the layouts and
+ * shrinks when the virtual keyboard opens.
+ */
+function updatePanelMaxHeight(): void {
+  const bottom = header.getBoundingClientRect().bottom;
+  search.style.setProperty("--pageHeaderSearchPanelMaxHeight", `${Math.max(window.innerHeight - bottom, 200)}px`);
 }
 
 function open(): void {
@@ -33,8 +42,12 @@ function open(): void {
   button.setAttribute("aria-expanded", "true");
   button.querySelector("fa-icon")!.setIcon("xmark");
 
+  updatePanelMaxHeight();
+
   input.focus();
   input.setSelectionRange(input.value.length, input.value.length);
+
+  search.dispatchEvent(new CustomEvent("pageHeaderSearch:open"));
 }
 
 function close(returnFocus: boolean): void {
@@ -45,6 +58,8 @@ function close(returnFocus: boolean): void {
   header.classList.remove("searchBarOpen");
   button.setAttribute("aria-expanded", "false");
   button.querySelector("fa-icon")!.setIcon("magnifying-glass");
+
+  search.dispatchEvent(new CustomEvent("pageHeaderSearch:close"));
 
   if (returnFocus) {
     button.focus();
@@ -80,34 +95,17 @@ export function setup(): void {
     }
   });
 
-  const searchType = search.querySelector<HTMLElement>(".pageHeaderSearchType")!;
-  const searchTypeId = DomUtil.identify(searchType);
-  const dropdownIds = [DomUtil.identify(input.parentElement!), searchTypeId];
-
-  // The scope list is moved out of the search when it opens.
-  UiDropdownSimple.getDropdownMenu(searchTypeId)?.addEventListener("click", (event) => {
-    if (event.target instanceof Element && event.target.closest("a[data-object-type]") !== null) {
-      input.focus();
-    }
-  });
-
-  // The suggestions and the scope list live outside the search, Escape closes them before the search.
+  // The panel handles Escape first, e.g. to leave the list of options.
   search.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") {
+    if (event.key !== "Escape" || event.defaultPrevented) {
       return;
     }
 
     event.preventDefault();
-
-    const openDropdownId = dropdownIds.find((id) => UiDropdownSimple.isOpen(id));
-    if (openDropdownId !== undefined) {
-      UiDropdownSimple.close(openDropdownId);
-    } else {
-      close(true);
-    }
+    close(true);
   });
 
-  // `UiCloseOverlay` does not expose the target of a click, which is needed to spare the dropdowns of the search.
+  // `UiCloseOverlay` does not expose the target of a click, which is needed to spare the search itself.
   document.addEventListener("click", (event) => {
     if (!isOpen()) {
       return;
@@ -122,24 +120,18 @@ export function setup(): void {
       return;
     }
 
-    if (dropdownIds.some((id) => UiDropdownSimple.getDropdownMenu(id)?.contains(target))) {
-      return;
-    }
-
     close(false);
   });
 
-  // The suggestions and the scope selection are dropdowns that must not close the search.
-  UiCloseOverlay.add("WoltLabSuite/Core/Component/PageHeaderSearch", (origin, identifier) => {
+  window.addEventListener("resize", () => {
+    if (isOpen()) {
+      updatePanelMaxHeight();
+    }
+  });
+
+  UiCloseOverlay.add("WoltLabSuite/Core/Component/PageHeaderSearch", (origin) => {
     if (origin === Origin.Document || origin === Origin.Search) {
       return;
-    }
-
-    if (origin === Origin.DropDown && identifier !== undefined) {
-      const dropdown = document.getElementById(identifier);
-      if (dropdown !== null && search.contains(dropdown)) {
-        return;
-      }
     }
 
     close(false);

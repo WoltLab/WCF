@@ -1,16 +1,6 @@
-{if $__searchTypeLabel|empty}
-	{capture assign='__searchTypeLabel'}{lang}wcf.search.type.{if !$__searchObjectTypeName|empty}{$__searchObjectTypeName}{else}everywhere{/if}{/lang}{/capture}
-{/if}
-
 {if MODULE_ARTICLE && SEARCH_ENABLE_ARTICLES && $__wcf->getActivePage() != null && ($__wcf->getActivePage()->identifier == 'com.woltlab.wcf.ArticleList' || $__wcf->getActivePage()->identifier == 'com.woltlab.wcf.CategoryArticleList' || $__wcf->getActivePage()->identifier == 'com.woltlab.wcf.Article')}
-	{if $category|isset}
-		{capture assign='__searchTypeLabel'}{$category->getTitle()}{/capture}
-	{else}
-		{capture assign='__searchTypeLabel'}{lang}wcf.search.type.com.woltlab.wcf.article{/lang}{/capture}
-	{/if}
-	
 	{assign var='__searchObjectTypeName' value='com.woltlab.wcf.article'}
-	
+
 	{capture assign='__searchTypesScoped'}
 		{if $category|isset}<li><a href="#" data-extended-link="{link controller='Search'}type=com.woltlab.wcf.article&extended=1{/link}" data-object-type="com.woltlab.wcf.article" data-parameters='{ "articleCategoryID": {$category->categoryID} }'>{$category->getTitle()}</a></li>{/if}
 	{/capture}
@@ -23,48 +13,89 @@
 	<form method="post" action="{link controller='Search'}{/link}" role="search">
 		<div id="pageHeaderSearchInputContainer" class="pageHeaderSearchInputContainer">
 			{icon name='magnifying-glass'}
-			
-			<input type="search" name="q" id="pageHeaderSearchInput" class="pageHeaderSearchInput" placeholder="{lang}wcf.global.search.enterSearchTerm{/lang}" aria-label="{lang}wcf.global.search.enterSearchTerm{/lang}" autocomplete="off" value="{if $query|isset}{$query}{/if}">
-			
-			<div class="pageHeaderSearchType dropdown">
-				<a href="#" class="button dropdownToggle" id="pageHeaderSearchTypeSelect" role="button">
-					<span class="pageHeaderSearchTypeLabel">{unsafe:$__searchTypeLabel}</span>
-					{icon name='chevron-down' type='solid'}
-				</a>
-				<ul class="dropdownMenu">
-					<li><a href="#" data-extended-link="{link controller='Search'}extended=1{/link}" data-object-type="everywhere">{lang}wcf.search.type.everywhere{/lang}</a></li>
-					<li class="dropdownDivider"></li>
-					
-					{hascontent}
-						{content}
-							{if !$__searchTypesScoped|empty}{unsafe:$__searchTypesScoped}{/if}
-						{/content}
-						
-						<li class="dropdownDivider"></li>
-					{/hascontent}
-					
-					{foreach from=$__wcf->getSearchEngine()->getAvailableObjectTypes() key=_searchObjectTypeName item=_searchObjectType}
-						{if $_searchObjectType->isAccessible()}
-							<li><a href="#" data-extended-link="{link controller='Search' type=$_searchObjectTypeName extended=1}{/link}" data-object-type="{$_searchObjectTypeName}">{lang}wcf.search.type.{$_searchObjectTypeName}{/lang}</a></li>
-						{/if}
-					{/foreach}
-					
-					<li class="dropdownDivider"></li>
-					<li><a class="pageHeaderSearchExtendedLink" href="{link controller='Search'}extended=1{/link}">{lang}wcf.search.extended{/lang}</a></li>
-				</ul>
-			</div>
-			
-			<div id="pageHeaderSearchParameters"></div>
-			
+
+			<input type="search" name="q" id="pageHeaderSearchInput" class="pageHeaderSearchInput" placeholder="{lang}wcf.global.search.enterSearchTerm{/lang}" aria-label="{lang}wcf.global.search.enterSearchTerm{/lang}" autocomplete="off" value="{if $query|isset}{$query}{/if}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pageHeaderSearchListbox">
+
 			{if !$__searchStaticOptions|empty}{unsafe:$__searchStaticOptions}{/if}
 		</div>
 	</form>
+
+	<div id="pageHeaderSearchPanel" class="pageHeaderSearchPanel">
+		<div class="pageHeaderSearchScopes">
+			{* The scopes keep the markup of the former dropdown, apps add scoped entries through `$__searchTypesScoped`. *}
+			<ul class="pageHeaderSearchScopeList" aria-label="{lang}wcf.search.quick.scopes{/lang}">
+				<li><a href="#" data-extended-link="{link controller='Search'}extended=1{/link}" data-object-type="everywhere">{lang}wcf.search.type.everywhere{/lang}</a></li>
+
+				{if !$__searchTypesScoped|empty}{unsafe:$__searchTypesScoped}{/if}
+
+				{foreach from=$__wcf->getSearchEngine()->getAvailableObjectTypes() key=_searchObjectTypeName item=_searchObjectType}
+					{if $_searchObjectType->isAccessible()}
+						<li><a href="#" data-extended-link="{link controller='Search' type=$_searchObjectTypeName extended=1}{/link}" data-object-type="{$_searchObjectTypeName}">{lang}wcf.search.type.{$_searchObjectTypeName}{/lang}</a></li>
+					{/if}
+				{/foreach}
+			</ul>
+
+			<a class="pageHeaderSearchExtendedLink" href="{link controller='Search'}extended=1{/link}">
+				{icon name='sliders'}
+				<span>{lang}wcf.search.extended{/lang}</span>
+			</a>
+		</div>
+
+		{if $__wcf->user->userID}
+			<section class="pageHeaderSearchSection pageHeaderSearchRecent" hidden>
+				<h3 class="pageHeaderSearchSection__title">
+					<span>{lang}wcf.search.quick.recent{/lang}</span>
+					<button type="button" class="pageHeaderSearchSection__action pageHeaderSearchRecent__clear">{lang}wcf.search.quick.recent.clear{/lang}</button>
+				</h3>
+			</section>
+		{/if}
+		
+		{* Recent searches, suggestions and results are the options of this list. *}
+		<div id="pageHeaderSearchListbox" class="pageHeaderSearchListbox" role="listbox" aria-label="{lang}wcf.global.search{/lang}"></div>
+		
+		<div class="pageHeaderSearchStatus" role="status" aria-live="polite"></div>
+
+		{* The search tips are always the last block of the panel. *}
+		<section class="pageHeaderSearchSection pageHeaderSearchTips">
+			<h3 class="pageHeaderSearchSection__title">{lang}wcf.search.quick.tips{/lang}</h3>
+			<div class="pageHeaderSearchTips__list">
+				<div class="pageHeaderSearchTip">
+					<kbd class="pageHeaderSearchTip__example">upgrade 6.3</kbd>
+					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.allWords{/lang}</span>
+				</div>
+				<div class="pageHeaderSearchTip">
+					<kbd class="pageHeaderSearchTip__example">-beta</kbd>
+					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.excluded{/lang}</span>
+				</div>
+				<div class="pageHeaderSearchTip">
+					<kbd class="pageHeaderSearchTip__example">"dark mode"</kbd>
+					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.phrase{/lang}</span>
+				</div>
+				<div class="pageHeaderSearchTip">
+					<kbd class="pageHeaderSearchTip__example">upgr</kbd>
+					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.prefix{/lang}</span>
+				</div>
+			</div>
+		</section>
+	</div>
 </div>
 
 {if (!OFFLINE || $__wcf->session->getPermission('admin.general.canViewPageDuringOfflineMode')) && (!FORCE_LOGIN || !$__wcf->user->isGuest())}
 	<script data-relocate="true">
-		require(['WoltLabSuite/Core/Ui/Search/Page'], function(UiSearchPage) {
-			UiSearchPage.init('{if !$__searchObjectTypeName|empty}{unsafe:$__searchObjectTypeName|encodeJS}{elseif !$searchPreselectObjectType|empty}{$searchPreselectObjectType}{else}everywhere{/if}');
+		require(['WoltLabSuite/Core/Component/PageHeaderSearch/Panel'], ({ setup }) => {
+			WoltLabLanguage.registerPhrase("wcf.search.quick.recent.remove", '{jslang __literal=true}wcf.search.quick.recent.remove{/jslang}');
+			WoltLabLanguage.registerPhrase("wcf.search.quick.suggestion.fill", '{jslang __literal=true}wcf.search.quick.suggestion.fill{/jslang}');
+			WoltLabLanguage.registerPhrase("wcf.search.quick.showAll", '{jslang __literal=true}wcf.search.quick.showAll{/jslang}');
+			WoltLabLanguage.registerPhrase("wcf.search.quick.status", '{jslang __literal=true}wcf.search.quick.status{/jslang}');
+			WoltLabLanguage.registerPhrase("wcf.search.quick.noResults", '{jslang __literal=true}wcf.search.quick.noResults{/jslang}');
+			{jsphrase name='wcf.search.quick.suggestions'}
+			{jsphrase name='wcf.search.quick.results'}
+			{jsphrase name='wcf.search.quick.noResults.description'}
+			{jsphrase name='wcf.search.quick.didYouMean'}
+			{jsphrase name='wcf.search.quick.error'}
+			{jsphrase name='wcf.search.quick.flood'}
+
+			setup('{if !$__searchObjectTypeName|empty}{unsafe:$__searchObjectTypeName|encodeJS}{elseif !$searchPreselectObjectType|empty}{$searchPreselectObjectType}{else}everywhere{/if}');
 		});
 	</script>
 {/if}

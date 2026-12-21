@@ -109,35 +109,338 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 }
 
-/* The search scope is a select at the end of the field. */
-.pageHeaderSearchType {
-	flex: 0 0 auto;
-	margin-right: 4px;
+/* The panel below the search field: scopes, recent searches, suggestions, results
+   and the search tips, which always come last. Shown while the search is open. */
+.pageHeaderSearchPanel {
+	background-color: var(--wcfDropdownBackground);
+	border: 1px solid var(--wcfDropdownBorderInner);
+	border-radius: var(--wcfBorderRadius);
+	box-shadow: var(--wcfBoxShadow);
+	box-sizing: border-box;
+	color: var(--wcfDropdownText);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	position: absolute;
+	z-index: 1;
+
+	@include wcfFontDefault;
 }
 
-.pageHeaderSearchType > .button {
+.pageHeaderSearchScopes {
 	align-items: center;
-	background-color: var(--wcfHeaderMenuLinkBackgroundActive);
-	border: 0;
-	border-radius: 3px;
-	color: var(--wcfHeaderMenuLinkActive);
-	column-gap: 4px;
+	border-bottom: 1px solid var(--wcfDropdownBorderInner);
+	column-gap: 12px;
 	display: flex;
-	font-size: 14px;
-	height: 28px;
-	line-height: 1;
-	padding: 0 6px 0 10px;
-	white-space: nowrap;
+	padding: 10px 16px;
+}
 
-	&:hover {
-		background-color: var(--wcfHeaderMenuDropdownBackgroundActive);
-		color: var(--wcfHeaderMenuDropdownLinkActive);
+.pageHeaderSearchScopeList {
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	gap: 6px;
+	list-style: none;
+	margin: 0;
+	min-width: 0;
+	padding: 0;
+
+	> li {
+		flex: 0 0 auto;
+	}
+
+	/* Apps may still add separators meant for the former dropdown. */
+	> .dropdownDivider {
+		display: none;
 	}
 }
 
-.pageHeaderSearchType.dropdownOpen > .button {
-	background-color: var(--wcfHeaderMenuDropdownBackgroundActive);
-	color: var(--wcfHeaderMenuDropdownLinkActive);
+/* The selector outranks the link colors of the header. */
+.pageHeaderSearchPanel .pageHeaderSearchScopeList a {
+	align-items: center;
+	border: 1px solid var(--wcfDropdownBorderInner);
+	border-radius: var(--wcfBorderRadius);
+	color: var(--wcfDropdownLink);
+	column-gap: 6px;
+	display: inline-flex;
+	padding: 3px 10px;
+	text-decoration: none;
+	white-space: nowrap;
+
+	&:hover {
+		background-color: var(--wcfDropdownBackgroundActive);
+		color: var(--wcfDropdownLinkActive);
+	}
+
+	&[aria-pressed="true"] {
+		background-color: var(--wcfButtonPrimaryBackground);
+		border-color: var(--wcfButtonPrimaryBackground);
+		color: var(--wcfButtonPrimaryText);
+	}
+}
+
+.pageHeaderSearchPanel .pageHeaderSearchExtendedLink {
+	align-items: center;
+	color: var(--wcfDropdownLink);
+	column-gap: 6px;
+	display: inline-flex;
+	flex: 0 0 auto;
+	white-space: nowrap;
+
+	&:hover {
+		color: var(--wcfDropdownLinkActive);
+	}
+}
+
+.pageHeaderSearchSection,
+.pageHeaderSearchGroup {
+	padding: 10px 0;
+}
+
+.pageHeaderSearchGroup + .pageHeaderSearchGroup,
+.pageHeaderSearchStatus--visible,
+.pageHeaderSearchTips {
+	border-top: 1px solid var(--wcfDropdownBorderInner);
+}
+
+/* The heading of the recent searches belongs to the options that follow in the list. */
+.pageHeaderSearchRecent {
+	padding-bottom: 0;
+}
+
+.pageHeaderSearchRecent:not([hidden]) + .pageHeaderSearchListbox > .pageHeaderSearchGroup:first-child {
+	padding-top: 0;
+}
+
+.pageHeaderSearchListbox:empty {
+	display: none;
+}
+
+.pageHeaderSearchSection__title {
+	align-items: baseline;
+	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	column-gap: 12px;
+	display: flex;
+	font-size: var(--wcfFontSizeSmall);
+	font-weight: 600;
+	justify-content: space-between;
+	letter-spacing: 0.04em;
+	margin: 0;
+	padding: 2px 16px 6px;
+	text-transform: uppercase;
+}
+
+.pageHeaderSearchSection__action {
+	background: none;
+	border: 0;
+	color: var(--wcfDropdownLink);
+	cursor: pointer;
+	font: inherit;
+	font-weight: 400;
+	letter-spacing: 0;
+	padding: 0;
+	text-transform: none;
+
+	&:hover {
+		color: var(--wcfDropdownLinkActive);
+		text-decoration: underline;
+	}
+}
+
+.pageHeaderSearchPanel .pageHeaderSearchOption {
+	align-items: center;
+	color: var(--wcfDropdownLink);
+	column-gap: 12px;
+	cursor: pointer;
+	display: flex;
+	padding: 7px 16px;
+	text-decoration: none;
+
+	&:hover,
+	&[aria-selected="true"] {
+		background-color: var(--wcfDropdownBackgroundActive);
+		color: var(--wcfDropdownLinkActive);
+	}
+
+	/* The focus stays in the field, the active option needs its own visible marker. */
+	&[aria-selected="true"] {
+		outline: 2px solid var(--wcfButtonPrimaryBackground);
+		outline-offset: -2px;
+	}
+}
+
+.pageHeaderSearchKeywordRow {
+	position: relative;
+
+	> .pageHeaderSearchOption {
+		padding-right: 56px;
+	}
+}
+
+.pageHeaderSearchKeywordOption > fa-icon {
+	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+}
+
+.pageHeaderSearchKeywordOption__label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+
+	b {
+		font-weight: 600;
+	}
+}
+
+.pageHeaderSearchKeywordRow__action {
+	align-items: center;
+	background: none;
+	border: 0;
+	border-radius: var(--wcfBorderRadius);
+	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	cursor: pointer;
+	display: flex;
+	height: 32px;
+	justify-content: center;
+	padding: 0;
+	position: absolute;
+	right: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 32px;
+
+	&:hover {
+		background-color: rgba(var(--wcfDropdownText-rgb) / 0.1);
+		color: var(--wcfDropdownLinkActive);
+	}
+}
+
+.pageHeaderSearchResult__body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.pageHeaderSearchResult__title,
+.pageHeaderSearchResult__meta {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pageHeaderSearchResult__meta {
+	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	font-size: var(--wcfFontSizeSmall);
+}
+
+.pageHeaderSearchResult__type {
+	font-weight: 600;
+}
+
+.pageHeaderSearchResult__separator {
+	margin: 0 4px;
+}
+
+.pageHeaderSearchHighlight {
+	background-color: transparent;
+	color: inherit;
+	font-weight: 600;
+}
+
+.pageHeaderSearchPanel .pageHeaderSearchShowAll {
+	font-weight: 600;
+}
+
+.pageHeaderSearchPanel--loading .pageHeaderSearchListbox {
+	opacity: 0.6;
+	transition: opacity 0.2s ease;
+}
+
+/* Announcements only reach assistive technology unless the status is visible. */
+.pageHeaderSearchStatus:not(.pageHeaderSearchStatus--visible) {
+	clip: rect(1px, 1px, 1px, 1px);
+	height: 1px;
+	overflow: hidden;
+	position: absolute;
+	width: 1px;
+}
+
+.pageHeaderSearchStatus--visible {
+	padding: 20px 16px;
+	text-align: center;
+}
+
+.pageHeaderSearchStatus__title {
+	font-weight: 600;
+	margin: 0 0 4px;
+}
+
+.pageHeaderSearchStatus__description {
+	color: rgba(var(--wcfDropdownText-rgb) / 0.8);
+	margin: 0;
+}
+
+.pageHeaderSearchDidYouMean {
+	margin: 12px 0 0;
+}
+
+.pageHeaderSearchDidYouMean__button {
+	background: none;
+	border: 0;
+	color: var(--wcfDropdownLink);
+	cursor: pointer;
+	font: inherit;
+	font-weight: 600;
+	padding: 0;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+
+	&:hover {
+		color: var(--wcfDropdownLinkActive);
+	}
+}
+
+.pageHeaderSearchDidYouMean__count {
+	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	font-size: var(--wcfFontSizeSmall);
+}
+
+.pageHeaderSearchTips {
+	background-color: rgba(var(--wcfDropdownText-rgb) / 0.03);
+	padding-bottom: 12px;
+}
+
+.pageHeaderSearchTips__list {
+	column-gap: 24px;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	margin: 0;
+	padding: 0 16px;
+	row-gap: 6px;
+}
+
+.pageHeaderSearchTip {
+	align-items: baseline;
+	column-gap: 10px;
+	display: grid;
+	grid-template-columns: 110px minmax(0, 1fr);
+}
+
+.pageHeaderSearchTip__description {
+	color: rgba(var(--wcfDropdownText-rgb) / 0.85);
+	font-size: var(--wcfFontSizeSmall);
+}
+
+.pageHeaderSearchTip__example {
+	background-color: rgba(var(--wcfDropdownText-rgb) / 0.06);
+	border: 1px solid var(--wcfDropdownBorderInner);
+	border-radius: var(--wcfBorderRadius);
+	color: var(--wcfDropdownText);
+	font-family: var(--wcfFontFamilyMonospace);
+	font-size: var(--wcfFontSizeSmall);
+	justify-self: start;
+	padding: 1px 6px;
+	white-space: nowrap;
 }
 
 @include screen-lg {
@@ -484,6 +787,14 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		flex: 1 1 auto;
 		margin-right: 16px;
 		min-width: 0;
+		position: relative;
+	}
+
+	/* The panel hangs below the field and is as wide as the field. */
+	.pageHeaderSearchPanel {
+		inset-inline: 0;
+		max-height: 70vh;
+		top: calc(100% + 6px);
 	}
 }
 
@@ -630,6 +941,32 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		flex: 1 1 auto;
 		margin: 0 4px 0 8px;
 		min-width: 0;
+	}
+
+	/* The panel spans the screen below the bar, which is the positioned ancestor. */
+	.pageHeaderSearchPanel {
+		border-inline-width: 0;
+		border-radius: 0;
+		inset-inline: 0;
+		max-height: var(--pageHeaderSearchPanelMaxHeight, 70vh);
+		top: 100%;
+	}
+
+	.pageHeaderSearchScopes {
+		flex-wrap: wrap;
+		row-gap: 8px;
+	}
+
+	/* The scopes scroll sideways instead of wrapping. */
+	.pageHeaderSearchScopeList {
+		flex: 1 0 100%;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.pageHeaderSearchTips__list {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
 	/* 16px keeps iOS from zooming into the field. */

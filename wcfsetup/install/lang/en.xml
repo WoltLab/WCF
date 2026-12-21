@@ -4617,6 +4617,25 @@ Attachments:
 		<item name="wcf.search.searchIn.subjectAndMessage"><![CDATA[Subject and message]]></item>
 		<item name="wcf.search.searchIn.subjectOnly"><![CDATA[Subject only]]></item>
 		<item name="wcf.search.searchInCategories"><![CDATA[Search in Categories]]></item>
+		<item name="wcf.search.quick.scopes"><![CDATA[Search Scope]]></item>
+		<item name="wcf.search.quick.recent"><![CDATA[Recent Searches]]></item>
+		<item name="wcf.search.quick.recent.clear"><![CDATA[Clear History]]></item>
+		<item name="wcf.search.quick.recent.remove"><![CDATA[Remove “{$query}” from the history]]></item>
+		<item name="wcf.search.quick.suggestions"><![CDATA[Suggestions]]></item>
+		<item name="wcf.search.quick.suggestion.fill"><![CDATA[Insert “{$keyword}” into the search field]]></item>
+		<item name="wcf.search.quick.results"><![CDATA[Results]]></item>
+		<item name="wcf.search.quick.showAll"><![CDATA[{if $capped}Show all results{else}{plural value=$count one='Show the result' other='Show all # results'}{/if} for “{$query}”]]></item>
+		<item name="wcf.search.quick.status"><![CDATA[{if $capped}More than {$count} results{else}{plural value=$count 0='No results' one='One result' other='# results'}{/if}]]></item>
+		<item name="wcf.search.quick.noResults"><![CDATA[No results for “{$query}”]]></item>
+		<item name="wcf.search.quick.noResults.description"><![CDATA[Check the spelling, choose a different scope or use the extended search.]]></item>
+		<item name="wcf.search.quick.didYouMean"><![CDATA[Did you mean]]></item>
+		<item name="wcf.search.quick.error"><![CDATA[The search is currently unavailable. Press Enter to open the full search.]]></item>
+		<item name="wcf.search.quick.flood"><![CDATA[Too many searches in a short time. Please wait a moment.]]></item>
+		<item name="wcf.search.quick.tips"><![CDATA[Search Tips]]></item>
+		<item name="wcf.search.quick.tips.allWords"><![CDATA[all words must appear]]></item>
+		<item name="wcf.search.quick.tips.excluded"><![CDATA[excludes a word]]></item>
+		<item name="wcf.search.quick.tips.phrase"><![CDATA[exactly this phrase]]></item>
+		<item name="wcf.search.quick.tips.prefix"><![CDATA[the beginning of a word is enough]]></item>
 		<item name="wcf.search.type"><![CDATA[Content Type]]></item>
 		<item name="wcf.search.type.everywhere"><![CDATA[Everywhere]]></item>
 		<item name="wcf.search.object.com.woltlab.wcf.article"><![CDATA[Article]]></item>
