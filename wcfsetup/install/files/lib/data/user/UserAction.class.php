@@ -3,6 +3,7 @@
 namespace wcf\data\user;
 
 use wcf\command\file\DeleteFiles;
+use wcf\command\textModule\DeleteTextModules;
 use wcf\command\user\AddUserToGroups;
 use wcf\command\user\BanUser;
 use wcf\command\user\ConfirmUserEmail;
@@ -18,6 +19,8 @@ use wcf\command\user\UpdateUser;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\file\File;
 use wcf\data\ISearchAction;
+use wcf\data\text\module\TextModule;
+use wcf\data\text\module\TextModuleList;
 use wcf\data\user\group\UserGroup;
 use wcf\event\user\UserRenamed;
 use wcf\system\attachment\AttachmentHandler;
@@ -168,6 +171,14 @@ class UserAction extends AbstractDatabaseObjectAction implements ISearchAction
         if ($this->objectIDs !== []) {
             CommentHandler::getInstance()->deleteObjects('com.woltlab.wcf.user.profileComment', $this->objectIDs);
             AttachmentHandler::removeAttachments('com.woltlab.wcf.user.signature', $this->objectIDs);
+
+            // Must run before the deletion, the foreign key resets the `userID` and
+            // private text modules are inaccessible without their creator.
+            $textModuleList = new TextModuleList();
+            $textModuleList->getConditionBuilder()->add('text_module.userID IN (?)', [$this->objectIDs]);
+            $textModuleList->getConditionBuilder()->add('text_module.visibility = ?', [TextModule::VISIBILITY_PRIVATE]);
+            $textModuleList->readObjects();
+            new DeleteTextModules($textModuleList->getObjects())();
         }
 
         return parent::delete();

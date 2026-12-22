@@ -46,6 +46,20 @@ final class TextModuleBuilder extends DatabaseObjectBuilder
     }
 
     /**
+     * Sets the visibility, one of `TextModule::VISIBILITIES`.
+     */
+    public function setVisibility(string $visibility): static
+    {
+        if (!\in_array($visibility, TextModule::VISIBILITIES, true)) {
+            throw new \InvalidArgumentException("Unknown visibility '{$visibility}'.");
+        }
+
+        $this->properties['visibility'] = $visibility;
+
+        return $this;
+    }
+
+    /**
      * Sets the user who created the text module.
      */
     public function setUser(User $user): static

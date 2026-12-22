@@ -26,11 +26,11 @@ final class DeleteTextModule implements IController
     #[\Override]
     public function __invoke(ServerRequestInterface $request, array $variables): ResponseInterface
     {
-        if (!TextModule::canUse()) {
+        $textModule = Helper::fetchObjectFromRequestParameter($variables['id'], TextModule::class);
+
+        if (!$textModule->isAccessible()) {
             throw new PermissionDeniedException();
         }
-
-        $textModule = Helper::fetchObjectFromRequestParameter($variables['id'], TextModule::class);
 
         new DeleteTextModules([$textModule])();
 

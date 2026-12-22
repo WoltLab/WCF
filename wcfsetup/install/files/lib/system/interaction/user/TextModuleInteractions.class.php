@@ -29,12 +29,12 @@ final class TextModuleInteractions extends AbstractInteractionProvider
                 'edit',
                 LinkHandler::getInstance()->getControllerLink(TextModuleEditAction::class, ['id' => '%s']),
                 'wcf.global.button.edit',
-                static fn() => TextModule::canUse()
+                static fn(TextModule $textModule) => $textModule->isAccessible()
             ),
             new Divider(),
             new DeleteInteraction(
                 'core/text-modules/%s',
-                static fn() => TextModule::canUse()
+                static fn(TextModule $textModule) => $textModule->isAccessible()
             ),
         ]);
 

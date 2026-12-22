@@ -3,7 +3,10 @@
 namespace wcf\command\user;
 
 use wcf\command\file\DeleteFiles;
+use wcf\command\textModule\DeleteTextModules;
 use wcf\data\file\File;
+use wcf\data\text\module\TextModule;
+use wcf\data\text\module\TextModuleList;
 use wcf\data\user\User;
 use wcf\data\user\UserBuilder;
 use wcf\event\user\UserDeleted;
@@ -57,6 +60,14 @@ final class DeleteUser
             'com.woltlab.wcf.user.signature',
             [$user->userID]
         );
+
+        // Must run before the deletion, the foreign key resets the `userID` and
+        // private text modules are inaccessible without their creator.
+        $textModuleList = new TextModuleList();
+        $textModuleList->getConditionBuilder()->add('text_module.userID = ?', [$user->userID]);
+        $textModuleList->getConditionBuilder()->add('text_module.visibility = ?', [TextModule::VISIBILITY_PRIVATE]);
+        $textModuleList->readObjects();
+        new DeleteTextModules($textModuleList->getObjects())();
 
         // Must run before the deletion, the author entries of notifications
         // are removed by a foreign key on deletion.

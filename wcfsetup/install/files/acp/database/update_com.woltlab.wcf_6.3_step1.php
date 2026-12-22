@@ -679,6 +679,8 @@ return [
             NotNullVarchar255DatabaseTableColumn::create('title'),
             MediumtextDatabaseTableColumn::create('message')
                 ->notNull(),
+            NotNullVarchar255DatabaseTableColumn::create('visibility')
+                ->defaultValue('shared'),
         ])
         ->indices([
             DatabaseTablePrimaryIndex::create()

@@ -10,18 +10,24 @@ use wcf\command\textModule\CreateTextModule;
 use wcf\command\textModule\UpdateTextModule;
 use wcf\data\text\module\TextModule;
 use wcf\data\text\module\TextModuleBuilder;
+use wcf\data\text\module\TextModuleList;
 use wcf\http\Helper;
 use wcf\system\exception\IllegalLinkException;
+use wcf\system\exception\NamedUserException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\form\builder\container\FormContainer;
 use wcf\system\form\builder\field\IFormField;
 use wcf\system\form\builder\field\language\ContentLanguageFormField;
+use wcf\system\form\builder\field\RadioButtonFormField;
 use wcf\system\form\builder\field\TitleFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\field\wysiwyg\WysiwygFormField;
 use wcf\system\form\builder\IFormDocument;
 use wcf\system\form\builder\Psr15BuilderDialogForm;
 use wcf\system\language\LanguageFactory;
 use wcf\system\WCF;
+use wcf\util\HtmlString;
 
 /**
  * Creates or edits a text module in a dialog.
@@ -57,7 +63,15 @@ final class TextModuleEditAction implements RequestHandlerInterface
                 throw new IllegalLinkException();
             }
 
+            if (!$textModule->isAccessible()) {
+                throw new PermissionDeniedException();
+            }
+
             $this->textModule = $textModule;
+        } elseif (!TextModule::canUseShared() && $this->hasReachedPrivateLimit()) {
+            throw new NamedUserException(HtmlString::fromSafeHtml(
+                WCF::getLanguage()->getDynamicVariable('wcf.global.form.input.maxItems')
+            ));
         }
 
         $form = $this->getForm($request->getMethod() === 'GET');
@@ -72,7 +86,10 @@ final class TextModuleEditAction implements RequestHandlerInterface
 
             if ($this->textModule === null) {
                 $builder = TextModuleBuilder::forCreate()
-                    ->setUser(WCF::getUser());
+                    ->setUser(WCF::getUser())
+                    ->setVisibility(
+                        TextModule::canUseShared() ? TextModule::VISIBILITY_SHARED : TextModule::VISIBILITY_PRIVATE
+                    );
             } else {
                 $builder = TextModuleBuilder::forUpdate($this->textModule);
             }
@@ -132,11 +149,63 @@ final class TextModuleEditAction implements RequestHandlerInterface
                         ->label('wcf.textModule.message')
                         ->objectType('com.woltlab.wcf.textModule')
                         ->required()
+                        ->addValidator(new FormFieldValidator(
+                            'privateMaximumLength',
+                            function (WysiwygFormField $field): void {
+                                if (!$this->isPrivate($field->getDocument())) {
+                                    return;
+                                }
+
+                                $length = \mb_strlen($field->getHtmlInputProcessor()->getTextContent());
+                                if ($length > TextModule::MAX_PRIVATE_MESSAGE_LENGTH) {
+                                    $field->addValidationError(new FormFieldValidationError(
+                                        'maximumLength',
+                                        'wcf.form.field.text.error.maximumLength',
+                                        [
+                                            'language' => null,
+                                            'length' => $length,
+                                            'maximumLength' => TextModule::MAX_PRIVATE_MESSAGE_LENGTH,
+                                        ]
+                                    ));
+                                }
+                            }
+                        ))
                         ->saveValueCallback(static function (TextModuleBuilder $builder, WysiwygFormField $field): void {
                             $builder->setMessage($field->getSaveValue());
                         })
                         ->loadValueCallback(static function (TextModule $object, IFormField $field): void {
                             $field->value($object->message);
+                        }),
+                    // The visibility cannot be changed after creation.
+                    RadioButtonFormField::create('visibility')
+                        ->label('wcf.textModule.visibility')
+                        ->phraseChoices([
+                            TextModule::VISIBILITY_PRIVATE => 'wcf.textModule.visibility.private',
+                            TextModule::VISIBILITY_SHARED => 'wcf.textModule.visibility.shared',
+                        ])
+                        ->value(TextModule::VISIBILITY_SHARED)
+                        ->required()
+                        ->available(
+                            $this->textModule === null
+                            && TextModule::canUseShared()
+                            && TextModule::canCreatePrivate()
+                        )
+                        ->addValidator(new FormFieldValidator(
+                            'privateLimit',
+                            function (RadioButtonFormField $field): void {
+                                if (
+                                    $field->getValue() === TextModule::VISIBILITY_PRIVATE
+                                    && $this->hasReachedPrivateLimit()
+                                ) {
+                                    $field->addValidationError(new FormFieldValidationError(
+                                        'maxItems',
+                                        'wcf.global.form.input.maxItems'
+                                    ));
+                                }
+                            }
+                        ))
+                        ->saveValueCallback(static function (TextModuleBuilder $builder, RadioButtonFormField $field): void {
+                            $builder->setVisibility($field->getSaveValue());
                         }),
                 ]),
         ]);
@@ -151,5 +220,31 @@ final class TextModuleEditAction implements RequestHandlerInterface
         }
 
         return $form;
+    }
+
+    /**
+     * Returns true if the submitted text module is or will be private.
+     */
+    private function isPrivate(IFormDocument $form): bool
+    {
+        if ($this->textModule !== null) {
+            return $this->textModule->isPrivate();
+        }
+
+        $visibilityField = $form->getFormField('visibility');
+        if ($visibilityField->isAvailable()) {
+            return $visibilityField->getValue() === TextModule::VISIBILITY_PRIVATE;
+        }
+
+        return !TextModule::canUseShared();
+    }
+
+    private function hasReachedPrivateLimit(): bool
+    {
+        $textModuleList = new TextModuleList();
+        $textModuleList->getConditionBuilder()->add('text_module.userID = ?', [WCF::getUser()->userID]);
+        $textModuleList->getConditionBuilder()->add('text_module.visibility = ?', [TextModule::VISIBILITY_PRIVATE]);
+
+        return $textModuleList->countObjects() >= TextModule::MAX_PRIVATE_TEXT_MODULES;
     }
 }

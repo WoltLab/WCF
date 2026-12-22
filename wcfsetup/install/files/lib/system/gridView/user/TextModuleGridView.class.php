@@ -9,6 +9,7 @@ use wcf\event\gridView\user\TextModuleGridViewInitialized;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\renderer\AbstractColumnRenderer;
+use wcf\system\gridView\renderer\DefaultColumnRenderer;
 use wcf\system\gridView\renderer\TruncatedTextColumnRenderer;
 use wcf\system\gridView\renderer\UserLinkColumnRenderer;
 use wcf\system\interaction\AbstractInteraction;
@@ -41,6 +42,29 @@ final class TextModuleGridView extends AbstractGridView
             GridViewColumn::for('title')
                 ->label('wcf.global.title')
                 ->titleColumn()
+                ->renderer(
+                    new class extends DefaultColumnRenderer {
+                        #[\Override]
+                        public function render(mixed $value, DatabaseObject $row): string
+                        {
+                            \assert($row instanceof TextModule);
+
+                            $title = parent::render($value, $row);
+
+                            // Without access to the shared text modules, every
+                            // visible text module is private.
+                            if (!$row->isPrivate() || !TextModule::canUseShared()) {
+                                return $title;
+                            }
+
+                            return \sprintf(
+                                '%s <span class="badge">%s</span>',
+                                $title,
+                                StringUtil::encodeHTML(WCF::getLanguage()->get('wcf.textModule.visibility.private'))
+                            );
+                        }
+                    }
+                )
                 ->filter(TextFilter::class)
                 ->sortable()
         );
@@ -77,13 +101,23 @@ final class TextModuleGridView extends AbstractGridView
             );
         }
 
-        $this->addColumn(
-            GridViewColumn::for('userID')
-                ->label('wcf.user.username')
-                ->renderer(new UserLinkColumnRenderer())
-                ->filter(UserFilter::class)
-                ->sortable(sortByDatabaseColumn: 'text_module.username')
-        );
+        if (TextModule::canUseShared()) {
+            $this->addColumn(
+                GridViewColumn::for('userID')
+                    ->label('wcf.user.username')
+                    ->renderer(new UserLinkColumnRenderer())
+                    ->filter(UserFilter::class)
+                    ->sortable(sortByDatabaseColumn: 'text_module.username')
+            );
+            $this->addAvailableFilter(new SelectFilter(
+                [
+                    TextModule::VISIBILITY_PRIVATE => 'wcf.textModule.visibility.private',
+                    TextModule::VISIBILITY_SHARED => 'wcf.textModule.visibility.shared',
+                ],
+                'visibility',
+                'wcf.textModule.visibility'
+            ));
+        }
 
         $this->addColumn(
             GridViewColumn::for('message')
@@ -122,7 +156,18 @@ final class TextModuleGridView extends AbstractGridView
     #[\Override]
     protected function createObjectList(): TextModuleList
     {
-        return new TextModuleList();
+        $list = new TextModuleList();
+        if (TextModule::canUseShared()) {
+            $list->getConditionBuilder()->add(
+                '(text_module.visibility = ? OR text_module.userID = ?)',
+                [TextModule::VISIBILITY_SHARED, WCF::getUser()->userID]
+            );
+        } else {
+            $list->getConditionBuilder()->add('text_module.visibility = ?', [TextModule::VISIBILITY_PRIVATE]);
+            $list->getConditionBuilder()->add('text_module.userID = ?', [WCF::getUser()->userID]);
+        }
+
+        return $list;
     }
 
     #[\Override]
