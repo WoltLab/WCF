@@ -405,7 +405,7 @@ return [
             DatabaseTableIndex::create('lastActivityTime')
                 ->columns(['lastActivityTime', 'spiderIdentifier']),
             DatabaseTableIndex::create('spiderIdentifier')
-                ->columns(['spiderIdentifier', 'userID']),
+                ->columns(['spiderIdentifier', 'lastActivityTime', 'userID']),
         ]),
     PartialDatabaseTable::create('wcf1_user_session')
         ->columns([

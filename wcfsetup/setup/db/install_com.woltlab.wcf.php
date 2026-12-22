@@ -3592,7 +3592,7 @@ return [
             DatabaseTableIndex::create('lastActivityTime')
                 ->columns(['lastActivityTime', 'spiderIdentifier']),
             DatabaseTableIndex::create('spiderIdentifier')
-                ->columns(['spiderIdentifier', 'userID']),
+                ->columns(['spiderIdentifier', 'lastActivityTime', 'userID']),
             DatabaseTableIndex::create('pageID')
                 ->columns(['pageID', 'pageObjectID']),
             DatabaseTableIndex::create('parentPageID')
