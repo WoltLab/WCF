@@ -88,6 +88,12 @@ class UserOnlineListBoxController extends AbstractDatabaseObjectListBoxControlle
         if ($this->showRecord) {
             $this->objectList->checkRecord();
         }
+
+        // The statistics are subject to the same conditions, there are no members to load.
+        if ($this->objectList->stats['members'] === 0) {
+            return;
+        }
+
         $this->objectList->getConditionBuilder()->add('session.userID IS NOT NULL');
 
         $this->objectList->readObjects();
