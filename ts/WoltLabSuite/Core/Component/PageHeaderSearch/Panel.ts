@@ -220,13 +220,13 @@ function renderResults(query: string, response: OkResponse): void {
 
     setStatus(getPhrase("wcf.search.quick.status", response.total), false);
   } else {
-    renderNoResults(query, response);
+    renderNoResults(query);
   }
 
   combobox.refresh();
 }
 
-function renderNoResults(query: string, response: OkResponse): void {
+function renderNoResults(query: string): void {
   const title = document.createElement("p");
   title.classList.add("pageHeaderSearchStatus__title");
   title.innerHTML = getPhrase("wcf.search.quick.noResults", { query });
@@ -236,29 +236,6 @@ function renderNoResults(query: string, response: OkResponse): void {
   description.innerHTML = getPhrase("wcf.search.quick.noResults.description");
 
   status.replaceChildren(title, description);
-
-  if (response.didYouMean !== null) {
-    const { keyword, total } = response.didYouMean;
-
-    const didYouMean = document.createElement("p");
-    didYouMean.classList.add("pageHeaderSearchDidYouMean");
-
-    const label = document.createElement("span");
-    label.innerHTML = getPhrase("wcf.search.quick.didYouMean");
-
-    const button = document.createElement("button");
-    button.type = "button";
-    button.classList.add("pageHeaderSearchDidYouMean__button");
-    button.textContent = keyword;
-    button.addEventListener("click", () => setQuery(keyword));
-
-    const count = document.createElement("span");
-    count.classList.add("pageHeaderSearchDidYouMean__count");
-    count.innerHTML = getPhrase("wcf.search.quick.status", total);
-
-    didYouMean.append(label, " ", button, " ", count);
-    status.append(didYouMean);
-  }
 
   status.classList.add("pageHeaderSearchStatus--visible");
 }

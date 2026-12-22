@@ -413,31 +413,6 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	margin: 0;
 }
 
-.pageHeaderSearchDidYouMean {
-	margin: 12px 0 0;
-}
-
-.pageHeaderSearchDidYouMean__button {
-	background: none;
-	border: 0;
-	color: var(--wcfDropdownLink);
-	cursor: pointer;
-	font: inherit;
-	font-weight: 600;
-	padding: 0;
-	text-decoration: underline;
-	text-underline-offset: 3px;
-
-	&:hover {
-		color: var(--wcfDropdownLinkActive);
-	}
-}
-
-.pageHeaderSearchDidYouMean__count {
-	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
-	font-size: var(--wcfFontSizeSmall);
-}
-
 .pageHeaderSearchTips {
 	background-color: rgba(var(--wcfDropdownText-rgb) / 0.03);
 	padding-bottom: 12px;

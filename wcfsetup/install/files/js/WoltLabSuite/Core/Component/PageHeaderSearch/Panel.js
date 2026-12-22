@@ -184,11 +184,11 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
             setStatus((0, Language_1.getPhrase)("wcf.search.quick.status", response.total), false);
         }
         else {
-            renderNoResults(query, response);
+            renderNoResults(query);
         }
         combobox.refresh();
     }
-    function renderNoResults(query, response) {
+    function renderNoResults(query) {
         const title = document.createElement("p");
         title.classList.add("pageHeaderSearchStatus__title");
         title.innerHTML = (0, Language_1.getPhrase)("wcf.search.quick.noResults", { query });
@@ -196,23 +196,6 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
         description.classList.add("pageHeaderSearchStatus__description");
         description.innerHTML = (0, Language_1.getPhrase)("wcf.search.quick.noResults.description");
         status.replaceChildren(title, description);
-        if (response.didYouMean !== null) {
-            const { keyword, total } = response.didYouMean;
-            const didYouMean = document.createElement("p");
-            didYouMean.classList.add("pageHeaderSearchDidYouMean");
-            const label = document.createElement("span");
-            label.innerHTML = (0, Language_1.getPhrase)("wcf.search.quick.didYouMean");
-            const button = document.createElement("button");
-            button.type = "button";
-            button.classList.add("pageHeaderSearchDidYouMean__button");
-            button.textContent = keyword;
-            button.addEventListener("click", () => setQuery(keyword));
-            const count = document.createElement("span");
-            count.classList.add("pageHeaderSearchDidYouMean__count");
-            count.innerHTML = (0, Language_1.getPhrase)("wcf.search.quick.status", total);
-            didYouMean.append(label, " ", button, " ", count);
-            status.append(didYouMean);
-        }
         status.classList.add("pageHeaderSearchStatus--visible");
     }
     function renderMessage(phrase) {

@@ -4628,7 +4628,6 @@ Attachments:
 		<item name="wcf.search.quick.status"><![CDATA[{if $capped}More than {$count} results{else}{plural value=$count 0='No results' one='One result' other='# results'}{/if}]]></item>
 		<item name="wcf.search.quick.noResults"><![CDATA[No results for “{$query}”]]></item>
 		<item name="wcf.search.quick.noResults.description"><![CDATA[Check the spelling, choose a different scope or use the extended search.]]></item>
-		<item name="wcf.search.quick.didYouMean"><![CDATA[Did you mean]]></item>
 		<item name="wcf.search.quick.error"><![CDATA[The search is currently unavailable. Press Enter to open the full search.]]></item>
 		<item name="wcf.search.quick.flood"><![CDATA[Too many searches in a short time. Please wait a moment.]]></item>
 		<item name="wcf.search.quick.tips"><![CDATA[Search Tips]]></item>

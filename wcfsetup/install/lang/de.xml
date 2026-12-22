@@ -4640,7 +4640,6 @@ Dateianhänge:
 		<item name="wcf.search.quick.status"><![CDATA[{if $capped}Mehr als {$count} Ergebnisse{else}{plural value=$count 0='Keine Ergebnisse' one='Ein Ergebnis' other='# Ergebnisse'}{/if}]]></item>
 		<item name="wcf.search.quick.noResults"><![CDATA[Keine Treffer für „{$query}“]]></item>
 		<item name="wcf.search.quick.noResults.description"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Prüfe die Schreibweise, wähle einen anderen Bereich oder nutze{else}Prüfen Sie die Schreibweise, wählen Sie einen anderen Bereich oder nutzen Sie{/if} die erweiterte Suche.]]></item>
-		<item name="wcf.search.quick.didYouMean"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Meintest du{else}Meinten Sie{/if}]]></item>
 		<item name="wcf.search.quick.error"><![CDATA[Die Suche ist gerade nicht verfügbar. {if LANGUAGE_USE_INFORMAL_VARIANT}Drücke{else}Drücken Sie{/if} die Eingabetaste, um die vollständige Suche zu öffnen.]]></item>
 		<item name="wcf.search.quick.flood"><![CDATA[Zu viele Suchanfragen in kurzer Zeit. {if LANGUAGE_USE_INFORMAL_VARIANT}Warte{else}Bitte warten Sie{/if} einen Moment.]]></item>
 		<item name="wcf.search.quick.tips"><![CDATA[Suchtipps]]></item>

@@ -29,7 +29,6 @@ export type QuickSearchResponse =
       status: "ok";
       total: QuickSearchCount;
       suggestions: string[];
-      didYouMean: { keyword: string; total: QuickSearchCount } | null;
       template: string;
     };
 

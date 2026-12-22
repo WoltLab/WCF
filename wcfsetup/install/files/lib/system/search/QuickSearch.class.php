@@ -61,14 +61,6 @@ final class QuickSearch
     }
 
     /**
-     * Returns the same search for a different query.
-     */
-    public function withQuery(string $query): self
-    {
-        return new self($query, $this->objectTypeName, $this->parameters);
-    }
-
-    /**
      * @return array{total: Count, items: list<ISearchResultObject>}
      * @throws SearchFailed
      */
@@ -80,15 +72,6 @@ final class QuickSearch
             'total' => $this->toCount($result['count']),
             'items' => \array_slice($result['objects'], 0, self::RESULT_LIMIT),
         ];
-    }
-
-    /**
-     * @return Count
-     * @throws SearchFailed
-     */
-    public function count(): array
-    {
-        return $this->toCount($this->createSearchHandler()->searchWithoutSaving(self::COUNT_LIMIT + 1, 0)['count']);
     }
 
     private function createSearchHandler(): SearchHandler

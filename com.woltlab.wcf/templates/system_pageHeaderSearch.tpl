@@ -95,7 +95,6 @@
 			{jsphrase name='wcf.search.quick.suggestions'}
 			{jsphrase name='wcf.search.quick.results'}
 			{jsphrase name='wcf.search.quick.noResults.description'}
-			{jsphrase name='wcf.search.quick.didYouMean'}
 			{jsphrase name='wcf.search.quick.error'}
 			{jsphrase name='wcf.search.quick.flood'}
 

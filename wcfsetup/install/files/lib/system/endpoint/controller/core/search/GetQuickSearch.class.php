@@ -37,11 +37,6 @@ final class GetQuickSearch implements IController
 
     private const MIN_LENGTH = 3;
 
-    /**
-     * Number of similar keywords that are checked for matches when there are none.
-     */
-    private const DID_YOU_MEAN_CANDIDATES = 2;
-
     #[\Override]
     public function __invoke(ServerRequestInterface $request, array $variables): ResponseInterface
     {
@@ -71,7 +66,6 @@ final class GetQuickSearch implements IController
 
         try {
             $result = $quickSearch->execute();
-            $didYouMean = $result['total']['count'] === 0 ? $this->getDidYouMean($quickSearch, $query) : null;
         } catch (SearchFailed) {
             FloodControl::getInstance()->registerContent(self::FLOOD_CONTROL);
 
@@ -85,7 +79,6 @@ final class GetQuickSearch implements IController
                 'status' => 'ok',
                 'total' => $result['total'],
                 'suggestions' => new SearchKeywordSuggestions()->getCompletions($query),
-                'didYouMean' => $didYouMean,
                 'template' => $this->renderResults($query, $result['items']),
             ],
             200,
@@ -122,27 +115,6 @@ final class GetQuickSearch implements IController
         if ($requests['count'] >= self::ALLOWED_REQUESTS_PER_60S) {
             throw new UserInputException('q', 'flood');
         }
-    }
-
-    /**
-     * Returns a similar keyword that has matches in the scope.
-     *
-     * @return array{keyword: string, total: array{count: int, capped: bool}}|null
-     */
-    private function getDidYouMean(QuickSearch $quickSearch, string $query): ?array
-    {
-        $keywords = new SearchKeywordSuggestions()->getClosestKeywords($query, self::DID_YOU_MEAN_CANDIDATES);
-        foreach ($keywords as $keyword) {
-            $total = $quickSearch->withQuery($keyword)->count();
-            if ($total['count'] > 0) {
-                return [
-                    'keyword' => $keyword,
-                    'total' => $total,
-                ];
-            }
-        }
-
-        return null;
     }
 
     /**
