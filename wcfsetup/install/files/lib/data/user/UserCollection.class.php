@@ -108,6 +108,12 @@ class UserCollection extends DatabaseObjectCollection
      */
     public function getLastActivityTime(User $user): int
     {
+        // `UserProfileList` already provides the value, it is `null` for users without a session.
+        $data = $user->getData();
+        if (!$user->isGuest() && \array_key_exists('sessionLastActivityTime', $data)) {
+            return \max($user->lastActivityTime, $data['sessionLastActivityTime'] ?? 0);
+        }
+
         $this->loadSessionLastActivityTimes();
 
         return \max($user->lastActivityTime, $this->sessionLastActivityTimes[$user->userID] ?? 0);
