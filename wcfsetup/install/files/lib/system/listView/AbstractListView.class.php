@@ -98,6 +98,14 @@ abstract class AbstractListView
     private string $uniqueID;
 
     /**
+     * Rendered interaction buttons by object id, `hasAvailableInteractions()`
+     * requires them before the items are rendered.
+     *
+     * @var array<int|string, string>
+     */
+    private array $interactionContextMenuButtons = [];
+
+    /**
      * Returns the number of items per page.
      */
     public function getItemsPerPage(): int
@@ -840,7 +848,19 @@ abstract class AbstractListView
             return '';
         }
 
-        return $this->getInteractionContextMenuComponent()->renderButton($item);
+        return $this->interactionContextMenuButtons[$item->getObjectID()]
+            ??= $this->getInteractionContextMenuComponent()->renderButton($this->getInteractionObject($item));
+    }
+
+    /**
+     * Returns the object that the interactions of the given item apply to.
+     *
+     * @param TDatabaseObject $item
+     * @since 6.3
+     */
+    protected function getInteractionObject(DatabaseObject $item): DatabaseObject
+    {
+        return $item;
     }
 
     /**

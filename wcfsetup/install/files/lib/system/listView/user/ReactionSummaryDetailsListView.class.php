@@ -8,6 +8,7 @@ use wcf\data\like\IRestrictedLikeObjectTypeProvider;
 use wcf\data\like\object\ILikeObject;
 use wcf\data\like\ViewableLike;
 use wcf\data\like\ViewableLikeList;
+use wcf\data\user\UserProfile;
 use wcf\event\listView\user\ReactionSummaryDetailsListViewInitialized;
 use wcf\system\interaction\user\UserProfileInteractionsWithFollow;
 use wcf\system\listView\AbstractListView;
@@ -101,13 +102,9 @@ class ReactionSummaryDetailsListView extends AbstractListView
     }
 
     #[\Override]
-    public function renderInteractionContextMenuButton(DatabaseObject $item): string
+    protected function getInteractionObject(DatabaseObject $item): UserProfile
     {
-        if (!$this->hasInteractions()) {
-            return '';
-        }
-
-        return $this->getInteractionContextMenuComponent()->renderButton($item->getUserProfile());
+        return $item->getUserProfile();
     }
 
     #[\Override]
