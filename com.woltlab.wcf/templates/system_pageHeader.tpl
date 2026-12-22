@@ -29,6 +29,36 @@
 				
 				{include file='system_pageHeaderUser'}
 				
+				{* Moves the items that do not fit into "More" before the first paint. The space for the menu depends on
+				   the user panel above. Must match `updateOverflow()` in `WoltLabSuite/Core/Component/MainMenu`, which takes over later. *}
+				<script data-cfasync="false">
+				{
+					const menu = document.querySelector("#mainMenu .boxMenu");
+					const overflowItem = menu.querySelector(":scope > .mainMenuOverflow");
+					const items = Array.from(menu.children).filter((item) => item !== overflowItem);
+					const isOverflowing = () => {
+						const menuRect = menu.getBoundingClientRect();
+						return Array.from(menu.children).some((item) => {
+							const rect = item.getBoundingClientRect();
+							return !item.hidden && (rect.left < menuRect.left - 0.5 || rect.right > menuRect.right + 0.5);
+						});
+					};
+
+					if (matchMedia("(min-width: 1025px)").matches && isOverflowing()) {
+						{* The item of the current page stays in the bar, its original position would be lost otherwise. *}
+						items.forEach((item, index) => {
+							item.dataset.position = index;
+						});
+
+						overflowItem.hidden = false;
+						const movableItems = items.filter((item) => !item.classList.contains("active"));
+						while (movableItems.length > 0 && isOverflowing()) {
+							overflowItem.querySelector("ol").prepend(movableItems.pop());
+						}
+					}
+				}
+				</script>
+				
 				<button
 					type="button"
 					class="pageHeaderMenuMobile"

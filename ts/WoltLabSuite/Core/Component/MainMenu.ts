@@ -173,11 +173,16 @@ export function setup(): void {
   menu = nav.querySelector(".boxMenu")!;
   overflowItem = menu.querySelector(":scope > .mainMenuOverflow")!;
   overflowList = overflowItem.querySelector("ol")!;
-  items = Array.from(menu.children).filter((item) => item !== overflowItem) as HTMLElement[];
 
-  for (const item of menu.children) {
+  // The inline script in `system_pageHeader` has already moved the items that do not fit
+  // and stored the original position of all items in this case.
+  items = ([...menu.children, ...overflowList.children] as HTMLElement[])
+    .filter((item) => item !== overflowItem)
+    .sort((a, b) => Number(a.dataset.position ?? 0) - Number(b.dataset.position ?? 0));
+
+  for (const item of [...items, overflowItem]) {
     if (getToggle(item) !== null) {
-      setupHoverIntent(item as HTMLElement);
+      setupHoverIntent(item);
     }
   }
 
