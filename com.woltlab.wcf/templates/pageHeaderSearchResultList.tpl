@@ -4,7 +4,7 @@
 		<span class="pageHeaderSearchResult__body">
 			<span class="pageHeaderSearchResult__title">{unsafe:$highlighter->highlight($message->getSubject())}</span>
 			<span class="pageHeaderSearchResult__meta">
-				<strong class="pageHeaderSearchResult__type">{lang}wcf.search.object.{$message->getObjectTypeName()}{/lang}</strong>
+				<span class="pageHeaderSearchResult__type">{lang}wcf.search.object.{$message->getObjectTypeName()}{/lang}</span>
 				{if $message->getContainerTitle()}
 					<span class="pageHeaderSearchResult__separator" aria-hidden="true">·</span>
 					<span>{$message->getContainerTitle()}</span>

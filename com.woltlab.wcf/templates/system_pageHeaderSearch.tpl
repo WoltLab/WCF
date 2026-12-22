@@ -45,42 +45,45 @@
 			</a>
 		</div>
 
-		{if $__wcf->user->userID}
-			<section class="pageHeaderSearchSection pageHeaderSearchRecent" hidden>
-				<h3 class="pageHeaderSearchSection__title">
-					<span>{lang}wcf.search.quick.recent{/lang}</span>
-					<button type="button" class="pageHeaderSearchSection__action pageHeaderSearchRecent__clear">{lang}wcf.search.quick.recent.clear{/lang}</button>
-				</h3>
-			</section>
-		{/if}
+		{* Everything below the scopes scrolls, the scopes stay in place. *}
+		<div class="pageHeaderSearchPanel__content">
+			{if $__wcf->user->userID}
+				<section class="pageHeaderSearchSection pageHeaderSearchRecent" hidden>
+					<h3 class="pageHeaderSearchSection__title">
+						<span>{lang}wcf.search.quick.recent{/lang}</span>
+						<button type="button" class="pageHeaderSearchSection__action pageHeaderSearchRecent__clear">{lang}wcf.search.quick.recent.clear{/lang}</button>
+					</h3>
+				</section>
+			{/if}
 		
-		{* Recent searches, suggestions and results are the options of this list. *}
-		<div id="pageHeaderSearchListbox" class="pageHeaderSearchListbox" role="listbox" aria-label="{lang}wcf.global.search{/lang}"></div>
+			{* Recent searches, suggestions and results are the options of this list. *}
+			<div id="pageHeaderSearchListbox" class="pageHeaderSearchListbox" role="listbox" aria-label="{lang}wcf.global.search{/lang}"></div>
 		
-		<div class="pageHeaderSearchStatus" role="status" aria-live="polite"></div>
+			<div class="pageHeaderSearchStatus" role="status" aria-live="polite"></div>
 
-		{* The search tips are always the last block of the panel. *}
-		<section class="pageHeaderSearchSection pageHeaderSearchTips">
-			<h3 class="pageHeaderSearchSection__title">{lang}wcf.search.quick.tips{/lang}</h3>
-			<div class="pageHeaderSearchTips__list">
-				<div class="pageHeaderSearchTip">
-					<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.allWords.example{/lang}</kbd>
-					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.allWords{/lang}</span>
+			{* The search tips are always the last block of the panel. *}
+			<section class="pageHeaderSearchSection pageHeaderSearchTips">
+				<h3 class="pageHeaderSearchSection__title">{lang}wcf.search.quick.tips{/lang}</h3>
+				<div class="pageHeaderSearchTips__list">
+					<div class="pageHeaderSearchTip">
+						<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.allWords.example{/lang}</kbd>
+						<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.allWords{/lang}</span>
+					</div>
+					<div class="pageHeaderSearchTip">
+						<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.excluded.example{/lang}</kbd>
+						<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.excluded{/lang}</span>
+					</div>
+					<div class="pageHeaderSearchTip">
+						<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.phrase.example{/lang}</kbd>
+						<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.phrase{/lang}</span>
+					</div>
+					<div class="pageHeaderSearchTip">
+						<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.prefix.example{/lang}</kbd>
+						<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.prefix{/lang}</span>
+					</div>
 				</div>
-				<div class="pageHeaderSearchTip">
-					<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.excluded.example{/lang}</kbd>
-					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.excluded{/lang}</span>
-				</div>
-				<div class="pageHeaderSearchTip">
-					<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.phrase.example{/lang}</kbd>
-					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.phrase{/lang}</span>
-				</div>
-				<div class="pageHeaderSearchTip">
-					<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.prefix.example{/lang}</kbd>
-					<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.prefix{/lang}</span>
-				</div>
-			</div>
-		</section>
+			</section>
+		</div>
 	</div>
 </div>
 

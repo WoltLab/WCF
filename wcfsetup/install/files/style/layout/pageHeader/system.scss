@@ -142,8 +142,9 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	box-shadow: var(--wcfBoxShadow);
 	box-sizing: border-box;
 	color: var(--wcfDropdownText);
-	overflow-y: auto;
-	overscroll-behavior: contain;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
 	position: absolute;
 	z-index: 1;
 
@@ -155,7 +156,16 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	border-bottom: 1px solid var(--wcfDropdownBorderInner);
 	column-gap: 12px;
 	display: flex;
+	flex: 0 0 auto;
 	padding: 10px 16px;
+}
+
+/* Scrolls on its own, the scopes above stay in place. */
+.pageHeaderSearchPanel__content {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
 }
 
 .pageHeaderSearchScopeList {
@@ -364,10 +374,6 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 .pageHeaderSearchResult__meta {
 	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
 	font-size: var(--wcfFontSizeSmall);
-}
-
-.pageHeaderSearchResult__type {
-	font-weight: 600;
 }
 
 .pageHeaderSearchResult__separator {
@@ -801,10 +807,11 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 		position: relative;
 	}
 
-	/* The panel hangs below the field and is as wide as the field. */
+	/* The panel hangs below the field, is as wide as the field and ends 16px above the
+	   bottom of the viewport, which includes the 6px offset from the field. */
 	.pageHeaderSearchPanel {
 		inset-inline: 0;
-		max-height: 70vh;
+		max-height: calc(var(--pageHeaderSearchPanelMaxHeight, 70vh) - 22px);
 		top: calc(100% + 6px);
 	}
 }
