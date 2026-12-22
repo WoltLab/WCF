@@ -110,6 +110,8 @@ final class User extends CollectionDatabaseObject implements IPopoverObject, IRo
      */
     protected ?\DateTimeZone $timezoneObj = null;
 
+    private string $link;
+
     /**
      * list of user options
      * @var UserOption[]|null
@@ -824,7 +826,7 @@ final class User extends CollectionDatabaseObject implements IPopoverObject, IRo
     #[\Override]
     public function getLink(): string
     {
-        return LinkHandler::getInstance()->getControllerLink(UserPage::class, [
+        return $this->link ??= LinkHandler::getInstance()->getControllerLink(UserPage::class, [
             'object' => $this,
         ]);
     }
