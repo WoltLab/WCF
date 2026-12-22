@@ -65,6 +65,12 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	display: none;
 }
 
+.searchBarOpen .pageHeaderSearch {
+	display: block;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
 .pageHeaderSearchInputContainer {
 	align-items: center;
 	background-color: var(--wcfHeaderSearchBoxBackgroundActive);
@@ -86,7 +92,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	appearance: none;
 	background-color: transparent;
 	border: 0;
-	color: var(--wcfHeaderSearchBoxTextActive);
+	color: inherit;
 	flex: 1 1 auto;
 	font: inherit;
 	height: 100%;
@@ -144,6 +150,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	color: var(--wcfDropdownText);
 	display: flex;
 	flex-direction: column;
+	inset-inline: 0;
 	overflow: hidden;
 	position: absolute;
 	z-index: 1;
@@ -177,10 +184,6 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	margin: 0;
 	min-width: 0;
 	padding: 0;
-
-	> li {
-		flex: 0 0 auto;
-	}
 
 	/* Apps may still add separators meant for the former dropdown. */
 	> .dropdownDivider {
@@ -218,6 +221,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 }
 
+/* The classic header uses the same class in its dropdown. */
 .pageHeaderSearchPanel .pageHeaderSearchExtendedLink {
 	align-items: center;
 	color: var(--wcfDropdownLink);
@@ -238,7 +242,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 }
 
 .pageHeaderSearchGroup + .pageHeaderSearchGroup,
-.pageHeaderSearchStatus--visible,
+.pageHeaderSearchStatus:not(.visuallyHidden),
 .pageHeaderSearchTips {
 	border-top: 1px solid var(--wcfDropdownBorderInner);
 }
@@ -252,13 +256,9 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	padding-top: 0;
 }
 
-.pageHeaderSearchListbox:empty {
-	display: none;
-}
-
 .pageHeaderSearchSection__title {
 	align-items: baseline;
-	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	color: var(--wcfContentDimmedText);
 	column-gap: 12px;
 	display: flex;
 	font-size: var(--wcfFontSizeSmall);
@@ -287,14 +287,13 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 }
 
-.pageHeaderSearchPanel .pageHeaderSearchOption {
+.pageHeaderSearchOption {
 	align-items: center;
 	color: var(--wcfDropdownLink);
 	column-gap: 12px;
 	cursor: pointer;
 	display: flex;
 	padding: 7px 16px;
-	text-decoration: none;
 
 	&:hover,
 	&[aria-selected="true"] {
@@ -319,7 +318,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 
 .pageHeaderSearchKeywordOption > fa-icon,
 .pageHeaderSearchResult > fa-icon {
-	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	color: var(--wcfContentDimmedText);
 	flex: 0 0 auto;
 }
 
@@ -339,7 +338,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	background: none;
 	border: 0;
 	border-radius: var(--wcfBorderRadius);
-	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	color: var(--wcfContentDimmedText);
 	cursor: pointer;
 	display: flex;
 	height: 32px;
@@ -372,7 +371,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 }
 
 .pageHeaderSearchResult__meta {
-	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	color: var(--wcfContentDimmedText);
 	font-size: var(--wcfFontSizeSmall);
 }
 
@@ -386,7 +385,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	font-weight: 600;
 }
 
-.pageHeaderSearchPanel .pageHeaderSearchShowAll {
+.pageHeaderSearchShowAll {
 	font-weight: 600;
 }
 
@@ -395,16 +394,8 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	transition: opacity 0.2s ease;
 }
 
-/* Announcements only reach assistive technology unless the status is visible. */
-.pageHeaderSearchStatus:not(.pageHeaderSearchStatus--visible) {
-	clip: rect(1px, 1px, 1px, 1px);
-	height: 1px;
-	overflow: hidden;
-	position: absolute;
-	width: 1px;
-}
-
-.pageHeaderSearchStatus--visible {
+/* Announcements only reach assistive technology while the status is `.visuallyHidden`. */
+.pageHeaderSearchStatus:not(.visuallyHidden) {
 	padding: 20px 16px;
 	text-align: center;
 }
@@ -415,7 +406,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 }
 
 .pageHeaderSearchStatus__description {
-	color: rgba(var(--wcfDropdownText-rgb) / 0.8);
+	color: var(--wcfContentDimmedText);
 	margin: 0;
 }
 
@@ -430,7 +421,6 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	column-gap: 24px;
 	display: grid;
 	grid-template-columns: fit-content(25%) minmax(0, 1fr) fit-content(25%) minmax(0, 1fr);
-	margin: 0;
 	padding: 0 16px;
 	row-gap: 6px;
 }
@@ -444,7 +434,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 }
 
 .pageHeaderSearchTip__description {
-	color: rgba(var(--wcfDropdownText-rgb) / 0.85);
+	color: var(--wcfContentDimmedText);
 	font-size: var(--wcfFontSizeSmall);
 }
 
@@ -800,17 +790,13 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 
 	.searchBarOpen .pageHeaderSearch {
-		display: block;
-		flex: 1 1 auto;
 		margin-right: 16px;
-		min-width: 0;
 		position: relative;
 	}
 
 	/* The panel hangs below the field, is as wide as the field and ends 16px above the
 	   bottom of the viewport, which includes the 6px offset from the field. */
 	.pageHeaderSearchPanel {
-		inset-inline: 0;
 		max-height: calc(var(--pageHeaderSearchPanelMaxHeight, 70vh) - 22px);
 		top: calc(100% + 6px);
 	}
@@ -955,17 +941,13 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 
 	.searchBarOpen .pageHeaderSearch {
-		display: block;
-		flex: 1 1 auto;
 		margin: 0 4px 0 8px;
-		min-width: 0;
 	}
 
 	/* The panel spans the screen below the bar, which is the positioned ancestor. */
 	.pageHeaderSearchPanel {
 		border-inline-width: 0;
 		border-radius: 0;
-		inset-inline: 0;
 		max-height: var(--pageHeaderSearchPanelMaxHeight, 70vh);
 		top: 100%;
 	}

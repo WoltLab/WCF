@@ -91,7 +91,7 @@ function abortPendingRequest(): void {
  */
 function setStatus(html: string, visible: boolean): void {
   status.innerHTML = html;
-  status.classList.toggle("pageHeaderSearchStatus--visible", visible && html !== "");
+  status.classList.toggle("visuallyHidden", !(visible && html !== ""));
 }
 
 function createGroup(title: string): HTMLElement {
@@ -237,7 +237,7 @@ function renderNoResults(query: string): void {
 
   status.replaceChildren(title, description);
 
-  status.classList.add("pageHeaderSearchStatus--visible");
+  status.classList.remove("visuallyHidden");
 }
 
 function renderMessage(phrase: string): void {

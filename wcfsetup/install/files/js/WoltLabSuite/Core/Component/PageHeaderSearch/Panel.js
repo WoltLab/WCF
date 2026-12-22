@@ -74,7 +74,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
      */
     function setStatus(html, visible) {
         status.innerHTML = html;
-        status.classList.toggle("pageHeaderSearchStatus--visible", visible && html !== "");
+        status.classList.toggle("visuallyHidden", !(visible && html !== ""));
     }
     function createGroup(title) {
         const group = document.createElement("div");
@@ -196,7 +196,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
         description.classList.add("pageHeaderSearchStatus__description");
         description.innerHTML = (0, Language_1.getPhrase)("wcf.search.quick.noResults.description");
         status.replaceChildren(title, description);
-        status.classList.add("pageHeaderSearchStatus--visible");
+        status.classList.remove("visuallyHidden");
     }
     function renderMessage(phrase) {
         if (recentSection !== null) {

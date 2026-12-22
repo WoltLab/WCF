@@ -59,7 +59,7 @@
 			{* Recent searches, suggestions and results are the options of this list. *}
 			<div id="pageHeaderSearchListbox" class="pageHeaderSearchListbox" role="listbox" aria-label="{lang}wcf.global.search{/lang}"></div>
 		
-			<div class="pageHeaderSearchStatus" role="status" aria-live="polite"></div>
+			<div class="pageHeaderSearchStatus visuallyHidden" role="status" aria-live="polite"></div>
 
 			{* The search tips are always the last block of the panel. *}
 			<section class="pageHeaderSearchSection pageHeaderSearchTips">
