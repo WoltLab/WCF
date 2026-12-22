@@ -16,6 +16,10 @@
 
 			<input type="search" name="q" id="pageHeaderSearchInput" class="pageHeaderSearchInput" placeholder="{lang}wcf.global.search.enterSearchTerm{/lang}" aria-label="{lang}wcf.global.search.enterSearchTerm{/lang}" autocomplete="off" value="{if $query|isset}{$query}{/if}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pageHeaderSearchListbox">
 
+			<button type="submit" class="pageHeaderSearchSubmit" title="{lang}wcf.global.search{/lang}" aria-label="{lang}wcf.global.search{/lang}">
+				{icon name='arrow-right'}
+			</button>
+
 			{if !$__searchStaticOptions|empty}{unsafe:$__searchStaticOptions}{/if}
 		</div>
 	</form>
