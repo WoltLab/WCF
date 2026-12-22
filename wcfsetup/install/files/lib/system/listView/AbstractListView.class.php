@@ -372,9 +372,14 @@ abstract class AbstractListView
     public function countItems(): int
     {
         if (!isset($this->objectCount)) {
-            $this->objectCount = $this->getObjectList()->countObjects();
-            if ($this->getFixedNumberOfItems() !== 0 && $this->getFixedNumberOfItems() < $this->objectCount) {
-                $this->objectCount = $this->getFixedNumberOfItems();
+            if ($this->getFixedNumberOfItems() !== 0 && isset($this->objects)) {
+                // A fixed number of items has no further pages, the loaded items are the total.
+                $this->objectCount = \count($this->objects);
+            } else {
+                $this->objectCount = $this->getObjectList()->countObjects();
+                if ($this->getFixedNumberOfItems() !== 0 && $this->getFixedNumberOfItems() < $this->objectCount) {
+                    $this->objectCount = $this->getFixedNumberOfItems();
+                }
             }
         }
 
