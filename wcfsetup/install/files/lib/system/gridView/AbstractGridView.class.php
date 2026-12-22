@@ -998,8 +998,11 @@ abstract class AbstractGridView
      */
     public function countRows(): int
     {
+        // Initializing the object list already counts the rows if the page number must be validated.
+        $objectList = $this->getObjectList();
+
         if (!isset($this->objectCount)) {
-            $this->objectCount = $this->getObjectList()->countObjects();
+            $this->objectCount = $objectList->countObjects();
         }
 
         return $this->objectCount;
