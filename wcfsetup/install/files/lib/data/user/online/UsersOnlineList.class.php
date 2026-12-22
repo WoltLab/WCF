@@ -95,36 +95,41 @@ class UsersOnlineList extends SessionList
         $conditionBuilder = clone $this->getConditionBuilder();
         $conditionBuilder->add('session.spiderIdentifier IS NULL');
 
-        $sql = "SELECT      user_option_value.userOption" . User::getUserOptionID('canViewOnlineStatus') . " AS canViewOnlineStatus, session.userID
+        // Guests are only counted, because loading them would exhaust the memory if there are
+        // tens of thousands of them. The option values are joined for conditions added by plugins.
+        $sql = "SELECT      COUNT(*) AS total, COUNT(session.userID) AS members
                 FROM        wcf1_session session
                 LEFT JOIN   wcf1_user_option_value user_option_value
                 ON          user_option_value.userID = session.userID
-                " . $conditionBuilder;
+                {$conditionBuilder}";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute($conditionBuilder->getParameters());
+        $row = $statement->fetchSingleRow();
+
+        $this->stats['total'] = $row['total'];
+        $this->stats['members'] = $row['members'];
+        $this->stats['guests'] = $row['total'] - $row['members'];
+        $this->stats['invisible'] = 0;
+
+        // `isVisibleUser()` lets this permission see every user.
+        if ($this->stats['members'] === 0 || WCF::getSession()->hasPermission('admin.user.canViewInvisible')) {
+            return;
+        }
+
+        // The option is stored as text, members without a value are visible to everyone.
+        $optionColumn = 'user_option_value.userOption' . User::getUserOptionID('canViewOnlineStatus');
+        $conditionBuilder->add('session.userID IS NOT NULL');
+        $conditionBuilder->add("{$optionColumn} <> ?", [(string)UserProfile::ACCESS_EVERYONE]);
+
+        $sql = "SELECT      {$optionColumn} AS canViewOnlineStatus, session.userID
+                FROM        wcf1_session session
+                LEFT JOIN   wcf1_user_option_value user_option_value
+                ON          user_option_value.userID = session.userID
+                {$conditionBuilder}";
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute($conditionBuilder->getParameters());
 
-        // `isVisibleUser()` lets this permission see every user.
-        $canViewInvisible = WCF::getSession()->hasPermission('admin.user.canViewInvisible');
-
-        foreach ($statement->fetchAll() as $row) {
-            $this->stats['total']++;
-
-            if ($row['userID'] === null) {
-                $this->stats['guests']++;
-                continue;
-            }
-
-            $this->stats['members']++;
-
-            // The option is stored as text, members without a value are visible to everyone.
-            if (
-                $canViewInvisible
-                || $row['canViewOnlineStatus'] === null
-                || $row['canViewOnlineStatus'] === (string)UserProfile::ACCESS_EVERYONE
-            ) {
-                continue;
-            }
-
+        while ($row = $statement->fetchArray()) {
             if (!self::isVisibleUser(new UserOnline(new User(null, $row)))) {
                 $this->stats['invisible']++;
             }
