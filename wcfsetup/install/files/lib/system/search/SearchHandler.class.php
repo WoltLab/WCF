@@ -3,6 +3,7 @@
 namespace wcf\system\search;
 
 use wcf\data\search\keyword\SearchKeywordAction;
+use wcf\data\search\ISearchResultObject;
 use wcf\data\search\Search;
 use wcf\data\search\SearchAction;
 use wcf\data\user\UserList;
@@ -70,14 +71,7 @@ final class SearchHandler
         $this->initParameters();
         $this->buildConditions();
 
-        // Check if at least one author exists when searching for author.
-        if (!empty($this->parameters['usernames']) && $this->getUserIDs() === []) {
-            return null;
-        }
-
-        // Check if at least one object type is selected.
-        // It may happen that a user does not have permission to use any object type.
-        if ($this->objectTypeNames === []) {
+        if (!$this->isSearchable()) {
             return null;
         }
 
@@ -94,6 +88,45 @@ final class SearchHandler
         $this->saveKeywordSuggestion();
 
         return $this->saveSearch();
+    }
+
+    /**
+     * Runs the search without storing it or registering the keyword. The objects are loaded
+     * at once, the search providers keep state that the next search would overwrite.
+     *
+     * @return array{count: int, objects: list<ISearchResultObject>}
+     * @since 6.3
+     */
+    public function searchWithoutSaving(int $limit, int $objectLimit): array
+    {
+        $this->initParameters();
+        $this->buildConditions();
+
+        if (!$this->isSearchable()) {
+            return ['count' => 0, 'objects' => []];
+        }
+
+        $this->loadResults($limit);
+
+        return [
+            'count' => \count($this->results),
+            'objects' => SearchResultHandler::loadResultObjects(
+                \array_slice($this->results, 0, $objectLimit),
+                $this->getAdditionalData()
+            ),
+        ];
+    }
+
+    private function isSearchable(): bool
+    {
+        // Check if at least one author exists when searching for author.
+        if (($this->parameters['usernames'] ?? '') !== '' && $this->getUserIDs() === []) {
+            return false;
+        }
+
+        // Check if at least one object type is selected.
+        // It may happen that a user does not have permission to use any object type.
+        return $this->objectTypeNames !== [];
     }
 
     private function initParameters(): void
@@ -348,7 +381,7 @@ final class SearchHandler
         return null;
     }
 
-    private function loadResults(): bool
+    private function loadResults(int $limit = 1000): bool
     {
         $this->results = SearchEngine::getInstance()->searchWithContext(
             $this->parameters['q'] ?? '',
@@ -357,7 +390,8 @@ final class SearchHandler
             $this->conditionBuilder,
             $this->typeBasedContextFilter,
             $this->typeBasedConditionBuilders,
-            $this->parameters['sortField'] . ' ' . $this->parameters['sortOrder']
+            $this->parameters['sortField'] . ' ' . $this->parameters['sortOrder'],
+            $limit
         );
 
         return $this->results !== [];

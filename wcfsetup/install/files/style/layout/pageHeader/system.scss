@@ -65,6 +65,11 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	display: none;
 }
 
+.searchBarOpen .pageHeaderSearch {
+	display: block;
+	flex: 1 1 auto;
+}
+
 .pageHeaderSearchInputContainer {
 	align-items: center;
 	background-color: var(--wcfHeaderSearchBoxBackgroundActive);
@@ -81,17 +86,16 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	margin-left: 10px;
 }
 
-/* The id outranks the global styles of search fields. */
-#pageHeaderSearchInput {
-	appearance: none;
+/* Outranks the global styles of search fields, including those for `:hover` and `:focus`. */
+.pageHeaderSearchInputContainer > input.pageHeaderSearchInput {
 	background-color: transparent;
 	border: 0;
-	color: var(--wcfHeaderSearchBoxTextActive);
+	/* The border of the container already marks the focus. */
+	box-shadow: none;
+	color: inherit;
 	flex: 1 1 auto;
-	font: inherit;
 	height: 100%;
-	min-width: 0;
-	padding: 0 12px 0 8px;
+	padding: 0 4px 0 8px;
 
 	&::placeholder {
 		color: var(--wcfHeaderSearchBoxPlaceholderActive);
@@ -101,43 +105,25 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	&::-webkit-search-cancel-button {
 		appearance: none;
 	}
-
-	/* The border of the field already marks the focus. */
-	&:focus-visible {
-		box-shadow: none;
-		outline: none;
-	}
 }
 
-/* The search scope is a select at the end of the field. */
-.pageHeaderSearchType {
-	flex: 0 0 auto;
-	margin-right: 4px;
-}
-
-.pageHeaderSearchType > .button {
+.pageHeaderSearch__submit {
 	align-items: center;
-	background-color: var(--wcfHeaderMenuLinkBackgroundActive);
-	border: 0;
-	border-radius: 3px;
-	color: var(--wcfHeaderMenuLinkActive);
-	column-gap: 4px;
+	align-self: stretch;
+	/* Follows the inner curve of the container's 2px border. */
+	border-radius: calc(var(--wcfBorderRadius) - 2px);
 	display: flex;
-	font-size: 14px;
-	height: 28px;
-	line-height: 1;
-	padding: 0 6px 0 10px;
-	white-space: nowrap;
+	flex: 0 0 auto;
+	padding: 0 10px;
 
 	&:hover {
-		background-color: var(--wcfHeaderMenuDropdownBackgroundActive);
-		color: var(--wcfHeaderMenuDropdownLinkActive);
+		background-color: rgba(var(--wcfHeaderSearchBoxTextActive-rgb) / 0.1);
 	}
-}
 
-.pageHeaderSearchType.dropdownOpen > .button {
-	background-color: var(--wcfHeaderMenuDropdownBackgroundActive);
-	color: var(--wcfHeaderMenuDropdownLinkActive);
+	&:focus-visible {
+		outline: 2px solid var(--wcfHeaderSearchBoxTextActive);
+		outline-offset: -4px;
+	}
 }
 
 @include screen-lg {
@@ -480,10 +466,8 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 
 	.searchBarOpen .pageHeaderSearch {
-		display: block;
-		flex: 1 1 auto;
 		margin-right: 16px;
-		min-width: 0;
+		position: relative;
 	}
 }
 
@@ -626,15 +610,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 
 	.searchBarOpen .pageHeaderSearch {
-		display: block;
-		flex: 1 1 auto;
 		margin: 0 4px 0 8px;
-		min-width: 0;
-	}
-
-	/* 16px keeps iOS from zooming into the field. */
-	#pageHeaderSearchInput {
-		font-size: 16px;
 	}
 
 	/* The main menu and the user menu are drawers from the right, see `Component/Drawer`. */
@@ -1211,5 +1187,222 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	.authFlow .pageHeaderFacade .layoutBoundary {
 		display: contents;
 		position: static;
+	}
+}
+
+/* The panel below the search field of the `system_pageHeader`, see `Component/PageHeaderSearch/Panel`. */
+.pageHeaderSearchPanel {
+	background-color: var(--wcfDropdownBackground);
+	border: 1px solid var(--wcfDropdownBorderInner);
+	border-radius: var(--wcfBorderRadius);
+	box-shadow: var(--wcfBoxShadow);
+	color: var(--wcfDropdownText);
+	display: flex;
+	flex-direction: column;
+	inset-inline: 0;
+	overflow: hidden;
+	position: absolute;
+	z-index: 1;
+
+	@include wcfFontDefault;
+}
+
+/* scopes */
+.pageHeaderSearchPanel__scopes {
+	align-items: start;
+	border-bottom: 1px solid var(--wcfDropdownBorderInner);
+	display: flex;
+	flex: 0 0 auto;
+	gap: 8px 12px;
+	padding: 10px 16px;
+}
+
+.pageHeaderSearchPanel__scopeList {
+	display: flex;
+	flex: 1 1 auto;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.pageHeaderSearchPanel__scope {
+	border: 1px solid var(--wcfDropdownBorderInner);
+	border-radius: var(--wcfBorderRadius);
+	color: var(--wcfDropdownLink);
+	padding: 3px 10px;
+	white-space: nowrap;
+
+	&:focus-visible {
+		outline: 2px solid var(--wcfButtonPrimaryBackground);
+		outline-offset: 2px;
+	}
+
+	&:hover {
+		background-color: var(--wcfDropdownBackgroundActive);
+		color: var(--wcfDropdownLinkActive);
+	}
+
+	&[aria-pressed="true"] {
+		background-color: var(--wcfButtonPrimaryBackground);
+		border-color: var(--wcfButtonPrimaryBackground);
+		color: var(--wcfButtonPrimaryText);
+	}
+}
+
+.pageHeaderSearchPanel__extendedLink {
+	flex: 0 0 auto;
+}
+
+/* Scrolls on its own, the scopes above stay in place. */
+.pageHeaderSearchPanel__content {
+	flex: 1 1 auto;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+/* recent searches, suggestions and results */
+.pageHeaderSearchPanel__title {
+	align-items: center;
+	color: var(--wcfContentDimmedText);
+	display: flex;
+	font-size: var(--wcfFontSizeSmall);
+	font-weight: 600;
+	justify-content: space-between;
+	padding: 10px 16px 6px;
+}
+
+.pageHeaderSearchPanel__group {
+	padding-bottom: 10px;
+}
+
+.pageHeaderSearchPanel__group + .pageHeaderSearchPanel__group,
+.pageHeaderSearchPanel__tips {
+	border-top: 1px solid var(--wcfDropdownBorderInner);
+}
+
+.pageHeaderSearchPanel--loading .pageHeaderSearchPanel__listbox {
+	opacity: 0.6;
+	transition: opacity 0.2s ease;
+}
+
+.pageHeaderSearchPanel__option {
+	align-items: center;
+	color: var(--wcfDropdownLink);
+	column-gap: 12px;
+	cursor: pointer;
+	display: flex;
+	flex: 1 1 auto;
+	padding: 7px 16px;
+
+	&:hover,
+	&[aria-selected="true"] {
+		background-color: var(--wcfDropdownBackgroundActive);
+		color: var(--wcfDropdownLinkActive);
+	}
+
+	/* The focus stays in the field, the active option needs its own visible marker. */
+	&[aria-selected="true"] {
+		outline: 2px solid var(--wcfButtonPrimaryBackground);
+		outline-offset: -2px;
+	}
+
+	> fa-icon {
+		color: var(--wcfContentDimmedText);
+		flex: 0 0 auto;
+	}
+}
+
+.pageHeaderSearchPanel__keyword {
+	align-items: center;
+	column-gap: 8px;
+	display: flex;
+	padding-right: 12px;
+
+	> .button {
+		flex: 0 0 auto;
+	}
+}
+
+.pageHeaderSearchPanel__result {
+	display: grid;
+}
+
+.pageHeaderSearchPanel__label,
+.pageHeaderSearchPanel__meta {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pageHeaderSearchPanel__meta {
+	color: var(--wcfContentDimmedText);
+	font-size: var(--wcfFontSizeSmall);
+}
+
+/* Announcements only reach assistive technology while the status is `.visuallyHidden`. */
+.pageHeaderSearchPanel__status:not(.visuallyHidden) {
+	padding: 20px 16px;
+	text-align: center;
+}
+
+/* search tips */
+.pageHeaderSearchPanel__tips {
+	background-color: rgba(var(--wcfDropdownText-rgb) / 0.03);
+	padding-bottom: 12px;
+}
+
+/* One grid for all tips keeps the examples and descriptions aligned, the example columns
+   follow the widest example but stay capped, longer translations wrap. */
+.pageHeaderSearchPanel__tipList {
+	display: grid;
+	gap: 6px 24px;
+	grid-template-columns: fit-content(25%) 1fr fit-content(25%) 1fr;
+	padding: 0 16px;
+}
+
+.pageHeaderSearchPanel__tip {
+	align-items: baseline;
+	column-gap: 10px;
+	display: grid;
+	grid-column: span 2;
+	grid-template-columns: subgrid;
+	justify-items: start;
+}
+
+@include screen-lg {
+	/* The panel hangs below the field and ends 16px above the bottom of the viewport,
+	   which includes the 6px offset from the field. */
+	.pageHeaderSearchPanel {
+		max-height: calc(var(--pageHeaderSearchPanelMaxHeight, 70vh) - 22px);
+		top: calc(100% + 6px);
+	}
+}
+
+@include screen-md-down {
+	/* The panel spans the screen below the bar, which is the positioned ancestor. */
+	.pageHeaderSearchPanel {
+		border-inline-width: 0;
+		border-radius: 0;
+		max-height: var(--pageHeaderSearchPanelMaxHeight, 70vh);
+		top: 100%;
+	}
+
+	.pageHeaderSearchPanel__scopes {
+		flex-wrap: wrap;
+	}
+
+	/* The scopes scroll sideways instead of wrapping. */
+	.pageHeaderSearchPanel__scopeList {
+		flex: 1 0 100%;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		scrollbar-width: none;
+
+		> li {
+			flex: 0 0 auto;
+		}
+	}
+
+	.pageHeaderSearchPanel__tipList {
+		grid-template-columns: fit-content(50%) 1fr;
 	}
 }

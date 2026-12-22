@@ -4629,6 +4629,28 @@ Dateianhänge:
 		<item name="wcf.search.results.title"><![CDATA[{plural value=$count 0='Keine Ergebnisse' one='Ein Ergebnis' other='# Ergebnisse'}{if $query} für „{@$query}“{/if}]]></item>
 		<item name="wcf.search.button.showMoreFilters"><![CDATA[Erweiterte Filter]]></item>
 		<item name="wcf.search.searchInCategories"><![CDATA[Folgende Kategorien durchsuchen]]></item>
+		<item name="wcf.search.quick.scopes"><![CDATA[Suchbereich]]></item>
+		<item name="wcf.search.quick.recent"><![CDATA[Letzte Suchen]]></item>
+		<item name="wcf.search.quick.recent.clear"><![CDATA[Verlauf löschen]]></item>
+		<item name="wcf.search.quick.recent.remove"><![CDATA[„{$query}“ aus dem Verlauf entfernen]]></item>
+		<item name="wcf.search.quick.suggestions"><![CDATA[Vorschläge]]></item>
+		<item name="wcf.search.quick.suggestion.fill"><![CDATA[„{$keyword}“ in das Suchfeld übernehmen]]></item>
+		<item name="wcf.search.quick.results"><![CDATA[Ergebnisse]]></item>
+		<item name="wcf.search.quick.showAll"><![CDATA[{if $capped}Alle Ergebnisse{else}{plural value=$count one='Das Ergebnis' other='Alle # Ergebnisse'}{/if} für „{$query}“ anzeigen]]></item>
+		<item name="wcf.search.quick.status"><![CDATA[{if $capped}Mehr als {$count} Ergebnisse{else}{plural value=$count 0='Keine Ergebnisse' one='Ein Ergebnis' other='# Ergebnisse'}{/if}]]></item>
+		<item name="wcf.search.quick.noResults"><![CDATA[Keine Treffer für „{$query}“]]></item>
+		<item name="wcf.search.quick.noResults.description"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Prüfe die Schreibweise, wähle einen anderen Bereich oder nutze{else}Prüfen Sie die Schreibweise, wählen Sie einen anderen Bereich oder nutzen Sie{/if} die erweiterte Suche.]]></item>
+		<item name="wcf.search.quick.error"><![CDATA[Die Suche ist gerade nicht verfügbar. {if LANGUAGE_USE_INFORMAL_VARIANT}Drücke{else}Drücken Sie{/if} die Eingabetaste, um die vollständige Suche zu öffnen.]]></item>
+		<item name="wcf.search.quick.flood"><![CDATA[Zu viele Suchanfragen in kurzer Zeit. {if LANGUAGE_USE_INFORMAL_VARIANT}Warte{else}Bitte warten Sie{/if} einen Moment.]]></item>
+		<item name="wcf.search.quick.tips"><![CDATA[Suchtipps]]></item>
+		<item name="wcf.search.quick.tips.allWords"><![CDATA[alle Begriffe müssen vorkommen]]></item>
+		<item name="wcf.search.quick.tips.allWords.example"><![CDATA[Begriff1 Begriff2]]></item>
+		<item name="wcf.search.quick.tips.excluded"><![CDATA[schließt einen Begriff aus]]></item>
+		<item name="wcf.search.quick.tips.excluded.example"><![CDATA[-Begriff]]></item>
+		<item name="wcf.search.quick.tips.phrase"><![CDATA[genau diese Wortfolge]]></item>
+		<item name="wcf.search.quick.tips.phrase.example"><![CDATA["genaue Wortfolge"]]></item>
+		<item name="wcf.search.quick.tips.prefix"><![CDATA[der Wortanfang genügt]]></item>
+		<item name="wcf.search.quick.tips.prefix.example"><![CDATA[Begr]]></item>
 	</category>
 	<category name="wcf.style">
 		<item name="wcf.style.changeStyle"><![CDATA[Stil ändern]]></item>

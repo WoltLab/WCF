@@ -63,8 +63,10 @@ final class SearchResultHandler
             $this->endIndex = $this->countSearchResults();
         }
 
-        $this->cacheMessageData();
-        $this->readMessages();
+        $this->messages = self::loadResultObjects(
+            \array_slice($this->searchData['results'], $this->startIndex, $this->endIndex - $this->startIndex),
+            $this->searchData['additionalData']
+        );
     }
 
     /**
@@ -75,42 +77,42 @@ final class SearchResultHandler
         return $this->messages;
     }
 
-    private function cacheMessageData(): void
+    /**
+     * Loads the objects of search results, in the order of the results. Objects that no
+     * longer exist are skipped.
+     *
+     * @param list<array{objectID: int, objectType: string}> $results
+     * @param mixed[] $additionalData additional data of the search providers, by object type
+     * @return list<ISearchResultObject>
+     * @since 6.3
+     */
+    public static function loadResultObjects(array $results, array $additionalData): array
     {
         $types = [];
-        for ($i = $this->startIndex; $i < $this->endIndex; $i++) {
-            $type = $this->searchData['results'][$i]['objectType'];
-            $objectID = $this->searchData['results'][$i]['objectID'];
-
-            if (!isset($types[$type])) {
-                $types[$type] = [];
-            }
-            $types[$type][] = $objectID;
+        foreach ($results as $result) {
+            $types[$result['objectType']][] = $result['objectID'];
         }
 
         foreach ($types as $type => $objectIDs) {
             $objectType = SearchEngine::getInstance()->getObjectType($type);
-            $objectType->cacheObjects($objectIDs, ($this->searchData['additionalData'][$type] ?? null));
+            $objectType->cacheObjects($objectIDs, ($additionalData[$type] ?? null));
         }
-    }
 
-    private function readMessages(): void
-    {
-        for ($i = $this->startIndex; $i < $this->endIndex; $i++) {
-            $type = $this->searchData['results'][$i]['objectType'];
-            $objectID = $this->searchData['results'][$i]['objectID'];
-
-            $objectType = SearchEngine::getInstance()->getObjectType($type);
-            $message = $objectType->getObject($objectID);
+        $messages = [];
+        foreach ($results as $result) {
+            $objectType = SearchEngine::getInstance()->getObjectType($result['objectType']);
+            $message = $objectType->getObject($result['objectID']);
             if ($message !== null) {
                 // @phpstan-ignore instanceof.alwaysTrue
                 if (!($message instanceof ISearchResultObject)) {
                     throw new ImplementationException(\get_class($message), ISearchResultObject::class);
                 }
 
-                $this->messages[] = $message;
+                $messages[] = $message;
             }
         }
+
+        return $messages;
     }
 
     public function getQuery(): string
