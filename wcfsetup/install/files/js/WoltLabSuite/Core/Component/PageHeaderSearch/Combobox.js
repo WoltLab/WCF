@@ -62,13 +62,16 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util"], function (
                         return;
                     }
                     event.preventDefault();
-                    const step = event.key === "ArrowDown" ? 1 : -1;
-                    let index = this.#activeIndex + step;
-                    if (index >= this.#options.length) {
-                        index = -1;
+                    const last = this.#options.length - 1;
+                    let index;
+                    if (this.#activeIndex === -1) {
+                        index = event.key === "ArrowDown" ? 0 : last;
                     }
-                    else if (index < -1) {
-                        index = this.#options.length - 1;
+                    else if (event.key === "ArrowDown") {
+                        index = this.#activeIndex === last ? 0 : this.#activeIndex + 1;
+                    }
+                    else {
+                        index = this.#activeIndex === 0 ? last : this.#activeIndex - 1;
                     }
                     this.#setActive(index);
                     break;
@@ -121,7 +124,13 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util"], function (
             }
             option.setAttribute("aria-selected", "true");
             this.#input.setAttribute("aria-activedescendant", option.id);
-            option.scrollIntoView({ block: "nearest" });
+            // Headings above the first option are outside of it.
+            if (index === 0) {
+                this.#listbox.closest(".pageHeaderSearchPanel__content")?.scrollTo({ top: 0 });
+            }
+            else {
+                option.scrollIntoView({ block: "nearest" });
+            }
         }
     }
     exports.Combobox = Combobox;
