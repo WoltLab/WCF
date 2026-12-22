@@ -1,5 +1,6 @@
 {foreach from=$objects item=message}
 	<a href="{$message->getLink($query)}" class="pageHeaderSearchOption pageHeaderSearchResult" role="option" tabindex="-1">
+		{icon name='file-lines'}
 		<span class="pageHeaderSearchResult__body">
 			<span class="pageHeaderSearchResult__title">{unsafe:$highlighter->highlight($message->getSubject())}</span>
 			<span class="pageHeaderSearchResult__meta">

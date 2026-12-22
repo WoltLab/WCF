@@ -307,8 +307,10 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 }
 
-.pageHeaderSearchKeywordOption > fa-icon {
+.pageHeaderSearchKeywordOption > fa-icon,
+.pageHeaderSearchResult > fa-icon {
 	color: rgba(var(--wcfDropdownText-rgb) / 0.72);
+	flex: 0 0 auto;
 }
 
 .pageHeaderSearchKeywordOption__label {
