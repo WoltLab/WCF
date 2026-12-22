@@ -127,7 +127,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 }
 
 .pageHeaderSearchScopes {
-	align-items: center;
+	align-items: start;
 	border-bottom: 1px solid var(--wcfDropdownBorderInner);
 	column-gap: 12px;
 	display: flex;
@@ -184,6 +184,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	column-gap: 6px;
 	display: inline-flex;
 	flex: 0 0 auto;
+	padding: 4px 0;
 	white-space: nowrap;
 
 	&:hover {
