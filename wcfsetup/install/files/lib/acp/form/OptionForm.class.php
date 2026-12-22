@@ -4,6 +4,7 @@ namespace wcf\acp\form;
 
 use wcf\data\option\category\OptionCategory;
 use wcf\data\option\OptionAction;
+use wcf\data\package\PackageCache;
 use wcf\http\Helper;
 use wcf\system\application\ApplicationHandler;
 use wcf\system\cache\builder\ApiEndpointCacheBuilder;
@@ -99,8 +100,28 @@ class OptionForm extends AbstractOptionListForm
         WCF::getTPL()->assign([
             'category' => $this->category,
             'optionTree' => $this->optionTree,
+            'jqueryPackages' => $this->getJqueryPackages(),
             'rewriteTestApplications' => ApplicationHandler::getInstance()->getApplications(),
         ]);
+    }
+
+    /**
+     * Returns the localized names of the installed packages that require jQuery.
+     */
+    private function getJqueryPackages(): string
+    {
+        $packageNames = [];
+        foreach (\explode(', ', \JQUERY_PACKAGES) as $identifier) {
+            $package = PackageCache::getInstance()->getPackageByIdentifier($identifier);
+            if ($package !== null) {
+                $packageNames[] = $package->getName();
+            }
+        }
+
+        $collator = new \Collator(WCF::getLanguage()->getLocale());
+        $collator->sort($packageNames);
+
+        return \implode(', ', $packageNames);
     }
 
     #[\Override]
