@@ -1,7 +1,8 @@
 /**
- * The search scopes of the page header, shown as a row of chips. Each scope is a link with
- * `data-object-type`, `data-extended-link` and optionally `data-parameters` (JSON), apps add
- * scoped entries through the template variable `$__searchTypesScoped`.
+ * The search scopes of the page header, shown as a row of chips. Each scope is a button with
+ * `data-object-type`, `data-extended-link` and optionally `data-parameters` (JSON). Apps add
+ * scoped entries through the template variable `$__searchTypesScoped`, still as links for the
+ * classic page header, which are turned into buttons.
  *
  * @author Marcel Werk
  * @copyright 2001-2026 WoltLab GmbH
@@ -13,11 +14,11 @@
 import * as Core from "WoltLabSuite/Core/Core";
 import { QuickSearchScope } from "WoltLabSuite/Core/Api/Search/QuickSearch";
 
-function readParameters(link: HTMLAnchorElement): Record<string, string> {
+function readParameters(scope: HTMLButtonElement): Record<string, string> {
   const parameters: Record<string, string> = {};
 
   try {
-    const data = JSON.parse(link.dataset.parameters || "");
+    const data = JSON.parse(scope.dataset.parameters || "");
     if (Core.isPlainObject(data)) {
       for (const [key, value] of Object.entries(data)) {
         parameters[key] = String(value);
@@ -30,32 +31,44 @@ function readParameters(link: HTMLAnchorElement): Record<string, string> {
   return parameters;
 }
 
+function upgradeLink(link: HTMLAnchorElement): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.classList.add("pageHeaderSearchScope");
+  for (const [key, value] of Object.entries(link.dataset)) {
+    button.dataset[key] = value;
+  }
+  button.append(...link.childNodes);
+  link.replaceWith(button);
+
+  return button;
+}
+
 export class Scopes {
   readonly #extendedLink: HTMLAnchorElement | null;
-  #selected: HTMLAnchorElement;
+  #selected: HTMLButtonElement;
 
   constructor(container: HTMLElement, objectType: string, onChange: () => void) {
-    const links = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[data-object-type]"));
+    const scopes = Array.from(container.querySelectorAll<HTMLElement>("[data-object-type]")).map((element) =>
+      element instanceof HTMLAnchorElement ? upgradeLink(element) : (element as HTMLButtonElement),
+    );
     this.#extendedLink = container.querySelector<HTMLAnchorElement>(".pageHeaderSearchExtendedLink");
 
-    for (const link of links) {
-      link.setAttribute("role", "button");
-      link.setAttribute("aria-pressed", "false");
-      link.addEventListener("click", (event) => {
-        event.preventDefault();
-
-        if (link !== this.#selected) {
-          this.#select(link);
+    for (const scope of scopes) {
+      scope.setAttribute("aria-pressed", "false");
+      scope.addEventListener("click", () => {
+        if (scope !== this.#selected) {
+          this.#select(scope);
           onChange();
         }
       });
     }
 
-    // The first link of the object type wins, scoped entries come before the types.
+    // The first scope of the object type wins, scoped entries come before the types.
     this.#selected =
-      links.find((link) => link.dataset.objectType === objectType) ??
-      links.find((link) => link.dataset.objectType === "everywhere") ??
-      links[0];
+      scopes.find((scope) => scope.dataset.objectType === objectType) ??
+      scopes.find((scope) => scope.dataset.objectType === "everywhere") ??
+      scopes[0];
     this.#select(this.#selected);
   }
 
@@ -79,16 +92,16 @@ export class Scopes {
     return parameters;
   }
 
-  #select(link: HTMLAnchorElement): void {
+  #select(scope: HTMLButtonElement): void {
     this.#selected.parentElement?.classList.remove("active");
     this.#selected.setAttribute("aria-pressed", "false");
 
-    this.#selected = link;
-    link.parentElement?.classList.add("active");
-    link.setAttribute("aria-pressed", "true");
+    this.#selected = scope;
+    scope.parentElement?.classList.add("active");
+    scope.setAttribute("aria-pressed", "true");
 
-    if (this.#extendedLink !== null && link.dataset.extendedLink) {
-      this.#extendedLink.href = link.dataset.extendedLink;
+    if (this.#extendedLink !== null && scope.dataset.extendedLink) {
+      this.#extendedLink.href = scope.dataset.extendedLink;
     }
   }
 }

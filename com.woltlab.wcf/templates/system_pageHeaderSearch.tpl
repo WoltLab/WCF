@@ -2,7 +2,7 @@
 	{assign var='__searchObjectTypeName' value='com.woltlab.wcf.article'}
 
 	{capture assign='__searchTypesScoped'}
-		{if $category|isset}<li><a href="#" data-extended-link="{link controller='Search'}type=com.woltlab.wcf.article&extended=1{/link}" data-object-type="com.woltlab.wcf.article" data-parameters='{ "articleCategoryID": {$category->categoryID} }'>{$category->getTitle()}</a></li>{/if}
+		{if $category|isset}<li><button type="button" class="pageHeaderSearchScope" data-extended-link="{link controller='Search'}type=com.woltlab.wcf.article&extended=1{/link}" data-object-type="com.woltlab.wcf.article" data-parameters='{ "articleCategoryID": {$category->categoryID} }'>{$category->getTitle()}</button></li>{/if}
 	{/capture}
 	{assign var='__searchAreaInitialized' value=true}
 {/if}
@@ -22,15 +22,15 @@
 
 	<div id="pageHeaderSearchPanel" class="pageHeaderSearchPanel">
 		<div class="pageHeaderSearchScopes">
-			{* The scopes keep the markup of the former dropdown, apps add scoped entries through `$__searchTypesScoped`. *}
+			{* Apps add scoped entries through `$__searchTypesScoped`, still as `<a>` for the classic header, the JS turns them into buttons. *}
 			<ul class="pageHeaderSearchScopeList" aria-label="{lang}wcf.search.quick.scopes{/lang}">
-				<li><a href="#" data-extended-link="{link controller='Search'}extended=1{/link}" data-object-type="everywhere">{lang}wcf.search.type.everywhere{/lang}</a></li>
+				<li><button type="button" class="pageHeaderSearchScope" data-extended-link="{link controller='Search'}extended=1{/link}" data-object-type="everywhere">{lang}wcf.search.type.everywhere{/lang}</button></li>
 
 				{if !$__searchTypesScoped|empty}{unsafe:$__searchTypesScoped}{/if}
 
 				{foreach from=$__wcf->getSearchEngine()->getAvailableObjectTypes() key=_searchObjectTypeName item=_searchObjectType}
 					{if $_searchObjectType->isAccessible()}
-						<li><a href="#" data-extended-link="{link controller='Search' type=$_searchObjectTypeName extended=1}{/link}" data-object-type="{$_searchObjectTypeName}">{lang}wcf.search.type.{$_searchObjectTypeName}{/lang}</a></li>
+						<li><button type="button" class="pageHeaderSearchScope" data-extended-link="{link controller='Search' type=$_searchObjectTypeName extended=1}{/link}" data-object-type="{$_searchObjectTypeName}">{lang}wcf.search.type.{$_searchObjectTypeName}{/lang}</button></li>
 					{/if}
 				{/foreach}
 			</ul>

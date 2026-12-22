@@ -154,17 +154,23 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 }
 
-/* The selector outranks the link colors of the header. */
-.pageHeaderSearchPanel .pageHeaderSearchScopeList a {
+.pageHeaderSearchScope {
 	align-items: center;
+	background: none;
 	border: 1px solid var(--wcfDropdownBorderInner);
 	border-radius: var(--wcfBorderRadius);
 	color: var(--wcfDropdownLink);
 	column-gap: 6px;
+	cursor: pointer;
 	display: inline-flex;
+	font: inherit;
 	padding: 3px 10px;
-	text-decoration: none;
 	white-space: nowrap;
+
+	&:focus-visible {
+		outline: 2px solid var(--wcfButtonPrimaryBackground);
+		outline-offset: 2px;
+	}
 
 	&:hover {
 		background-color: var(--wcfDropdownBackgroundActive);
