@@ -410,10 +410,12 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	padding-bottom: 12px;
 }
 
+/* One grid for all tips keeps the examples and descriptions aligned, the example columns
+   follow the widest example but stay capped, longer translations wrap. */
 .pageHeaderSearchTips__list {
 	column-gap: 24px;
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
+	grid-template-columns: fit-content(25%) minmax(0, 1fr) fit-content(25%) minmax(0, 1fr);
 	margin: 0;
 	padding: 0 16px;
 	row-gap: 6px;
@@ -423,7 +425,8 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	align-items: baseline;
 	column-gap: 10px;
 	display: grid;
-	grid-template-columns: 110px minmax(0, 1fr);
+	grid-column: span 2;
+	grid-template-columns: subgrid;
 }
 
 .pageHeaderSearchTip__description {
@@ -439,8 +442,8 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	font-family: var(--wcfFontFamilyMonospace);
 	font-size: var(--wcfFontSizeSmall);
 	justify-self: start;
+	overflow-wrap: anywhere;
 	padding: 1px 6px;
-	white-space: nowrap;
 }
 
 @include screen-lg {
@@ -966,7 +969,7 @@ html:has(.pageHeader:not(.pageHeader--authFlow) :focus) {
 	}
 
 	.pageHeaderSearchTips__list {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: fit-content(50%) minmax(0, 1fr);
 	}
 
 	/* 16px keeps iOS from zooming into the field. */
