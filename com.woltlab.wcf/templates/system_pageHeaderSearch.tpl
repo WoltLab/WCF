@@ -2,7 +2,7 @@
 	{assign var='__searchObjectTypeName' value='com.woltlab.wcf.article'}
 
 	{capture assign='__searchTypesScoped'}
-		{if $category|isset}<li><button type="button" class="pageHeaderSearchScope" data-extended-link="{link controller='Search'}type=com.woltlab.wcf.article&extended=1{/link}" data-object-type="com.woltlab.wcf.article" data-parameters='{ "articleCategoryID": {$category->categoryID} }'>{$category->getTitle()}</button></li>{/if}
+		{if $category|isset}<li><button type="button" class="pageHeaderSearchPanel__scope" data-extended-link="{link controller='Search'}type=com.woltlab.wcf.article&extended=1{/link}" data-object-type="com.woltlab.wcf.article" data-parameters='{ "articleCategoryID": {$category->categoryID} }'>{$category->getTitle()}</button></li>{/if}
 	{/capture}
 	{assign var='__searchAreaInitialized' value=true}
 {/if}
@@ -16,7 +16,7 @@
 
 			<input type="search" name="q" id="pageHeaderSearchInput" class="pageHeaderSearchInput" placeholder="{lang}wcf.global.search.enterSearchTerm{/lang}" aria-label="{lang}wcf.global.search.enterSearchTerm{/lang}" autocomplete="off" value="{if $query|isset}{$query}{/if}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pageHeaderSearchListbox">
 
-			<button type="submit" class="pageHeaderSearchSubmit" title="{lang}wcf.global.search{/lang}" aria-label="{lang}wcf.global.search{/lang}">
+			<button type="submit" class="pageHeaderSearch__submit" title="{lang}wcf.global.search{/lang}" aria-label="{lang}wcf.global.search{/lang}">
 				{icon name='arrow-right'}
 			</button>
 
@@ -25,21 +25,21 @@
 	</form>
 
 	<div id="pageHeaderSearchPanel" class="pageHeaderSearchPanel">
-		<div class="pageHeaderSearchScopes">
+		<div class="pageHeaderSearchPanel__scopes">
 			{* Apps add scoped entries through `$__searchTypesScoped`, still as `<a>` for the classic header, the JS turns them into buttons. *}
-			<ul class="pageHeaderSearchScopeList" aria-label="{lang}wcf.search.quick.scopes{/lang}">
-				<li><button type="button" class="pageHeaderSearchScope" data-extended-link="{link controller='Search'}extended=1{/link}" data-object-type="everywhere">{lang}wcf.search.type.everywhere{/lang}</button></li>
+			<ul class="pageHeaderSearchPanel__scopeList" aria-label="{lang}wcf.search.quick.scopes{/lang}">
+				<li><button type="button" class="pageHeaderSearchPanel__scope" data-extended-link="{link controller='Search'}extended=1{/link}" data-object-type="everywhere">{lang}wcf.search.type.everywhere{/lang}</button></li>
 
 				{if !$__searchTypesScoped|empty}{unsafe:$__searchTypesScoped}{/if}
 
 				{foreach from=$__wcf->getSearchEngine()->getAvailableObjectTypes() key=_searchObjectTypeName item=_searchObjectType}
 					{if $_searchObjectType->isAccessible()}
-						<li><button type="button" class="pageHeaderSearchScope" data-extended-link="{link controller='Search' type=$_searchObjectTypeName extended=1}{/link}" data-object-type="{$_searchObjectTypeName}">{lang}wcf.search.type.{$_searchObjectTypeName}{/lang}</button></li>
+						<li><button type="button" class="pageHeaderSearchPanel__scope" data-extended-link="{link controller='Search' type=$_searchObjectTypeName extended=1}{/link}" data-object-type="{$_searchObjectTypeName}">{lang}wcf.search.type.{$_searchObjectTypeName}{/lang}</button></li>
 					{/if}
 				{/foreach}
 			</ul>
 
-			<a class="pageHeaderSearchExtendedLink" href="{link controller='Search'}extended=1{/link}">
+			<a class="pageHeaderSearchPanel__extendedLink button small buttonGhost" href="{link controller='Search'}extended=1{/link}">
 				{icon name='sliders'}
 				<span>{lang}wcf.search.extended{/lang}</span>
 			</a>
@@ -48,38 +48,38 @@
 		{* Everything below the scopes scrolls, the scopes stay in place. *}
 		<div class="pageHeaderSearchPanel__content">
 			{if $__wcf->user->userID}
-				<section class="pageHeaderSearchSection pageHeaderSearchRecent" hidden>
-					<h3 class="pageHeaderSearchSection__title">
+				<section class="pageHeaderSearchPanel__recent" hidden>
+					<h3 class="pageHeaderSearchPanel__title">
 						<span>{lang}wcf.search.quick.recent{/lang}</span>
-						<button type="button" class="pageHeaderSearchSection__action pageHeaderSearchRecent__clear">{lang}wcf.search.quick.recent.clear{/lang}</button>
+						<button type="button" class="pageHeaderSearchPanel__clear button small buttonGhost">{lang}wcf.search.quick.recent.clear{/lang}</button>
 					</h3>
 				</section>
 			{/if}
 		
 			{* Recent searches, suggestions and results are the options of this list. *}
-			<div id="pageHeaderSearchListbox" class="pageHeaderSearchListbox" role="listbox" aria-label="{lang}wcf.global.search{/lang}"></div>
+			<div id="pageHeaderSearchListbox" class="pageHeaderSearchPanel__listbox" role="listbox" aria-label="{lang}wcf.global.search{/lang}"></div>
 		
-			<div class="pageHeaderSearchStatus visuallyHidden" role="status" aria-live="polite"></div>
+			<div class="pageHeaderSearchPanel__status visuallyHidden" role="status" aria-live="polite"></div>
 
 			{* The search tips are always the last block of the panel. *}
-			<section class="pageHeaderSearchSection pageHeaderSearchTips">
-				<h3 class="pageHeaderSearchSection__title">{lang}wcf.search.quick.tips{/lang}</h3>
-				<div class="pageHeaderSearchTips__list">
-					<div class="pageHeaderSearchTip">
-						<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.allWords.example{/lang}</kbd>
-						<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.allWords{/lang}</span>
+			<section class="pageHeaderSearchPanel__tips">
+				<h3 class="pageHeaderSearchPanel__title">{lang}wcf.search.quick.tips{/lang}</h3>
+				<div class="pageHeaderSearchPanel__tipList">
+					<div class="pageHeaderSearchPanel__tip">
+						<kbd>{lang}wcf.search.quick.tips.allWords.example{/lang}</kbd>
+						<small>{lang}wcf.search.quick.tips.allWords{/lang}</small>
 					</div>
-					<div class="pageHeaderSearchTip">
-						<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.excluded.example{/lang}</kbd>
-						<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.excluded{/lang}</span>
+					<div class="pageHeaderSearchPanel__tip">
+						<kbd>{lang}wcf.search.quick.tips.excluded.example{/lang}</kbd>
+						<small>{lang}wcf.search.quick.tips.excluded{/lang}</small>
 					</div>
-					<div class="pageHeaderSearchTip">
-						<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.phrase.example{/lang}</kbd>
-						<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.phrase{/lang}</span>
+					<div class="pageHeaderSearchPanel__tip">
+						<kbd>{lang}wcf.search.quick.tips.phrase.example{/lang}</kbd>
+						<small>{lang}wcf.search.quick.tips.phrase{/lang}</small>
 					</div>
-					<div class="pageHeaderSearchTip">
-						<kbd class="pageHeaderSearchTip__example">{lang}wcf.search.quick.tips.prefix.example{/lang}</kbd>
-						<span class="pageHeaderSearchTip__description">{lang}wcf.search.quick.tips.prefix{/lang}</span>
+					<div class="pageHeaderSearchPanel__tip">
+						<kbd>{lang}wcf.search.quick.tips.prefix.example{/lang}</kbd>
+						<small>{lang}wcf.search.quick.tips.prefix{/lang}</small>
 					</div>
 				</div>
 			</section>

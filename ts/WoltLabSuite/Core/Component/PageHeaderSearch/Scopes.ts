@@ -34,7 +34,7 @@ function readParameters(scope: HTMLButtonElement): Record<string, string> {
 function upgradeLink(link: HTMLAnchorElement): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.classList.add("pageHeaderSearchScope");
+  button.classList.add("pageHeaderSearchPanel__scope");
   for (const [key, value] of Object.entries(link.dataset)) {
     button.dataset[key] = value;
   }
@@ -52,7 +52,7 @@ export class Scopes {
     const scopes = Array.from(container.querySelectorAll<HTMLElement>("[data-object-type]")).map((element) =>
       element instanceof HTMLAnchorElement ? upgradeLink(element) : (element as HTMLButtonElement),
     );
-    this.#extendedLink = container.querySelector<HTMLAnchorElement>(".pageHeaderSearchExtendedLink");
+    this.#extendedLink = container.querySelector<HTMLAnchorElement>(".pageHeaderSearchPanel__extendedLink");
 
     for (const scope of scopes) {
       scope.setAttribute("aria-pressed", "false");

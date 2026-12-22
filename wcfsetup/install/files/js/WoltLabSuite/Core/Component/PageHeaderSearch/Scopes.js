@@ -33,7 +33,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Core"], function (requ
     function upgradeLink(link) {
         const button = document.createElement("button");
         button.type = "button";
-        button.classList.add("pageHeaderSearchScope");
+        button.classList.add("pageHeaderSearchPanel__scope");
         for (const [key, value] of Object.entries(link.dataset)) {
             button.dataset[key] = value;
         }
@@ -46,7 +46,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Core"], function (requ
         #selected;
         constructor(container, objectType, onChange) {
             const scopes = Array.from(container.querySelectorAll("[data-object-type]")).map((element) => element instanceof HTMLAnchorElement ? upgradeLink(element) : element);
-            this.#extendedLink = container.querySelector(".pageHeaderSearchExtendedLink");
+            this.#extendedLink = container.querySelector(".pageHeaderSearchPanel__extendedLink");
             for (const scope of scopes) {
                 scope.setAttribute("aria-pressed", "false");
                 scope.addEventListener("click", () => {

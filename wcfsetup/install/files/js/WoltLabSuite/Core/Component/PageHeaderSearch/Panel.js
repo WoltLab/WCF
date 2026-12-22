@@ -78,10 +78,10 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
     }
     function createGroup(title) {
         const group = document.createElement("div");
-        group.classList.add("pageHeaderSearchGroup");
+        group.classList.add("pageHeaderSearchPanel__group");
         group.setAttribute("role", "group");
         const heading = document.createElement("div");
-        heading.classList.add("pageHeaderSearchSection__title");
+        heading.classList.add("pageHeaderSearchPanel__title");
         heading.setAttribute("role", "presentation");
         heading.textContent = title;
         group.setAttribute("aria-labelledby", Util_1.default.identify(heading));
@@ -95,16 +95,16 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
      */
     function createKeywordRow(keyword, kind, query) {
         const row = document.createElement("div");
-        row.classList.add("pageHeaderSearchKeywordRow");
+        row.classList.add("pageHeaderSearchPanel__keyword");
         row.setAttribute("role", "none");
         const option = document.createElement("div");
-        option.classList.add("pageHeaderSearchOption", "pageHeaderSearchKeywordOption");
+        option.classList.add("pageHeaderSearchPanel__option");
         option.setAttribute("role", "option");
         option.dataset.keyword = keyword;
         option.dataset[kind] = "";
         option.append(createIcon(kind === "recent" ? "clock-rotate-left" : "magnifying-glass"));
         const label = document.createElement("span");
-        label.classList.add("pageHeaderSearchKeywordOption__label");
+        label.classList.add("pageHeaderSearchPanel__label");
         if (kind === "suggestion" && keyword.toLowerCase().startsWith(query.toLowerCase())) {
             const completion = document.createElement("b");
             completion.textContent = keyword.slice(query.length);
@@ -117,7 +117,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
         const button = document.createElement("button");
         button.type = "button";
         button.tabIndex = -1;
-        button.classList.add("pageHeaderSearchKeywordRow__action");
+        button.classList.add("button", "small", "buttonGhost");
         button.setAttribute("aria-hidden", "true");
         if (kind === "recent") {
             button.title = getPhraseAsText("wcf.search.quick.recent.remove", { query: keyword });
@@ -141,9 +141,9 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
             recentSection.hidden = recentSearches.length === 0;
             if (recentSearches.length > 0) {
                 const group = document.createElement("div");
-                group.classList.add("pageHeaderSearchGroup");
+                group.classList.add("pageHeaderSearchPanel__group");
                 group.setAttribute("role", "group");
-                group.setAttribute("aria-label", recentSection.querySelector(".pageHeaderSearchSection__title > span").textContent);
+                group.setAttribute("aria-label", recentSection.querySelector(".pageHeaderSearchPanel__title > span").textContent);
                 for (const recentSearch of recentSearches) {
                     group.append(createKeywordRow(recentSearch, "recent", ""));
                 }
@@ -169,10 +169,10 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
             group.append(Util_1.default.createFragmentFromHtml(response.template));
             const showAll = document.createElement("a");
             showAll.href = buildSearchUrl(query, [["sortField", "relevance"]]);
-            showAll.classList.add("pageHeaderSearchOption", "pageHeaderSearchShowAll");
+            showAll.classList.add("pageHeaderSearchPanel__option");
             showAll.setAttribute("role", "option");
             showAll.tabIndex = -1;
-            const label = document.createElement("span");
+            const label = document.createElement("strong");
             label.innerHTML = (0, Language_1.getPhrase)("wcf.search.quick.showAll", {
                 count: response.total.count,
                 capped: response.total.capped,
@@ -189,11 +189,9 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
         combobox.refresh();
     }
     function renderNoResults(query) {
-        const title = document.createElement("p");
-        title.classList.add("pageHeaderSearchStatus__title");
+        const title = document.createElement("strong");
         title.innerHTML = (0, Language_1.getPhrase)("wcf.search.quick.noResults", { query });
         const description = document.createElement("p");
-        description.classList.add("pageHeaderSearchStatus__description");
         description.innerHTML = (0, Language_1.getPhrase)("wcf.search.quick.noResults.description");
         status.replaceChildren(title, description);
         status.classList.remove("visuallyHidden");
@@ -283,9 +281,9 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
         input = document.getElementById("pageHeaderSearchInput");
         form = input.form;
         listbox = document.getElementById("pageHeaderSearchListbox");
-        status = panel.querySelector(".pageHeaderSearchStatus");
-        recentSection = panel.querySelector(".pageHeaderSearchRecent");
-        scopes = new Scopes_1.Scopes(panel.querySelector(".pageHeaderSearchScopes"), objectType, () => {
+        status = panel.querySelector(".pageHeaderSearchPanel__status");
+        recentSection = panel.querySelector(".pageHeaderSearchPanel__recent");
+        scopes = new Scopes_1.Scopes(panel.querySelector(".pageHeaderSearchPanel__scopes"), objectType, () => {
             input.focus();
             update(true);
         });
@@ -315,7 +313,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Dom/Util", "WoltLabSui
             abortPendingRequest();
             submit(input.value);
         });
-        panel.querySelector(".pageHeaderSearchRecent__clear")?.addEventListener("click", () => {
+        panel.querySelector(".pageHeaderSearchPanel__clear")?.addEventListener("click", () => {
             RecentSearches.clear();
             renderEmpty();
             input.focus();

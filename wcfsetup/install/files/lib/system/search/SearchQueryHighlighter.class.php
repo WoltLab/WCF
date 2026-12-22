@@ -48,7 +48,7 @@ final class SearchQueryHighlighter
     }
 
     /**
-     * Returns the text as HTML with the terms of the query wrapped in `<mark>`.
+     * Returns the text as HTML with the terms of the query wrapped in `<b>`.
      */
     public function highlight(string $plainText): string
     {
@@ -65,7 +65,7 @@ final class SearchQueryHighlighter
         foreach ($parts as $index => $part) {
             // Odd indices hold the captured terms.
             if ($index % 2 === 1) {
-                $html .= '<mark class="pageHeaderSearchHighlight">' . StringUtil::encodeHTML($part) . '</mark>';
+                $html .= '<b>' . StringUtil::encodeHTML($part) . '</b>';
             } else {
                 $html .= StringUtil::encodeHTML($part);
             }
