@@ -4,6 +4,7 @@ namespace wcf\page;
 
 use wcf\data\page\content\PageContent;
 use wcf\data\page\Page;
+use wcf\data\page\PageCache;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\language\LanguageFactory;
@@ -58,7 +59,7 @@ class CmsPage extends AbstractPage
         }
 
         if ($this->pageID !== null) {
-            $this->page = new Page($this->pageID);
+            $this->page = PageCache::getInstance()->getPage($this->pageID);
         }
 
         if ($this->page === null) {
