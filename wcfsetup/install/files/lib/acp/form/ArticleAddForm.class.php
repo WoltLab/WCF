@@ -508,7 +508,7 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                 $builder->getArticleContentBuilder($languageID)->setTitle((string)$field->getSaveValue());
             })
             ->loadValueCallback(function (Article $object, IFormField $field) use ($languageID) {
-                $field->value($this->getArticleContent($object, $languageID)?->title);
+                $field->value($this->getArticleContent($object, $languageID)->title ?? '');
             });
         $fields[] = TextFormField::create("slug{$suffix}")
             ->label('wcf.acp.article.slug')
@@ -520,7 +520,7 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                     ->setSlug(\mb_strtolower(StringUtil::trim((string)$field->getSaveValue())));
             })
             ->loadValueCallback(function (Article $object, IFormField $field) use ($languageID) {
-                $field->value($this->getArticleContent($object, $languageID)?->slug);
+                $field->value($this->getArticleContent($object, $languageID)->slug ?? '');
             });
         $fields[] = MultilineTextFormField::create("teaser{$suffix}")
             ->label('wcf.acp.article.teaser')
@@ -528,7 +528,7 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                 $builder->getArticleContentBuilder($languageID)->setTeaser((string)$field->getSaveValue());
             })
             ->loadValueCallback(function (Article $object, IFormField $field) use ($languageID) {
-                $field->value($this->getArticleContent($object, $languageID)?->teaser);
+                $field->value($this->getArticleContent($object, $languageID)->teaser ?? '');
             });
         $fields[] = TagFormField::create("tags{$suffix}")
             ->available(\MODULE_TAGGING !== 0)
@@ -558,7 +558,7 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                 $builder->getArticleContentBuilder($languageID)->setMetaTitle((string)$field->getSaveValue());
             })
             ->loadValueCallback(function (Article $object, IFormField $field) use ($languageID) {
-                $field->value($this->getArticleContent($object, $languageID)?->metaTitle);
+                $field->value($this->getArticleContent($object, $languageID)->metaTitle ?? '');
             });
         $fields[] = MultilineTextFormField::create("metaDescription{$suffix}")
             ->label('wcf.acp.article.metaDescription')
@@ -566,7 +566,7 @@ class ArticleAddForm extends AbstractDatabaseObjectBuilderForm
                 $builder->getArticleContentBuilder($languageID)->setMetaDescription((string)$field->getSaveValue());
             })
             ->loadValueCallback(function (Article $object, IFormField $field) use ($languageID) {
-                $field->value($this->getArticleContent($object, $languageID)?->metaDescription);
+                $field->value($this->getArticleContent($object, $languageID)->metaDescription ?? '');
             });
 
         return $fields;
