@@ -82,7 +82,7 @@ abstract class AbstractNumericFormField extends AbstractFormField implements
     }
 
     /**
-     * @return int|float
+     * @return int|float|null
      */
     #[\Override]
     public function getSaveValue()
