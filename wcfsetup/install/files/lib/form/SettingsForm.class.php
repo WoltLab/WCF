@@ -267,6 +267,7 @@ final class SettingsForm extends AbstractDatabaseObjectBuilderForm
                 ->label('wcf.user.trophy.trophies')
                 ->appendChild(
                     MultipleSelectionFormField::create('specialTrophies')
+                        ->addClass('specialTrophyList')
                         ->label('wcf.user.trophy.specialTrophies')
                         ->description('wcf.user.trophy.specialTrophies.description')
                         ->choices($trophies)

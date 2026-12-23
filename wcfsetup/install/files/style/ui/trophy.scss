@@ -40,28 +40,24 @@
 	}
 }
 
-.specialTrophyList {
+.specialTrophyList .scrollableCheckboxList {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
+	row-gap: 5px;
 
-	> li {
-		width: 300px;
-		padding-bottom: 5px;
+	li > label {
+		align-items: center;
+		column-gap: 10px;
+		display: flex;
 
-		> label {
-			display: flex;
-			align-items: center;
-
-			.trophyIcon,
-			> span:last-child {
-				margin-left: 5px;
-			}
-
-			input,
-			.trophyIcon {
-				flex-shrink: 0;
-			}
+		> input:first-child {
+			top: calc(50% - 8px);
 		}
+	}
+
+	.trophyIcon {
+		align-self: center;
+		flex: 0 0 auto;
 	}
 }
 
