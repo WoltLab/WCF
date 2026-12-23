@@ -229,7 +229,9 @@ final class UserFormField extends AbstractFormField implements
     {
         // ensure array value for form fields that actually support multiple values;
         // allows enabling support for multiple values for existing fields
-        if (!\is_array($value)) {
+        if ($value === null) {
+            $value = [];
+        } elseif (!\is_array($value)) {
             $value = [$value];
         }
 
