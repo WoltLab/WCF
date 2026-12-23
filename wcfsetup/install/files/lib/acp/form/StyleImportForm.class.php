@@ -5,9 +5,15 @@ namespace wcf\acp\form;
 use Laminas\Diactoros\Response\RedirectResponse;
 use wcf\data\style\StyleEditor;
 use wcf\form\AbstractForm;
+use wcf\form\AbstractFormBuilderForm;
 use wcf\system\cache\eager\StyleCache;
 use wcf\system\exception\SystemException;
 use wcf\system\exception\UserInputException;
+use wcf\system\file\upload\UploadFile;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\UploadFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\package\PackageArchive;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
@@ -16,11 +22,13 @@ use wcf\util\FileUtil;
 /**
  * Shows the style import form.
  *
- * @author  Alexander Ebert
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Alexander Ebert, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @extends AbstractFormBuilderForm<null>
  */
-class StyleImportForm extends AbstractForm
+final class StyleImportForm extends AbstractFormBuilderForm
 {
     /**
      * @inheritDoc
@@ -32,114 +40,159 @@ class StyleImportForm extends AbstractForm
      */
     public $neededPermissions = ['admin.style.canManageStyle'];
 
-    /**
-     * upload data
-     * @var string[]
-     */
-    public $source = [];
+    public ?StyleEditor $style = null;
 
-    /**
-     * style editor object
-     * @var ?StyleEditor
-     */
-    public $style;
+    private bool $isStylePackage = false;
 
     #[\Override]
-    public function readFormParameters()
+    protected function createForm(): void
     {
-        parent::readFormParameters();
+        parent::createForm();
 
-        if (isset($_FILES['source'])) {
-            $this->source = $_FILES['source'];
-        }
+        $this->form->appendChild(
+            FormContainer::create('sourceContainer')
+                ->label('wcf.acp.style.import.source')
+                ->appendChild(
+                    UploadFormField::create('source')
+                        ->label('wcf.acp.style.import.source.upload')
+                        ->description('wcf.acp.style.import.source.upload.description')
+                        ->required()
+                        ->maximum(1)
+                        ->addValidator(new FormFieldValidator(
+                            'sourceValidator',
+                            $this->validateSource(...)
+                        ))
+                )
+        );
     }
 
-    #[\Override]
-    public function validate()
+    private function validateSource(UploadFormField $formField): void
     {
-        parent::validate();
-
-        if (empty($this->source['name'])) {
-            throw new UserInputException('source');
+        $file = $this->getUploadedFile($formField);
+        if ($file === null) {
+            return;
         }
 
-        if (empty($this->source['tmp_name'])) {
-            throw new UserInputException('source', 'uploadFailed');
+        $archive = $this->openPackageArchive($file);
+        if ($archive !== null) {
+            if (!$this->canInstallPackage()) {
+                $formField->addValidationError(new FormFieldValidationError(
+                    'isPackageNoPermission',
+                    'wcf.acp.style.import.source.error.isPackageNoPermission'
+                ));
+
+                return;
+            }
+
+            if ($this->containsStyle($archive)) {
+                $this->isStylePackage = true;
+
+                return;
+            }
         }
 
         try {
-            // check if the uploaded file is a package
-            $archive = new PackageArchive($this->source['tmp_name']);
+            StyleEditor::getStyleData($file->getLocation());
+        } catch (\Exception) {
+            $this->addImportFailedError($formField);
+        }
+    }
+
+    private function getUploadedFile(UploadFormField $formField): ?UploadFile
+    {
+        return \array_values($formField->getValue())[0] ?? null;
+    }
+
+    /**
+     * Returns `null` if the uploaded file is not a package.
+     */
+    private function openPackageArchive(UploadFile $file): ?PackageArchive
+    {
+        try {
+            $archive = new PackageArchive($file->getLocation());
             $archive->openArchive();
 
-            if (!WCF::getSession()->hasPermission('admin.configuration.package.canInstallPackage')) {
-                throw new UserInputException('source', 'isPackageNoPermission');
-            }
-
-            if (\ENABLE_ENTERPRISE_MODE !== 0 && !WCF::getUser()->hasOwnerAccess()) {
-                throw new UserInputException('source', 'isPackageNoPermission');
-            }
-
-            // check if the package is an application
-            if ($archive->getPackageInfo('isApplication') === 1) {
-                throw new SystemException("Package is application");
-            }
-
-            // check if the package includes a style
-            $containsStyle = false;
-            $installInstructions = $archive->getInstallInstructions();
-            foreach ($installInstructions as $instruction) {
-                if ($instruction['pip'] === 'style') {
-                    $containsStyle = true;
-                    break;
-                }
-            }
-
-            if (!$containsStyle) {
-                throw new SystemException("Package contains no style");
-            }
-
-            $filename = FileUtil::getTemporaryFilename(
-                'package_',
-                \preg_replace('!^.*(?=\.(?:tar\.gz|tgz|tar)$)!i', '', \basename($this->source['name']))
-            );
-
-            if (!@\move_uploaded_file($this->source['tmp_name'], $filename)) {
-                throw new SystemException("Cannot move uploaded file");
-            }
-
-            WCF::getSession()->register('stylePackageImportLocation', $filename);
-
-            $this->setPsr7Response(new RedirectResponse(
-                LinkHandler::getInstance()->getControllerLink(PackageStartInstallForm::class, [
-                    'action' => 'install',
-                ]),
-                303
-            ));
-
-            return;
-        } catch (SystemException $e) {
-            // ignore errors
-        }
-
-        try {
-            $this->style = StyleEditor::import($this->source['tmp_name']);
-        } catch (\Exception $e) {
-            @\unlink($this->source['tmp_name']);
-            throw new UserInputException('source', 'importFailed');
+            return $archive;
+        } catch (SystemException) {
+            return null;
         }
     }
 
-    #[\Override]
-    public function save()
+    private function canInstallPackage(): bool
     {
-        parent::save();
+        if (!WCF::getSession()->hasPermission('admin.configuration.package.canInstallPackage')) {
+            return false;
+        }
+
+        return \ENABLE_ENTERPRISE_MODE === 0 || WCF::getUser()->hasOwnerAccess();
+    }
+
+    private function containsStyle(PackageArchive $archive): bool
+    {
+        if ($archive->getPackageInfo('isApplication') === 1) {
+            return false;
+        }
+
+        return \in_array('style', \array_column($archive->getInstallInstructions(), 'pip'), true);
+    }
+
+    private function addImportFailedError(UploadFormField $formField): void
+    {
+        $formField->addValidationError(new FormFieldValidationError(
+            'importFailed',
+            'wcf.acp.style.import.source.error.importFailed'
+        ));
+    }
+
+    #[\Override]
+    public function save(): void
+    {
+        AbstractForm::save();
+
+        $formField = $this->form->getFormField('source');
+        \assert($formField instanceof UploadFormField);
+        $file = $this->getUploadedFile($formField);
+        \assert($file !== null);
+
+        if ($this->isStylePackage) {
+            $this->startPackageInstallation($file);
+
+            return;
+        }
+
+        try {
+            $this->style = StyleEditor::import($file->getLocation());
+        } catch (\Exception $e) {
+            // The validation does not cover the nested archives.
+            \wcf\functions\exception\logThrowable($e);
+
+            $this->addImportFailedError($formField);
+
+            throw new UserInputException('source', 'importFailed');
+        }
 
         new StyleCache()->rebuild();
 
-        @\unlink($this->source['tmp_name']);
-        $this->saved();
+        @\unlink($file->getLocation());
 
-        WCF::getTPL()->assign('success', true);
+        $this->saved();
+    }
+
+    private function startPackageInstallation(UploadFile $file): void
+    {
+        $filename = FileUtil::getTemporaryFilename(
+            'package_',
+            \preg_replace('!^.*(?=\.(?:tar\.gz|tgz|tar)$)!i', '', \basename($file->getFilename()))
+        );
+        \rename($file->getLocation(), $filename);
+
+        WCF::getSession()->register('stylePackageImportLocation', $filename);
+
+        $this->setPsr7Response(new RedirectResponse(
+            LinkHandler::getInstance()->getControllerLink(PackageStartInstallForm::class, [
+                'action' => 'install',
+            ]),
+            303
+        ));
     }
 }
