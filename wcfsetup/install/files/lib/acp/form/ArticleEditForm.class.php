@@ -74,7 +74,7 @@ class ArticleEditForm extends ArticleAddForm
     }
 
     #[\Override]
-    protected function getAttachmentObjectID(?int $languageID = null): ?int
+    protected function getAttachmentObjectID(?int $languageID = null): int
     {
         foreach ($this->formObject->getArticleContents() as $contentLanguageID => $content) {
             if ($this->isMultilingual !== 0) {
@@ -86,6 +86,7 @@ class ArticleEditForm extends ArticleAddForm
             }
         }
 
-        return null;
+        // `null` would fall back to the id of the form's object, which is not the id of a content.
+        return 0;
     }
 }
