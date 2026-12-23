@@ -190,11 +190,16 @@ final class FloodControl extends SingletonFactory
      * Returns the identifier used for a user with the given id for content of the given object
      * type.
      */
-    private function getUserIdentifier(string $objectType, int $userID): string
+    private function getUserIdentifier(string $objectType, int $userID, string $scope = ''): string
     {
+        $data = 'user:' . $userID;
+        if ($scope !== '') {
+            $data .= ':' . $scope;
+        }
+
         return \hash_hmac(
             'md5',
-            'user:' . $userID,
+            $data,
             self::IDENTIFIER_PREFIX . $objectType,
             true
         );
@@ -203,12 +208,14 @@ final class FloodControl extends SingletonFactory
     /**
      * Returns the last time a user with the given id created content of the given type or
      * `null` if they have not created such content within the stored period of time.
+     *
+     * @param string $scope only considers content that was registered with the same scope
      */
-    public function getUserLastTime(string $objectType, int $userID): ?int
+    public function getUserLastTime(string $objectType, int $userID, string $scope = ''): ?int
     {
         return $this->getLastTimeByIdentifier(
             $objectType,
-            $this->getUserIdentifier($objectType, $userID)
+            $this->getUserIdentifier($objectType, $userID, $scope)
         );
     }
 
@@ -279,12 +286,19 @@ final class FloodControl extends SingletonFactory
 
     /**
      * Registers content created by a registered user.
+     *
+     * @param string $scope tracks the content separately from other content of the same type,
+     *                      for example per object
      */
-    public function registerUserContent(string $objectType, int $userID, int $time = \TIME_NOW): void
-    {
+    public function registerUserContent(
+        string $objectType,
+        int $userID,
+        int $time = \TIME_NOW,
+        string $scope = ''
+    ): void {
         $this->registerContentByIdentifier(
             $objectType,
-            $this->getUserIdentifier($objectType, $userID),
+            $this->getUserIdentifier($objectType, $userID, $scope),
             $time
         );
     }

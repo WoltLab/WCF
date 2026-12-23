@@ -5,6 +5,7 @@ namespace wcf\data\search\keyword;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\ISearchAction;
 use wcf\system\exception\PermissionDeniedException;
+use wcf\system\search\SearchKeywordSuggestions;
 use wcf\system\WCF;
 
 /**
@@ -47,9 +48,13 @@ class SearchKeywordAction extends AbstractDatabaseObjectAction implements ISearc
         $sql = "SELECT      *
                 FROM        wcf1_search_keyword
                 WHERE       keyword LIKE ?
+                        AND searches >= ?
                 ORDER BY    searches DESC";
         $statement = WCF::getDB()->prepare($sql, 10);
-        $statement->execute([WCF::getDB()->escapeLikeValue($this->parameters['data']['searchString']) . '%']);
+        $statement->execute([
+            WCF::getDB()->escapeLikeValue($this->parameters['data']['searchString']) . '%',
+            SearchKeywordSuggestions::MIN_SEARCHES,
+        ]);
         while ($row = $statement->fetchArray()) {
             $list[] = [
                 'label' => $row['keyword'],
@@ -65,6 +70,7 @@ class SearchKeywordAction extends AbstractDatabaseObjectAction implements ISearc
      *
      * @return void
      * @since 5.2
+     * @deprecated 6.3 Use `RegisterSearchKeyword` instead.
      */
     public function registerSearch()
     {

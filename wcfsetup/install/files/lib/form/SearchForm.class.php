@@ -2,7 +2,7 @@
 
 namespace wcf\form;
 
-use wcf\data\search\keyword\SearchKeywordAction;
+use wcf\command\search\keyword\RegisterSearchKeyword;
 use wcf\data\search\Search;
 use wcf\data\search\SearchAction;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
@@ -416,12 +416,8 @@ class SearchForm extends AbstractCaptchaForm
             $this->searchID = $resultValues['returnValues']->searchID;
         }
         // save keyword
-        if (!empty($this->query)) {
-            new SearchKeywordAction([], 'registerSearch', [
-                'data' => [
-                    'keyword' => $this->query,
-                ],
-            ])->executeAction();
+        if ($this->query !== '' && !WCF::getUser()->isGuest()) {
+            new RegisterSearchKeyword($this->query, WCF::getUser())();
         }
         $this->saved();
 

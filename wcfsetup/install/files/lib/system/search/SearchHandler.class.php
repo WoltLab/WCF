@@ -2,7 +2,7 @@
 
 namespace wcf\system\search;
 
-use wcf\data\search\keyword\SearchKeywordAction;
+use wcf\command\search\keyword\RegisterSearchKeyword;
 use wcf\data\search\ISearchResultObject;
 use wcf\data\search\Search;
 use wcf\data\search\SearchAction;
@@ -331,12 +331,14 @@ final class SearchHandler
 
     private function saveKeywordSuggestion(): void
     {
-        if (!empty($this->parameters['q'])) {
-            new SearchKeywordAction([], 'registerSearch', [
-                'data' => [
-                    'keyword' => $this->parameters['q'],
-                ],
-            ])->executeAction();
+        // Guests could otherwise manipulate the suggestions without any effort.
+        if (WCF::getUser()->isGuest()) {
+            return;
+        }
+
+        $keyword = $this->parameters['q'] ?? '';
+        if ($keyword !== '') {
+            new RegisterSearchKeyword($keyword, WCF::getUser())();
         }
     }
 
