@@ -425,6 +425,24 @@ abstract class AbstractListView
     }
 
     /**
+     * Returns the key used to store the selected items in the browser.
+     *
+     * Unlike `getID()` this value must be stable across requests, otherwise the
+     * selection is lost whenever the page is loaded again.
+     */
+    public function getSelectionKey(): string
+    {
+        $key = \str_replace('\\', '_', static::class);
+
+        $parameters = $this->getParameters();
+        if ($parameters !== []) {
+            $key .= '_' . \sha1(\serialize($parameters));
+        }
+
+        return $key;
+    }
+
+    /**
      * Returns true, if the list view is filterable.
      */
     public function isFilterable(): bool

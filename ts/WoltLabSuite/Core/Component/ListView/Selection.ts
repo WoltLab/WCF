@@ -148,13 +148,11 @@ export class Selection extends EventTarget {
 
     this.#viewElement.querySelectorAll(".listView__item").forEach((item: HTMLElement) => {
       const id = parseInt(item.dataset.objectId!);
-      if (!selectedIds.includes(id)) {
-        return;
-      }
-
       const checkbox = item.querySelector<HTMLInputElement>(".listView__selectItem");
       if (checkbox) {
-        checkbox.checked = true;
+        // Browsers may restore the state of checkboxes when navigating back,
+        // the stored selection takes precedence.
+        checkbox.checked = selectedIds.includes(id);
       }
     });
 
@@ -162,7 +160,11 @@ export class Selection extends EventTarget {
   }
 
   #getStorageKey(): string {
-    return getStoragePrefix() + `listView-${this.#viewElement.id}-selection`;
+    // The id is different for each request, it is only used as a fallback for
+    // customized templates that do not provide the selection key.
+    const key = this.#viewElement.dataset.selectionKey ?? this.#viewElement.id;
+
+    return getStoragePrefix() + `listView-${key}-selection`;
   }
 
   #updateSelectionBar(): void {
