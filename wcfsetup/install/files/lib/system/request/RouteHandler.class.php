@@ -365,21 +365,7 @@ final class RouteHandler extends SingletonFactory
                 }
             }
 
-            // translate legacy controller names
-            if (\preg_match('~^(?P<controller>(?:[A-Z]+[a-z0-9]+)+)(?:/|$)~', self::$pathInfo, $matches)) {
-                $parts = \preg_split(
-                    '~([A-Z]+[a-z0-9]+)~',
-                    $matches['controller'],
-                    -1,
-                    \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY
-                );
-                $parts = \array_map('strtolower', $parts);
-
-                self::$pathInfo = \implode('-', $parts) . \mb_substr(
-                    self::$pathInfo,
-                    \mb_strlen($matches['controller'])
-                );
-            }
+            self::$pathInfo = self::translateLegacyControllerName(self::$pathInfo);
         }
 
         return self::$pathInfo;
@@ -392,6 +378,27 @@ final class RouteHandler extends SingletonFactory
      */
     public static function overridePathInfo(string $pathInfo): void
     {
-        self::$pathInfo = $pathInfo;
+        self::$pathInfo = self::translateLegacyControllerName($pathInfo);
+    }
+
+    /**
+     * Translates legacy controller names (e.g. `BoardList`) into their URL
+     * representation (e.g. `board-list`).
+     */
+    private static function translateLegacyControllerName(string $pathInfo): string
+    {
+        if (!\preg_match('~^(?P<controller>(?:[A-Z]+[a-z0-9]+)+)(?:/|$)~', $pathInfo, $matches)) {
+            return $pathInfo;
+        }
+
+        $parts = \preg_split(
+            '~([A-Z]+[a-z0-9]+)~',
+            $matches['controller'],
+            -1,
+            \PREG_SPLIT_DELIM_CAPTURE | \PREG_SPLIT_NO_EMPTY
+        );
+        $parts = \array_map('strtolower', $parts);
+
+        return \implode('-', $parts) . \mb_substr($pathInfo, \mb_strlen($matches['controller']));
     }
 }
