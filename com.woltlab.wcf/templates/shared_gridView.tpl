@@ -36,7 +36,7 @@
 	{/if}
 	
 	<div class="gridView__tableContainer">
-		<table class="gridView__table" id="{$view->getID()}_table"{if !$view->countRows()} hidden{/if}>
+		<table class="gridView__table" id="{$view->getID()}_table" data-selection-key="{$view->getSelectionKey()}"{if !$view->countRows()} hidden{/if}>
 			<thead>
 				<tr class="gridView__headerRow">
 					{if $view->hasBulkInteractions()}

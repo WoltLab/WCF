@@ -632,6 +632,24 @@ abstract class AbstractGridView
     }
 
     /**
+     * Returns the key used to store the selected items in the browser.
+     *
+     * Unlike `getID()` this value must be stable across requests, otherwise the
+     * selection is lost whenever the page is loaded again.
+     */
+    public function getSelectionKey(): string
+    {
+        $key = \str_replace('\\', '_', static::class);
+
+        $parameters = $this->getParameters();
+        if ($parameters !== []) {
+            $key .= '_' . \sha1(\serialize($parameters));
+        }
+
+        return $key;
+    }
+
+    /**
      * Sets the base url of the grid view.
      */
     public function setBaseUrl(string $url): void

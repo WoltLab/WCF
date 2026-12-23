@@ -127,18 +127,20 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Core", "WoltLabSuite/C
             const selectedIds = this.getSelectedIds();
             this.#viewElement.querySelectorAll(".listView__item").forEach((item) => {
                 const id = parseInt(item.dataset.objectId);
-                if (!selectedIds.includes(id)) {
-                    return;
-                }
                 const checkbox = item.querySelector(".listView__selectItem");
                 if (checkbox) {
-                    checkbox.checked = true;
+                    // Browsers may restore the state of checkboxes when navigating back,
+                    // the stored selection takes precedence.
+                    checkbox.checked = selectedIds.includes(id);
                 }
             });
             this.#change(undefined, true);
         }
         #getStorageKey() {
-            return (0, Core_1.getStoragePrefix)() + `listView-${this.#viewElement.id}-selection`;
+            // The id is different for each request, it is only used as a fallback for
+            // customized templates that do not provide the selection key.
+            const key = this.#viewElement.dataset.selectionKey ?? this.#viewElement.id;
+            return (0, Core_1.getStoragePrefix)() + `listView-${key}-selection`;
         }
         #updateSelectionBar() {
             const selectedIds = this.getSelectedIds();

@@ -148,13 +148,11 @@ export class Selection extends EventTarget {
 
     this.#table.querySelectorAll(".gridView__row").forEach((row: HTMLElement) => {
       const id = parseInt(row.dataset.objectId!);
-      if (!selectedIds.includes(id)) {
-        return;
-      }
-
       const checkbox = row.querySelector<HTMLInputElement>(".gridView__selectRow");
       if (checkbox) {
-        checkbox.checked = true;
+        // Browsers may restore the state of checkboxes when navigating back,
+        // the stored selection takes precedence.
+        checkbox.checked = selectedIds.includes(id);
       }
     });
 
@@ -162,7 +160,11 @@ export class Selection extends EventTarget {
   }
 
   #getStorageKey(): string {
-    return getStoragePrefix() + `gridView-${this.#table.id}-selection`;
+    // The id is different for each request, it is only used as a fallback for
+    // customized templates that do not provide the selection key.
+    const key = this.#table.dataset.selectionKey ?? this.#table.id;
+
+    return getStoragePrefix() + `gridView-${key}-selection`;
   }
 
   #updateSelectionBar(): void {
