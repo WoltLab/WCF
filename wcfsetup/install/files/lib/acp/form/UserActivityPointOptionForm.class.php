@@ -3,21 +3,24 @@
 namespace wcf\acp\form;
 
 use wcf\data\object\type\ObjectType;
+use wcf\data\object\type\ObjectTypeAction;
 use wcf\data\object\type\ObjectTypeCache;
-use wcf\data\object\type\ObjectTypeEditor;
 use wcf\form\AbstractForm;
-use wcf\system\exception\UserInputException;
-use wcf\system\WCF;
-use wcf\util\ArrayUtil;
+use wcf\form\AbstractFormBuilderForm;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\IntegerFormField;
+use wcf\system\form\builder\IFormDocument;
 
 /**
  * Provides the user activity point option form.
  *
- * @author  Tim Duesterhus
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Tim Duesterhus, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @extends AbstractFormBuilderForm<null>
  */
-class UserActivityPointOptionForm extends AbstractForm
+class UserActivityPointOptionForm extends AbstractFormBuilderForm
 {
     /**
      * @inheritDoc
@@ -29,83 +32,77 @@ class UserActivityPointOptionForm extends AbstractForm
      */
     public $neededPermissions = ['admin.user.canEditActivityPoints'];
 
-    /**
-     * points to objectType
-     * @var int[]
-     */
-    public $points = [];
-
-    /**
-     * valid object types
-     * @var ObjectType[]
-     */
-    public $objectTypes = [];
-
     #[\Override]
-    public function readFormParameters()
+    protected function createForm()
     {
-        parent::readFormParameters();
+        parent::createForm();
 
-        if (isset($_POST['points']) && \is_array($_POST['points'])) {
-            $this->points = ArrayUtil::toIntegerArray($_POST['points']);
-        }
+        $this->form->formMode(IFormDocument::FORM_MODE_UPDATE);
+
+        $this->form->appendChild(
+            FormContainer::create('pointsPerObject')
+                ->label('wcf.user.activityPoint.pointsPerObject')
+                ->appendChildren(\array_map(
+                    $this->getPointsFormField(...),
+                    \array_values($this->getObjectTypes())
+                ))
+        );
     }
 
-    #[\Override]
-    public function validate()
+    private function getPointsFormField(ObjectType $objectType): IntegerFormField
     {
-        parent::validate();
-
-        foreach ($this->points as $objectTypeID => $points) {
-            if ($points < 0) {
-                throw new UserInputException($objectTypeID, 'greaterThan');
-            }
-        }
+        return IntegerFormField::create($this->getFieldID($objectType))
+            ->label('wcf.user.activityPoint.objectType.' . $objectType->objectType)
+            ->required()
+            ->minimum(0)
+            ->value((int)$objectType->points);
     }
 
-    #[\Override]
-    public function readData()
+    private function getFieldID(ObjectType $objectType): string
     {
-        $this->objectTypes = ObjectTypeCache::getInstance()->getObjectTypes('com.woltlab.wcf.user.activityPointEvent');
-        if ($_POST === []) {
-            foreach ($this->objectTypes as $objectType) {
-                $this->points[$objectType->objectTypeID] = $objectType->points;
-            }
-        }
+        return 'points' . $objectType->objectTypeID;
+    }
 
-        parent::readData();
+    /**
+     * @return array<string, ObjectType>
+     */
+    private function getObjectTypes(): array
+    {
+        return ObjectTypeCache::getInstance()->getObjectTypes('com.woltlab.wcf.user.activityPointEvent');
     }
 
     #[\Override]
     public function save()
     {
-        parent::save();
+        AbstractForm::save();
 
-        foreach ($this->objectTypes as $objectType) {
-            if (!isset($this->points[$objectType->objectTypeID])) {
+        foreach ($this->getObjectTypes() as $objectType) {
+            $points = $this->form->getFormField($this->getFieldID($objectType))?->getSaveValue();
+
+            // Every update rebuilds the object type cache.
+            if ($points === null || $points === (int)$objectType->points) {
                 continue;
             }
-            $editor = new ObjectTypeEditor($objectType);
-            $data = $objectType->additionalData;
-            $data['points'] = $this->points[$objectType->objectTypeID];
-            $editor->update(['additionalData' => \serialize($data)]);
+
+            $additionalData = $objectType->additionalData;
+            $additionalData['points'] = $points;
+
+            new ObjectTypeAction([$objectType], 'update', [
+                'data' => [
+                    'additionalData' => \serialize($additionalData),
+                ],
+            ])->executeAction();
         }
 
-        ObjectTypeEditor::resetCache();
-
         $this->saved();
-
-        WCF::getTPL()->assign('success', true);
     }
 
     #[\Override]
-    public function assignVariables()
+    public function saved()
     {
-        parent::assignVariables();
+        AbstractForm::saved();
 
-        WCF::getTPL()->assign([
-            'objectTypes' => $this->objectTypes,
-            'points' => $this->points,
-        ]);
+        // The form must not be rebuilt, `ObjectTypeCache` still returns the previous points in this request.
+        $this->form->showSuccessMessage();
     }
 }
