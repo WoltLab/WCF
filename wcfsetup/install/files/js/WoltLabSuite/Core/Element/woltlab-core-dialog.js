@@ -86,7 +86,7 @@ define(["require", "exports", "tslib", "tabbable", "../Dom/Util", "../Helper/Pag
          */
         #updateContentFocusability() {
             const isScrollable = this.#content.scrollHeight > this.#content.clientHeight;
-            if (isScrollable && (0, tabbable_1.tabbable)(this.#content).length === 0) {
+            if (isScrollable && !this.#hasTabbableContent()) {
                 // Writing an unchanged value would still notify the mutation observer.
                 if (this.#content.getAttribute("tabindex") !== "0") {
                     this.#content.tabIndex = 0;
@@ -95,6 +95,18 @@ define(["require", "exports", "tslib", "tabbable", "../Dom/Util", "../Helper/Pag
             else {
                 this.#content.removeAttribute("tabindex");
             }
+        }
+        /**
+         * Stops at the first match, because `tabbable()` evaluates the styles of all
+         * candidates, which can block Safari for seconds if there are many of them.
+         */
+        #hasTabbableContent() {
+            for (const element of this.#content.querySelectorAll("*")) {
+                if ((0, tabbable_1.isTabbable)(element)) {
+                    return true;
+                }
+            }
+            return false;
         }
         close() {
             this.#dialog.close();

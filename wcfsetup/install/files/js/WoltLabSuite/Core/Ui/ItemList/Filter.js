@@ -17,7 +17,6 @@ define(["require", "exports", "tslib", "../../Core", "../../Dom/Util", "WoltLabS
         _dropdownId = "";
         _dropdown = undefined;
         _element;
-        _fragment = undefined;
         _input;
         _items = new Set();
         _options;
@@ -166,17 +165,13 @@ define(["require", "exports", "tslib", "../../Core", "../../Dom/Util", "WoltLabS
             else {
                 this._clearButton.classList.add("disabled");
             }
-            if (!this._fragment) {
-                this._fragment = document.createDocumentFragment();
-            }
-            // move list into fragment before editing items, increases performance
-            // by avoiding the browser to perform repaint/layout over and over again
-            this._fragment.appendChild(this._element);
             if (!this._items.size) {
                 this._buildItems();
             }
             const regexp = new RegExp("(" + StringUtil.escapeRegExp(value) + ")", "i");
             let hasVisibleItems = value === "";
+            // The items are updated in place, because detaching the list discards the
+            // computed styles of every item, which is expensive for long lists in Safari.
             this._items.forEach((item) => {
                 if (value === "") {
                     item.span.textContent = item.text;
@@ -196,12 +191,7 @@ define(["require", "exports", "tslib", "../../Core", "../../Dom/Util", "WoltLabS
                     }
                 }
             });
-            if (this._options.filterPosition === "bottom") {
-                this._container.insertAdjacentElement("afterbegin", this._element);
-            }
-            else {
-                this._container.insertAdjacentElement("beforeend", this._element);
-            }
+            this._element.scrollTop = 0;
             this._value = value;
             Util_1.default.innerError(this._container, hasVisibleItems ? false : (0, Language_1.getPhrase)("wcf.global.filter.error.noMatches"));
             this._element.dispatchEvent(new CustomEvent("itemListFilter:change"));

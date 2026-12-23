@@ -10,7 +10,7 @@
  * @since 6.0
  */
 
-import { tabbable } from "tabbable";
+import { isTabbable, tabbable } from "tabbable";
 import DomUtil from "../Dom/Util";
 import { adoptPageOverlayContainer, releasePageOverlayContainer } from "../Helper/PageOverlay";
 import { getPhrase } from "WoltLabSuite/Core/Language";
@@ -124,7 +124,7 @@ export class WoltlabCoreDialogElement extends HTMLElement {
    */
   #updateContentFocusability(): void {
     const isScrollable = this.#content.scrollHeight > this.#content.clientHeight;
-    if (isScrollable && tabbable(this.#content).length === 0) {
+    if (isScrollable && !this.#hasTabbableContent()) {
       // Writing an unchanged value would still notify the mutation observer.
       if (this.#content.getAttribute("tabindex") !== "0") {
         this.#content.tabIndex = 0;
@@ -132,6 +132,20 @@ export class WoltlabCoreDialogElement extends HTMLElement {
     } else {
       this.#content.removeAttribute("tabindex");
     }
+  }
+
+  /**
+   * Stops at the first match, because `tabbable()` evaluates the styles of all
+   * candidates, which can block Safari for seconds if there are many of them.
+   */
+  #hasTabbableContent(): boolean {
+    for (const element of this.#content.querySelectorAll("*")) {
+      if (isTabbable(element)) {
+        return true;
+      }
+    }
+
+    return false;
   }
 
   close(): void {
