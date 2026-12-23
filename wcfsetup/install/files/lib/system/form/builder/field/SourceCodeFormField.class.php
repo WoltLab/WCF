@@ -29,6 +29,8 @@ final class SourceCodeFormField extends AbstractFormField implements
 
     protected ?string $language = null;
 
+    private int $scrollOffset = 0;
+
     /**
      * @inheritDoc
      */
@@ -160,8 +162,9 @@ final class SourceCodeFormField extends AbstractFormField implements
         'yaml-frontmatter',
         'z80',
 
-        // Additional language added/supported by us.
+        // Additional languages added/supported by us.
         'smartymixed',
+        'text/x-scss',
     ];
 
     /**
@@ -199,7 +202,22 @@ final class SourceCodeFormField extends AbstractFormField implements
             $this->value = $this->getDocument()->getRequestData($this->getPrefixedId());
         }
 
+        $scrollOffsetId = $this->getPrefixedId() . '_scrollOffset';
+        if ($this->getDocument()->hasRequestData($scrollOffsetId)) {
+            $this->scrollOffset = (int)$this->getDocument()->getRequestData($scrollOffsetId);
+        }
+
         return $this;
+    }
+
+    /**
+     * Returns the scroll offset of the editor at the time the form was submitted.
+     *
+     * @since 6.3
+     */
+    public function getScrollOffset(): int
+    {
+        return $this->scrollOffset;
     }
 
     #[\Override]

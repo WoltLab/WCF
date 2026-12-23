@@ -5,5 +5,6 @@
 	*}{if $field->isImmutable()} disabled{/if}{*
 	*}{foreach from=$field->getFieldAttributes() key='attributeName' item='attributeValue'} {$attributeName}="{$attributeValue}"{/foreach}{*
 *}>{$field->getValue()}</textarea>
+<input type="hidden" class="codeMirrorScrollOffset" name="{$field->getPrefixedId()}_scrollOffset" value="{$field->getScrollOffset()}">
 
 {include file='shared_codemirror' codemirrorMode=$field->getLanguage() codemirrorSelector='#'|concat:$field->getPrefixedId()}

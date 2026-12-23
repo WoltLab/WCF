@@ -3,22 +3,28 @@
 namespace wcf\acp\form;
 
 use wcf\form\AbstractForm;
-use wcf\system\exception\UserInputException;
+use wcf\form\AbstractFormBuilderForm;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\SourceCodeFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
+use wcf\system\form\builder\IFormDocument;
 use wcf\system\registry\RegistryHandler;
 use wcf\system\style\StyleCompiler;
 use wcf\system\style\StyleHandler;
-use wcf\system\WCF;
 use wcf\util\FileUtil;
 use wcf\util\StringUtil;
 
 /**
  * Shows the form input for global style values.
  *
- * @author  Alexander Ebert
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Alexander Ebert, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @extends AbstractFormBuilderForm<null>
  */
-class StyleGlobalValuesForm extends AbstractForm
+final class StyleGlobalValuesForm extends AbstractFormBuilderForm
 {
     /**
      * @inheritDoc
@@ -30,146 +36,158 @@ class StyleGlobalValuesForm extends AbstractForm
      */
     public $neededPermissions = ['admin.style.canManageStyle'];
 
-    /**
-     * global SCSS styles
-     * @var string
-     */
-    public $styles = '';
-
-    /**
-     * current scroll offset before submitting the form
-     * @var int
-     */
-    public $stylesScrollOffset = 0;
-
-    /**
-     * @var ?string
-     */
-    public $styleTestFileDir;
+    private ?string $styleTestFileDir = null;
 
     #[\Override]
-    public function readFormParameters()
+    protected function createForm(): void
     {
-        parent::readFormParameters();
+        parent::createForm();
 
-        if (isset($_POST['styles'])) {
-            $this->styles = StringUtil::unifyNewlines(StringUtil::trim($_POST['styles']));
-        }
-        if (isset($_POST['stylesScrollOffset'])) {
-            $this->stylesScrollOffset = \intval($_POST['stylesScrollOffset']);
-        }
+        $this->form->formMode(IFormDocument::FORM_MODE_UPDATE);
+
+        $this->form->appendChild(
+            FormContainer::create('general')
+                ->appendChild(
+                    SourceCodeFormField::create('styles')
+                        ->label('wcf.acp.style.globalValues.input')
+                        ->language('text/x-scss')
+                        ->value((string)RegistryHandler::getInstance()->get(
+                            'com.woltlab.wcf',
+                            StyleCompiler::REGISTRY_GLOBAL_VALUES
+                        ))
+                        ->addValidator(new FormFieldValidator(
+                            'stylesValidator',
+                            $this->validateStyles(...)
+                        ))
+                )
+        );
     }
 
-    #[\Override]
-    public function readData()
+    private function validateStyles(SourceCodeFormField $formField): void
     {
-        parent::readData();
-
-        if ($_POST === []) {
-            $this->styles = (string)RegistryHandler::getInstance()->get(
-                'com.woltlab.wcf',
-                StyleCompiler::REGISTRY_GLOBAL_VALUES
-            );
+        // Due to performance issues we can only compile the default style and check,
+        // whether there are syntax issues.
+        $defaultStyle = StyleHandler::getInstance()->getDefaultStyle();
+        if ($defaultStyle === null) {
+            return;
         }
-    }
-
-    #[\Override]
-    public function validate()
-    {
-        parent::validate();
 
         $tmpFile = FileUtil::getTemporaryFilename('styleGlobalValues_', '.scss');
-        \file_put_contents($tmpFile, $this->styles);
+        \file_put_contents($tmpFile, $this->getStyles($formField));
 
         try {
-            // Due to performance issues we can only compile the default style and check,
-            // whether there are syntax issues.
-            $defaultStyle = StyleHandler::getInstance()->getDefaultStyle();
-            if ($defaultStyle !== null) {
-                $this->styleTestFileDir = FileUtil::getTemporaryFilename('style_');
-                FileUtil::makePath($this->styleTestFileDir);
+            $this->styleTestFileDir = FileUtil::getTemporaryFilename('style_');
+            FileUtil::makePath($this->styleTestFileDir);
 
-                $errorMessage = StyleCompiler::getInstance()->testStyle(
-                    $this->styleTestFileDir,
-                    $defaultStyle->styleName,
-                    $defaultStyle->imagePath,
-                    $defaultStyle->getVariables(),
-                    $tmpFile,
-                );
+            $exception = StyleCompiler::getInstance()->testStyle(
+                $this->styleTestFileDir,
+                $defaultStyle->styleName,
+                $defaultStyle->imagePath,
+                $defaultStyle->getVariables(),
+                $tmpFile,
+            );
 
-                if ($errorMessage !== null) {
-                    \rmdir($this->styleTestFileDir);
+            if ($exception !== null) {
+                \rmdir($this->styleTestFileDir);
 
-                    throw new UserInputException('styles', [
-                        'message' => \str_replace($tmpFile, '', $errorMessage->getMessage()),
-                    ]);
-                }
+                $formField->addValidationError(new FormFieldValidationError(
+                    'compileError',
+                    'wcf.acp.style.globalValues.input.error',
+                    [
+                        'errorType' => [
+                            'message' => \str_replace($tmpFile, '', $exception->getMessage()),
+                        ],
+                    ]
+                ));
             }
         } finally {
             \unlink($tmpFile);
         }
     }
 
-    #[\Override]
-    public function save()
+    private function getStyles(SourceCodeFormField $formField): string
     {
-        parent::save();
-
-        if (empty($this->styles)) {
-            RegistryHandler::getInstance()->delete('com.woltlab.wcf', StyleCompiler::REGISTRY_GLOBAL_VALUES);
-
-            if (\file_exists(\WCF_DIR . StyleCompiler::FILE_GLOBAL_VALUES)) {
-                \unlink(\WCF_DIR . StyleCompiler::FILE_GLOBAL_VALUES);
-            }
-        } else {
-            RegistryHandler::getInstance()->set(
-                'com.woltlab.wcf',
-                StyleCompiler::REGISTRY_GLOBAL_VALUES,
-                $this->styles
-            );
-
-            \file_put_contents(
-                \WCF_DIR . StyleCompiler::FILE_GLOBAL_VALUES,
-                "/*\n\n  DO NOT EDIT THIS FILE!\n\n  dynamic global SCSS values, generated at " . \date(
-                    'r',
-                    \TIME_NOW
-                ) . "\n\n*/\n\n" . $this->styles
-            );
-        }
-
-        // call saved event
-        $this->saved();
-
-        // reset stylesheets
-        StyleHandler::resetStylesheets(false);
-
-        // save compiled style
-        $defaultStyle = StyleHandler::getInstance()->getDefaultStyle();
-        if (
-            $defaultStyle !== null
-            && $this->styleTestFileDir !== null
-            && \file_exists($this->styleTestFileDir . '/style.css')
-        ) {
-            $styleFilename = StyleCompiler::getFilenameForStyle($defaultStyle);
-            \rename($this->styleTestFileDir . '/style.css', $styleFilename . '.css');
-            if (\file_exists($this->styleTestFileDir . '/style-preload.json')) {
-                \rename($this->styleTestFileDir . '/style-preload.json', $styleFilename . '-preload.json');
-            }
-
-            \rmdir($this->styleTestFileDir);
-        }
-
-        WCF::getTPL()->assign('success', true);
+        return StringUtil::unifyNewlines(StringUtil::trim((string)$formField->getValue()));
     }
 
     #[\Override]
-    public function assignVariables()
+    public function save(): void
     {
-        parent::assignVariables();
+        AbstractForm::save();
 
-        WCF::getTPL()->assign([
-            'styles' => $this->styles,
-            'stylesScrollOffset' => $this->stylesScrollOffset,
-        ]);
+        $formField = $this->form->getFormField('styles');
+        \assert($formField instanceof SourceCodeFormField);
+
+        $styles = $this->getStyles($formField);
+        $formField->value($styles);
+
+        $this->storeStyles($styles);
+
+        $this->saved();
+
+        StyleHandler::resetStylesheets(false);
+
+        $this->storeCompiledStyle();
+    }
+
+    private function storeStyles(string $styles): void
+    {
+        $filename = \WCF_DIR . StyleCompiler::FILE_GLOBAL_VALUES;
+
+        if ($styles === '') {
+            RegistryHandler::getInstance()->delete('com.woltlab.wcf', StyleCompiler::REGISTRY_GLOBAL_VALUES);
+
+            if (\file_exists($filename)) {
+                \unlink($filename);
+            }
+
+            return;
+        }
+
+        RegistryHandler::getInstance()->set(
+            'com.woltlab.wcf',
+            StyleCompiler::REGISTRY_GLOBAL_VALUES,
+            $styles
+        );
+
+        \file_put_contents(
+            $filename,
+            "/*\n\n  DO NOT EDIT THIS FILE!\n\n  dynamic global SCSS values, generated at " . \date(
+                'r',
+                \TIME_NOW
+            ) . "\n\n*/\n\n" . $styles
+        );
+    }
+
+    /**
+     * Reuses the stylesheet that was compiled during the validation.
+     */
+    private function storeCompiledStyle(): void
+    {
+        $defaultStyle = StyleHandler::getInstance()->getDefaultStyle();
+        if (
+            $defaultStyle === null
+            || $this->styleTestFileDir === null
+            || !\file_exists($this->styleTestFileDir . '/style.css')
+        ) {
+            return;
+        }
+
+        $styleFilename = StyleCompiler::getFilenameForStyle($defaultStyle);
+        \rename($this->styleTestFileDir . '/style.css', $styleFilename . '.css');
+        if (\file_exists($this->styleTestFileDir . '/style-preload.json')) {
+            \rename($this->styleTestFileDir . '/style-preload.json', $styleFilename . '-preload.json');
+        }
+
+        \rmdir($this->styleTestFileDir);
+    }
+
+    #[\Override]
+    public function saved(): void
+    {
+        AbstractForm::saved();
+
+        // Rebuilding the form would discard the scroll offset of the editor.
+        $this->form->showSuccessMessage();
     }
 }
