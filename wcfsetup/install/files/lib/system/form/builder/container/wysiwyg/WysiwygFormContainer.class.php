@@ -49,7 +49,7 @@ class WysiwygFormContainer extends FormContainer implements IBuilderNode
      * @var ?array{
      *  objectType: string,
      *  parentObjectID: int,
-     *  objectID: int,
+     *  objectID: ?int,
      * }
      */
     protected $attachmentData;
@@ -231,7 +231,7 @@ class WysiwygFormContainer extends FormContainer implements IBuilderNode
      *
      * @param null|string $objectType name of attachment object type or `null` to unset previous attachment data
      * @param int $parentObjectID id of the parent of the object the attachments belong to or `0` if no such parent exists
-     * @param ?int $objectID id of the object the attachments belong to
+     * @param ?int $objectID id of the object the attachments belong to, `0` if this object does not exist yet or `null` to use the id of the form's object
      * @throws  \BadMethodCallException         if the attachment form field has already been initialized
      */
     public function attachmentData(?string $objectType = null, int $parentObjectID = 0, ?int $objectID = null): static
@@ -709,7 +709,7 @@ class WysiwygFormContainer extends FormContainer implements IBuilderNode
             $this->attachmentField->attachmentHandler(
                 new AttachmentHandler(
                     $this->attachmentData['objectType'],
-                    $this->attachmentData['objectID'] ?: $this->getObjectId(),
+                    $this->attachmentData['objectID'] ?? $this->getObjectId(),
                     '.',
                     $this->attachmentData['parentObjectID']
                 )

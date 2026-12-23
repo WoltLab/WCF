@@ -21,11 +21,15 @@ use wcf\system\file\processor\FileProcessor;
  */
 final class CopyAttachments
 {
+    /**
+     * @param ?non-empty-list<int> $attachmentIDs limits the copied attachments, `null` copies all attachments of the source object
+     */
     public function __construct(
         private readonly string $sourceObjectType,
         private readonly int $sourceObjectID,
         private readonly string $targetObjectType,
         private readonly int $targetObjectID,
+        private readonly ?array $attachmentIDs = null,
     ) {}
 
     /**
@@ -62,6 +66,9 @@ final class CopyAttachments
         $attachmentList = new AttachmentList();
         $attachmentList->getConditionBuilder()->add("attachment.objectTypeID = ?", [$sourceObjectType->objectTypeID]);
         $attachmentList->getConditionBuilder()->add("attachment.objectID = ?", [$sourceObjectID]);
+        if ($this->attachmentIDs !== null) {
+            $attachmentList->getConditionBuilder()->add("attachment.attachmentID IN (?)", [$this->attachmentIDs]);
+        }
         $attachmentList->readObjects();
 
         return $attachmentList->getObjects();
