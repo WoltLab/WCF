@@ -3,30 +3,32 @@
 namespace wcf\acp\form;
 
 use Laminas\Diactoros\Uri;
+use wcf\command\package\update\server\CreatePackageUpdateServer;
+use wcf\command\package\update\server\UpdatePackageUpdateServer;
+use wcf\data\DatabaseObjectBuilder;
 use wcf\data\package\update\server\PackageUpdateServer;
-use wcf\data\package\update\server\PackageUpdateServerAction;
+use wcf\data\package\update\server\PackageUpdateServerBuilder;
 use wcf\data\package\update\server\PackageUpdateServerList;
-use wcf\form\AbstractFormBuilderForm;
+use wcf\form\AbstractDatabaseObjectBuilderForm;
 use wcf\system\form\builder\container\FormContainer;
-use wcf\system\form\builder\data\processor\CustomFormDataProcessor;
 use wcf\system\form\builder\field\BooleanFormField;
+use wcf\system\form\builder\field\IFormField;
 use wcf\system\form\builder\field\PasswordFormField;
 use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\builder\field\UrlFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
-use wcf\system\form\builder\IFormDocument;
 
 /**
  * Shows the server add form.
  *
  * @author      Marcel Werk
- * @copyright   2001-2025 WoltLab GmbH
+ * @copyright   2001-2026 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
- * @extends AbstractFormBuilderForm<PackageUpdateServer>
+ * @extends AbstractDatabaseObjectBuilderForm<PackageUpdateServer, PackageUpdateServerBuilder>
  */
-class PackageUpdateServerAddForm extends AbstractFormBuilderForm
+class PackageUpdateServerAddForm extends AbstractDatabaseObjectBuilderForm
 {
     /**
      * @inheritDoc
@@ -38,18 +40,30 @@ class PackageUpdateServerAddForm extends AbstractFormBuilderForm
      */
     public $neededPermissions = ['admin.configuration.package.canEditServer'];
 
-    /**
-     * @inheritDoc
-     */
-    public $objectActionClass = PackageUpdateServerAction::class;
-
-    /**
-     * @inheritDoc
-     */
-    public $objectEditLinkController = PackageUpdateServerEditForm::class;
+    public string $objectEditLinkController = PackageUpdateServerEditForm::class;
 
     #[\Override]
-    protected function createForm()
+    protected function getDatabaseObjectBuilder(): PackageUpdateServerBuilder
+    {
+        if ($this->formObject !== null) {
+            return PackageUpdateServerBuilder::forUpdate($this->formObject);
+        }
+
+        return PackageUpdateServerBuilder::forCreate();
+    }
+
+    #[\Override]
+    protected function getCommand(DatabaseObjectBuilder $builder): callable
+    {
+        if ($this->formObject !== null) {
+            return new UpdatePackageUpdateServer($builder);
+        }
+
+        return new CreatePackageUpdateServer($builder);
+    }
+
+    #[\Override]
+    protected function createForm(): void
     {
         parent::createForm();
 
@@ -60,6 +74,19 @@ class PackageUpdateServerAddForm extends AbstractFormBuilderForm
                         ->label('wcf.acp.updateServer.serverURL')
                         ->required()
                         ->autoFocus()
+                        ->maximumLength(255)
+                        ->saveValueCallback(static function (PackageUpdateServerBuilder $builder, UrlFormField $field) {
+                            // The server URL cannot be modified.
+                            if ($field->isImmutable()) {
+                                return;
+                            }
+
+                            // This ensures that the URL is well-formed.
+                            $builder->setServerURL((string)new Uri($field->getSaveValue()));
+                        })
+                        ->loadValueCallback(static function (PackageUpdateServer $object, IFormField $field) {
+                            $field->value($object->serverURL);
+                        })
                         ->addValidator(
                             new FormFieldValidator('serverUrlValidator', function (UrlFormField $formField) {
                                 try {
@@ -137,36 +164,44 @@ class PackageUpdateServerAddForm extends AbstractFormBuilderForm
                     TextFormField::create('loginUsername')
                         ->label('wcf.acp.updateServer.loginUsername')
                         ->description('wcf.acp.updateServer.loginUsername.description')
-                        ->addFieldClass('medium'),
+                        ->addFieldClass('medium')
+                        ->maximumLength(255)
+                        ->loadValueCallback(static function (PackageUpdateServer $object, IFormField $field) {
+                            $field->value($object->loginUsername);
+                        }),
                     PasswordFormField::create('loginPassword')
                         ->label('wcf.acp.updateServer.loginPassword')
                         ->description('wcf.acp.updateServer.loginPassword.description')
                         ->addFieldClass('medium')
                         ->passwordStrengthMeter(false)
-                        ->autoComplete('off'),
+                        ->autoComplete('off')
+                        ->maximumLength(255)
+                        // Saves the username too, both values are only valid together.
+                        ->saveValueCallback(function (PackageUpdateServerBuilder $builder, PasswordFormField $field) {
+                            $username = $field->getDocument()->getFormField('loginUsername')->getSaveValue() ?? '';
+                            $password = $field->getSaveValue() ?? '';
+
+                            // The stored password is not displayed, therefore an empty
+                            // value means that it has not been changed.
+                            if ($password === '' && $username === $this->formObject?->loginUsername) {
+                                return;
+                            }
+
+                            $builder->setLogin($username, $password);
+                        })
+                        ->loadValueCallback(static function () {
+                            // The stored password must never be sent to the browser.
+                        }),
                     BooleanFormField::create('isDisabled')
-                        ->label('wcf.acp.updateServer.isDisabled'),
+                        ->label('wcf.acp.updateServer.isDisabled')
+                        ->saveValueCallback(static function (PackageUpdateServerBuilder $builder, IFormField $field) {
+                            $builder->setIsDisabled($field->getSaveValue() === 1);
+                        })
+                        ->loadValueCallback(static function (PackageUpdateServer $object, IFormField $field) {
+                            $field->value($object->isDisabled);
+                        }),
                 ]),
         ]);
-    }
-
-    #[\Override]
-    public function finalizeForm()
-    {
-        parent::finalizeForm();
-
-        $this->form->getDataHandler()->addProcessor(
-            new CustomFormDataProcessor(
-                'saveServerProcessor',
-                function (IFormDocument $document, array $parameters) {
-                    // This ensures that the URL is well-formed.
-                    $uri = new Uri($parameters['data']['serverURL']);
-                    $parameters['data']['serverURL'] = (string)$uri;
-
-                    return $parameters;
-                }
-            )
-        );
     }
 
     /**

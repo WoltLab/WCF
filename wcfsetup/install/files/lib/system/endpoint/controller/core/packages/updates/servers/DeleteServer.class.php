@@ -5,8 +5,8 @@ namespace wcf\system\endpoint\controller\core\packages\updates\servers;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use wcf\command\package\update\server\DeletePackageUpdateServer;
 use wcf\data\package\update\server\PackageUpdateServer;
-use wcf\data\package\update\server\PackageUpdateServerAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
@@ -31,7 +31,7 @@ final class DeleteServer implements IController
 
         $this->assertServerCanBeDeleted($server);
 
-        new PackageUpdateServerAction([$server], 'delete')->executeAction();
+        new DeletePackageUpdateServer($server)();
 
         return new JsonResponse([]);
     }

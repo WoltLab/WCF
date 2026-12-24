@@ -3,8 +3,9 @@
 namespace wcf\command\package\update\server;
 
 use wcf\data\package\update\server\PackageUpdateServer;
-use wcf\data\package\update\server\PackageUpdateServerEditor;
+use wcf\data\package\update\server\PackageUpdateServerBuilder;
 use wcf\event\package\update\server\PackageUpdateServerEnabled;
+use wcf\system\cache\builder\PackageUpdateCacheBuilder;
 use wcf\system\event\EventHandler;
 
 /**
@@ -21,13 +22,13 @@ final class EnablePackageUpdateServer
 
     public function __invoke(): void
     {
-        new PackageUpdateServerEditor($this->server)->update([
-            'isDisabled' => 0,
-        ]);
+        $server = PackageUpdateServerBuilder::forUpdate($this->server)
+            ->setIsDisabled(false)
+            ->update();
 
-        PackageUpdateServerEditor::resetCache();
+        PackageUpdateCacheBuilder::getInstance()->reset();
 
-        $event = new PackageUpdateServerEnabled($this->server);
+        $event = new PackageUpdateServerEnabled($server);
         EventHandler::getInstance()->fire($event);
     }
 }

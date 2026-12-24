@@ -6,9 +6,10 @@ use GuzzleHttp\Exception\ConnectException;
 use Laminas\Diactoros\Response\RedirectResponse;
 use Psr\Http\Client\ClientExceptionInterface;
 use wcf\acp\action\FirstTimeSetupAction;
+use wcf\command\package\update\server\UpdatePackageUpdateServer;
 use wcf\data\option\Option;
 use wcf\data\option\OptionAction;
-use wcf\data\package\update\server\PackageUpdateServerAction;
+use wcf\data\package\update\server\PackageUpdateServerBuilder;
 use wcf\data\package\update\server\PackageUpdateServerList;
 use wcf\form\AbstractForm;
 use wcf\form\AbstractFormBuilderForm;
@@ -135,17 +136,10 @@ final class FirstTimeSetupLicenseForm extends AbstractFormBuilderForm
                     continue;
                 }
 
-                $objectAction = new PackageUpdateServerAction(
-                    [$packageServer],
-                    'update',
-                    [
-                        'data' => [
-                            'loginUsername' => $data['data']['licenseNo'],
-                            'loginPassword' => $data['data']['serialNo'],
-                        ],
-                    ]
-                );
-                $objectAction->executeAction();
+                new UpdatePackageUpdateServer(
+                    PackageUpdateServerBuilder::forUpdate($packageServer)
+                        ->setLogin($data['data']['licenseNo'], $data['data']['serialNo'])
+                )();
             }
         }
 

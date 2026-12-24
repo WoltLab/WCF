@@ -3,6 +3,8 @@
 namespace wcf\data\package\update\server;
 
 use Laminas\Diactoros\Uri;
+use wcf\command\package\update\server\CreatePackageUpdateServer;
+use wcf\command\package\update\server\UpdatePackageUpdateServer;
 use wcf\data\DatabaseObject;
 use wcf\data\ITitledObject;
 use wcf\system\cache\builder\PackageUpdateCacheBuilder;
@@ -66,6 +68,11 @@ class PackageUpdateServer extends DatabaseObject implements ITitledObject
 
         parent::handleData($data);
 
+        // There is no server URL to evaluate if the server does not exist.
+        if ($this->packageUpdateServerID === 0) {
+            return;
+        }
+
         $prefix = \ENABLE_ENTERPRISE_MODE !== 0 ? 'cloud/' : '';
         $officialPath = \wcf\getMinorVersion();
         if (self::isUpgradeOverrideEnabled()) {
@@ -123,15 +130,17 @@ class PackageUpdateServer extends DatabaseObject implements ITitledObject
         }
 
         if ($woltlabUpdateServer === null) {
-            $packageServer = PackageUpdateServerEditor::create([
-                'serverURL' => "https://update.woltlab.com/{$officialPath}/",
-            ]);
+            $packageServer = new CreatePackageUpdateServer(
+                PackageUpdateServerBuilder::forCreate()
+                    ->setServerURL("https://update.woltlab.com/{$officialPath}/")
+            )();
             $results[$packageServer->packageUpdateServerID] = $packageServer;
         }
         if ($woltlabStoreServer === null) {
-            $packageServer = PackageUpdateServerEditor::create([
-                'serverURL' => "https://store.woltlab.com/{$officialPath}/",
-            ]);
+            $packageServer = new CreatePackageUpdateServer(
+                PackageUpdateServerBuilder::forCreate()
+                    ->setServerURL("https://store.woltlab.com/{$officialPath}/")
+            )();
             $results[$packageServer->packageUpdateServerID] = $packageServer;
         }
 
@@ -239,13 +248,13 @@ class PackageUpdateServer extends DatabaseObject implements ITitledObject
         WCF::getSession()->register('packageUpdateAuthData', \serialize($packageUpdateAuthData));
 
         if ($saveCredentials) {
-            $serverAction = new PackageUpdateServerAction([$packageUpdateServerID], 'update', [
-                'data' => [
-                    'loginUsername' => $username,
-                    'loginPassword' => $password,
-                ],
-            ]);
-            $serverAction->executeAction();
+            $server = new self($packageUpdateServerID);
+            if ($server->packageUpdateServerID !== 0) {
+                new UpdatePackageUpdateServer(
+                    PackageUpdateServerBuilder::forUpdate($server)
+                        ->setLogin($username, $password)
+                )();
+            }
         }
     }
 

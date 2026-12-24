@@ -4,13 +4,10 @@ namespace wcf\acp\form;
 
 use Laminas\Diactoros\Response\RedirectResponse;
 use wcf\acp\page\PackageUpdateServerListPage;
-use wcf\data\IStorableObject;
 use wcf\data\package\update\server\PackageUpdateServer;
 use wcf\http\Helper;
-use wcf\system\form\builder\data\processor\CustomFormDataProcessor;
 use wcf\system\form\builder\field\PasswordFormField;
 use wcf\system\form\builder\field\UrlFormField;
-use wcf\system\form\builder\IFormDocument;
 use wcf\system\interaction\admin\PackageUpdateServerInteractions;
 use wcf\system\interaction\StandaloneInteractionContextMenuComponent;
 use wcf\system\request\LinkHandler;
@@ -20,7 +17,7 @@ use wcf\system\WCF;
  * Shows the server edit form.
  *
  * @author      Marcel Werk
- * @copyright   2001-2025 WoltLab GmbH
+ * @copyright   2001-2026 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 class PackageUpdateServerEditForm extends PackageUpdateServerAddForm
@@ -30,10 +27,7 @@ class PackageUpdateServerEditForm extends PackageUpdateServerAddForm
      */
     public $activeMenuItem = 'wcf.acp.menu.link.package.server.list';
 
-    /**
-     * @inheritDoc
-     */
-    public $formAction = 'edit';
+    public string $formAction = 'edit';
 
     #[\Override]
     public function readParameters()
@@ -51,7 +45,7 @@ class PackageUpdateServerEditForm extends PackageUpdateServerAddForm
     }
 
     #[\Override]
-    protected function createForm()
+    protected function createForm(): void
     {
         parent::createForm();
 
@@ -66,31 +60,6 @@ class PackageUpdateServerEditForm extends PackageUpdateServerAddForm
             \assert($passwordField instanceof PasswordFormField);
             $passwordField->placeholder('wcf.acp.updateServer.loginPassword.noChange');
         }
-    }
-
-    #[\Override]
-    public function finalizeForm()
-    {
-        parent::finalizeForm();
-
-        $this->form->getDataHandler()->addProcessor(
-            new CustomFormDataProcessor(
-                'editServerProcessor',
-                function (IFormDocument $document, array $parameters) {
-                    if ($parameters['data']['loginUsername'] === $this->formObject->loginUsername && !$parameters['data']['loginPassword']) {
-                        unset($parameters['data']['loginUsername']);
-                        unset($parameters['data']['loginPassword']);
-                    }
-
-                    return $parameters;
-                },
-                function (IFormDocument $document, array $data, IStorableObject $object) {
-                    unset($data['loginPassword']);
-
-                    return $data;
-                }
-            )
-        );
     }
 
     #[\Override]

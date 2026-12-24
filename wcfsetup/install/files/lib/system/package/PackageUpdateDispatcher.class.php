@@ -10,7 +10,7 @@ use GuzzleHttp\RequestOptions;
 use Psr\Http\Client\ClientExceptionInterface;
 use wcf\data\package\Package;
 use wcf\data\package\update\server\PackageUpdateServer;
-use wcf\data\package\update\server\PackageUpdateServerEditor;
+use wcf\data\package\update\server\PackageUpdateServerBuilder;
 use wcf\event\package\PackageUpdateListChanged;
 use wcf\system\cache\builder\PackageUpdateCacheBuilder;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
@@ -117,11 +117,9 @@ final class PackageUpdateDispatcher extends SingletonFactory
 
             if ($errorMessage !== '') {
                 // save error status
-                $updateServerEditor = new PackageUpdateServerEditor($updateServer);
-                $updateServerEditor->update([
-                    'status' => 'offline',
-                    'errorMessage' => $errorMessage,
-                ]);
+                PackageUpdateServerBuilder::forUpdate($updateServer)
+                    ->setOffline($errorMessage)
+                    ->update();
             }
         }
 
@@ -249,19 +247,13 @@ final class PackageUpdateDispatcher extends SingletonFactory
             );
         }
 
-        $data = [
-            'lastUpdateTime' => \TIME_NOW,
-            'status' => 'online',
-            'errorMessage' => '',
-        ];
-
         // check if server indicates support for a newer API
         if ($updateServer->apiVersion !== '3.1' && $response->getHeader('wcf-update-server-api') !== []) {
             $apiVersions = \explode(' ', $response->getHeader('wcf-update-server-api')[0]);
             if (\in_array('3.1', $apiVersions, true)) {
-                $apiVersion = $data['apiVersion'] = '3.1';
+                $apiVersion = '3.1';
             } elseif (\in_array('2.1', $apiVersions, true)) {
-                $apiVersion = $data['apiVersion'] = '2.1';
+                $apiVersion = '2.1';
             }
         }
 
@@ -300,7 +292,6 @@ final class PackageUpdateDispatcher extends SingletonFactory
                 $metaData['list']['lastModified'] = $response->getHeader('last-modified')[0];
             }
         }
-        $data['metaData'] = \serialize($metaData);
 
         unset($request, $response);
 
@@ -319,8 +310,9 @@ final class PackageUpdateDispatcher extends SingletonFactory
         }
 
         // update server status
-        $updateServerEditor = new PackageUpdateServerEditor($updateServer);
-        $updateServerEditor->update($data);
+        PackageUpdateServerBuilder::forUpdate($updateServer)
+            ->setOnline(\TIME_NOW, $apiVersion, $metaData)
+            ->update();
     }
 
     /**
