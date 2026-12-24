@@ -31,9 +31,17 @@ class TemplateGroupEditor extends DatabaseObjectEditor implements IEditableCache
     #[\Override]
     public function update(array $parameters = [])
     {
+        $folderName = $parameters['templateGroupFolderName'] ?? $this->templateGroupFolderName;
+        if ($folderName !== $this->templateGroupFolderName && !TemplateGroup::isCustomFolder($folderName)) {
+            throw new \InvalidArgumentException("Invalid folder name '{$folderName}'.");
+        }
+
         parent::update($parameters);
 
-        if (isset($parameters['templateGroupFolderName']) && ($parameters['templateGroupFolderName'] !== $this->templateGroupFolderName)) {
+        if (
+            $folderName !== $this->templateGroupFolderName
+            && TemplateGroup::isCustomFolder($this->templateGroupFolderName)
+        ) {
             @\rename(
                 \WCF_DIR . 'templates/' . $this->templateGroupFolderName,
                 \WCF_DIR . 'templates/' . $parameters['templateGroupFolderName']
@@ -79,6 +87,11 @@ class TemplateGroupEditor extends DatabaseObjectEditor implements IEditableCache
      */
     public function deleteFolder()
     {
+        // The folder of the default templates must never be deleted.
+        if (!TemplateGroup::isCustomFolder($this->templateGroupFolderName)) {
+            return;
+        }
+
         if (\file_exists(\WCF_DIR . 'templates/' . $this->templateGroupFolderName)) {
             DirectoryUtil::getInstance(\WCF_DIR . 'templates/' . $this->templateGroupFolderName)->removeAll();
         }

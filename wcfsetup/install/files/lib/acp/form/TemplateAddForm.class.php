@@ -2,28 +2,24 @@
 
 namespace wcf\acp\form;
 
-use wcf\data\DatabaseObject;
-use wcf\data\IStorableObject;
-use wcf\data\package\Package;
-use wcf\data\package\PackageCache;
+use wcf\command\template\CreateTemplate;
+use wcf\command\template\UpdateTemplate;
+use wcf\data\DatabaseObjectBuilder;
 use wcf\data\template\group\TemplateGroup;
 use wcf\data\template\group\TemplateGroupNodeTree;
 use wcf\data\template\Template;
-use wcf\data\template\TemplateAction;
-use wcf\form\AbstractFormBuilderForm;
+use wcf\data\template\TemplateBuilder;
+use wcf\form\AbstractDatabaseObjectBuilderForm;
 use wcf\system\cache\builder\TemplateGroupCacheBuilder;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\form\builder\container\FormContainer;
-use wcf\system\form\builder\data\processor\CustomFormDataProcessor;
-use wcf\system\form\builder\data\processor\VoidFormDataProcessor;
 use wcf\system\form\builder\field\HiddenFormField;
 use wcf\system\form\builder\field\SelectFormField;
 use wcf\system\form\builder\field\SourceCodeFormField;
 use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
-use wcf\system\form\builder\IFormDocument;
 use wcf\system\template\TemplateEngine;
 use wcf\system\WCF;
 
@@ -31,12 +27,12 @@ use wcf\system\WCF;
  * Shows the form for adding new templates.
  *
  * @author  Marcel Werk
- * @copyright   2001-2024 WoltLab GmbH
+ * @copyright   2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
- * @extends AbstractFormBuilderForm<Template>
+ * @extends AbstractDatabaseObjectBuilderForm<Template, TemplateBuilder>
  */
-class TemplateAddForm extends AbstractFormBuilderForm
+class TemplateAddForm extends AbstractDatabaseObjectBuilderForm
 {
     /**
      * @inheritDoc
@@ -48,15 +44,7 @@ class TemplateAddForm extends AbstractFormBuilderForm
      */
     public $neededPermissions = ['admin.template.canManageTemplate'];
 
-    /**
-     * @inheritDoc
-     */
-    public $objectActionClass = TemplateAction::class;
-
-    /**
-     * @inheritDoc
-     */
-    public $objectEditLinkController = TemplateEditForm::class;
+    public string $objectEditLinkController = TemplateEditForm::class;
 
     /**
      * id of copied template
@@ -71,7 +59,28 @@ class TemplateAddForm extends AbstractFormBuilderForm
     public Template $copiedTemplate;
 
     #[\Override]
-    protected function createForm()
+    protected function getDatabaseObjectBuilder(): TemplateBuilder
+    {
+        if ($this->formObject !== null) {
+            return TemplateBuilder::forUpdate($this->formObject);
+        }
+
+        return TemplateBuilder::forCreate()
+            ->setPackageID(\PACKAGE_ID);
+    }
+
+    #[\Override]
+    protected function getCommand(DatabaseObjectBuilder $builder): callable
+    {
+        if ($this->formObject !== null) {
+            return new UpdateTemplate($builder);
+        }
+
+        return new CreateTemplate($builder);
+    }
+
+    #[\Override]
+    protected function createForm(): void
     {
         parent::createForm();
 
@@ -80,11 +89,22 @@ class TemplateAddForm extends AbstractFormBuilderForm
 
         $templateGroupFormField = SelectFormField::create('templateGroupID')
             ->label('wcf.acp.template.group')
-            ->required();
+            ->required()
+            ->saveValueCallback(static function (TemplateBuilder $builder, SelectFormField $field) {
+                $builder->setTemplateGroup(new TemplateGroup((int)$field->getSaveValue()));
+            });
 
         $templateNameFormField = TextFormField::create('templateName')
             ->required()
             ->label('wcf.global.name')
+            ->maximumLength(191)
+            ->saveValueCallback(function (TemplateBuilder $builder, TextFormField $field) {
+                $builder->setTemplateName($field->getSaveValue());
+
+                if (!$builder->isUpdate()) {
+                    $builder->setApplication($this->getTemplateApplication($field->getSaveValue()));
+                }
+            })
             ->addValidator(
                 new FormFieldValidator('fileName', function (TextFormField $formField) {
                     $tplName = $formField->getSaveValue();
@@ -147,19 +167,12 @@ class TemplateAddForm extends AbstractFormBuilderForm
                 $conditionBuilder->add('templateGroupID = ?', [
                     $templateGroupIDFormField->getSaveValue()
                 ]);
+                $conditionBuilder->add('application = ?', [
+                    $this->getTemplateApplication($formField->getSaveValue()),
+                ]);
 
-                if (isset($this->copiedTemplate)) {
-                    $conditionBuilder->add(
-                        '(packageID = ? OR application = ?)',
-                        [$this->copiedTemplate->packageID, $this->copiedTemplate->application]
-                    );
-                } else {
-                    $conditionBuilder->add('packageID = ?', [1]);
-                }
-
-                if ($this->formAction === 'edit') {
-                    \assert($this->formObject instanceof DatabaseObject);
-                    $conditionBuilder->add('templateID <> ?', [$this->formObject->getObjectID()]);
+                if ($this->formObject !== null) {
+                    $conditionBuilder->add('templateID <> ?', [$this->formObject->templateID]);
                 }
 
                 $sql = "SELECT  COUNT(*)
@@ -190,71 +203,17 @@ class TemplateAddForm extends AbstractFormBuilderForm
                 ->appendChildren([
                     SourceCodeFormField::create('templateSource')
                         ->language('smarty')
-                        ->label('wcf.acp.template.source'),
+                        ->label('wcf.acp.template.source')
+                        ->saveValueCallback(static function (TemplateBuilder $builder, SourceCodeFormField $field) {
+                            $builder->setSource($field->getSaveValue() ?? '');
+                        })
+                        ->loadValueCallback(static function (Template $object, SourceCodeFormField $field) {
+                            $field->value($object->getSource());
+                        }),
                 ]),
             HiddenFormField::create('copy')
                 ->value($this->copy),
         ]);
-
-        $this->form->getDataHandler()
-            ->addProcessor(
-                new CustomFormDataProcessor(
-                    'source',
-                    static function (IFormDocument $document, array $parameters) {
-                        $parameters['source'] = $parameters['data']['templateSource'];
-
-                        return $parameters;
-                    },
-                    function (IFormDocument $document, array $data, IStorableObject $object) {
-                        \assert($object instanceof Template);
-                        $data['templateSource'] = $object->getSource();
-
-                        return $data;
-                    }
-                )
-            )
-            ->addProcessor(
-                new CustomFormDataProcessor(
-                    'lastModificationTime',
-                    static function (IFormDocument $document, array $parameters) {
-                        $parameters['data']['lastModificationTime'] = \TIME_NOW;
-
-                        return $parameters;
-                    }
-                )
-            )
-            ->addProcessor(new VoidFormDataProcessor('copy'))
-            ->addProcessor(new VoidFormDataProcessor('templateSource'));
-
-        if ($this->formAction === 'create') {
-            $this->form->getDataHandler()
-                ->addProcessor(
-                    new CustomFormDataProcessor(
-                        'application',
-                        function (IFormDocument $document, array $parameters) {
-                            if (isset($this->copiedTemplate)) {
-                                $parameters['data']['application'] = $this->copiedTemplate->application;
-                            } else {
-                                $sql = "SELECT  packageID
-                                        FROM    wcf1_template
-                                        WHERE   templateName = ?
-                                            AND templateGroupID IS NULL";
-                                $statement = WCF::getDB()->prepare($sql);
-                                $statement->execute([
-                                    $parameters['data']['templateName']
-                                ]);
-                                $packageID = $statement->fetchSingleColumn() ?: 1;
-
-                                $parameters['data']['application'] = Package::getAbbreviation(
-                                    PackageCache::getInstance()->getPackage($packageID)->package
-                                );
-                            }
-
-                            return $parameters;
-                        }
-                    )
-                );
-        }
     }
 
     #[\Override]
@@ -272,7 +231,7 @@ class TemplateAddForm extends AbstractFormBuilderForm
     }
 
     #[\Override]
-    public function readData()
+    public function readData(): void
     {
         parent::readData();
 
@@ -286,7 +245,7 @@ class TemplateAddForm extends AbstractFormBuilderForm
     }
 
     #[\Override]
-    public function validate()
+    public function validate(): void
     {
         // An unavailable selection is skipped entirely, which would save the
         // template without a template group, shadowing the default template.
@@ -305,6 +264,32 @@ class TemplateAddForm extends AbstractFormBuilderForm
         WCF::getTPL()->assign([
             'hasTemplateGroups' => $this->hasTemplateGroups(),
         ]);
+    }
+
+    /**
+     * Returns the abbreviation of the application that the template with the
+     * given name belongs to.
+     */
+    private function getTemplateApplication(string $templateName): string
+    {
+        if ($this->formObject !== null) {
+            return $this->formObject->application;
+        }
+
+        if (isset($this->copiedTemplate)) {
+            return $this->copiedTemplate->application;
+        }
+
+        $sql = "SELECT      application
+                FROM        wcf1_template
+                WHERE       templateName = ?
+                        AND templateGroupID IS NULL
+                ORDER BY    templateID";
+        $statement = WCF::getDB()->prepare($sql, 1);
+        $statement->execute([$templateName]);
+        $application = $statement->fetchSingleColumn();
+
+        return $application !== false ? $application : 'wcf';
     }
 
     private function hasTemplateGroups(): bool

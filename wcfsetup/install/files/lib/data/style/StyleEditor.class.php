@@ -2,6 +2,9 @@
 
 namespace wcf\data\style;
 
+use wcf\command\template\CreateTemplate;
+use wcf\command\template\DeleteCompiledTemplates;
+use wcf\command\template\UpdateTemplate;
 use wcf\data\DatabaseObjectEditor;
 use wcf\data\IEditableCachedObject;
 use wcf\data\language\category\LanguageCategory;
@@ -11,7 +14,8 @@ use wcf\data\package\PackageCache;
 use wcf\data\template\group\TemplateGroup;
 use wcf\data\template\group\TemplateGroupAction;
 use wcf\data\template\Template;
-use wcf\data\template\TemplateEditor;
+use wcf\data\template\TemplateBuilder;
+use wcf\data\template\TemplateList;
 use wcf\system\application\ApplicationHandler;
 use wcf\system\cache\eager\StyleCache;
 use wcf\system\exception\SystemException;
@@ -456,7 +460,7 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
                 $styleData['templateGroupID'] = $style->templateGroupID;
             }
 
-            if (empty($templateGroupFolderName)) {
+            if (!TemplateGroup::isCustomFolder($templateGroupFolderName)) {
                 // create template group
                 $templateGroupName = $originalTemplateGroupName = $data['name'];
                 $templateGroupFolderName = \preg_replace('/[^a-z0-9_-]/i', '', $templateGroupName);
@@ -532,15 +536,14 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
                     }
                 }
 
+                $templateGroup = new TemplateGroup($styleData['templateGroupID']);
                 $knownTemplates = [];
-                if ($style !== null && $style->templateGroupID !== null) {
-                    $sql = "SELECT  *
-                            FROM    wcf1_template
-                            WHERE   templateGroupID = ?";
-                    $statement = WCF::getDB()->prepare($sql);
-                    $statement->execute([$style->templateGroupID]);
-                    foreach ($statement->fetchObjects(Template::class) as $template) {
-                        $knownTemplates[$template->application . '-' . $template->templateName] = new TemplateEditor($template);
+                if ($style !== null && $style->templateGroupID === $templateGroup->templateGroupID) {
+                    $templateList = new TemplateList();
+                    $templateList->getConditionBuilder()->add('template.templateGroupID = ?', [$style->templateGroupID]);
+                    $templateList->readObjects();
+                    foreach ($templateList as $template) {
+                        $knownTemplates[$template->application . '-' . $template->templateName] = $template;
                     }
                 }
 
@@ -573,7 +576,7 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
                             }
 
                             $templateName = \str_replace('.tpl', '', $template['filename']);
-                            if (Template::isSystemCritical($templateName)) {
+                            if (Template::isSystemCritical($templateName) || !Template::isValidName($templateName)) {
                                 continue;
                             }
 
@@ -587,16 +590,19 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
                             $templatesTar->extract($template['index'], $targetFile);
 
                             if (isset($knownTemplates[Package::getAbbreviation($package) . '-' . $templateName])) {
-                                $knownTemplates[Package::getAbbreviation($package) . '-' . $templateName]->update([
-                                    'lastModificationTime' => \TIME_NOW,
-                                ]);
+                                new UpdateTemplate(
+                                    TemplateBuilder::forUpdate($knownTemplates[Package::getAbbreviation($package) . '-' . $templateName])
+                                        ->setLastModificationTime(\TIME_NOW)
+                                )();
                             } else {
-                                TemplateEditor::create([
-                                    'application' => Package::getAbbreviation($package),
-                                    'packageID' => $row['packageID'],
-                                    'templateName' => $templateName,
-                                    'templateGroupID' => $styleData['templateGroupID'],
-                                ]);
+                                new CreateTemplate(
+                                    TemplateBuilder::forCreate()
+                                        ->setPackageID($row['packageID'])
+                                        ->setApplication(Package::getAbbreviation($package))
+                                        ->setTemplateName($templateName)
+                                        ->setTemplateGroup($templateGroup)
+                                        ->setLastModificationTime(\TIME_NOW)
+                                )();
                             }
                         }
                     }
@@ -605,6 +611,10 @@ final class StyleEditor extends DatabaseObjectEditor implements IEditableCachedO
                 // delete tmp file
                 $templatesTar->close();
                 @\unlink($destination);
+
+                // The files keep the modification time of the archive and can
+                // be older than the compiled templates.
+                new DeleteCompiledTemplates()();
             }
         }
 
