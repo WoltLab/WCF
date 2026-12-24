@@ -5,10 +5,11 @@ namespace wcf\acp\form;
 use GuzzleHttp\Exception\ConnectException;
 use Laminas\Diactoros\Response\RedirectResponse;
 use Psr\Http\Client\ClientExceptionInterface;
+use wcf\command\package\update\server\UpdatePackageUpdateServer;
 use wcf\data\option\Option;
 use wcf\data\option\OptionAction;
 use wcf\data\package\update\server\PackageUpdateServer;
-use wcf\data\package\update\server\PackageUpdateServerAction;
+use wcf\data\package\update\server\PackageUpdateServerBuilder;
 use wcf\data\package\update\server\PackageUpdateServerList;
 use wcf\form\AbstractForm;
 use wcf\form\AbstractFormBuilderForm;
@@ -201,17 +202,10 @@ final class LicenseEditForm extends AbstractFormBuilderForm
                 continue;
             }
 
-            $objectAction = new PackageUpdateServerAction(
-                [$packageServer],
-                'update',
-                [
-                    'data' => [
-                        'loginUsername' => $loginUsername,
-                        'loginPassword' => $loginPassword,
-                    ],
-                ]
-            );
-            $objectAction->executeAction();
+            new UpdatePackageUpdateServer(
+                PackageUpdateServerBuilder::forUpdate($packageServer)
+                    ->setLogin($loginUsername, $loginPassword)
+            )();
         }
 
         $authCode = '';
