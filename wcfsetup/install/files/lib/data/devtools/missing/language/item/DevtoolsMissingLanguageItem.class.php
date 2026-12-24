@@ -3,6 +3,7 @@
 namespace wcf\data\devtools\missing\language\item;
 
 use wcf\data\DatabaseObject;
+use wcf\data\ITitledObject;
 use wcf\data\language\Language;
 use wcf\system\language\LanguageFactory;
 use wcf\system\WCF;
@@ -21,8 +22,14 @@ use wcf\system\WCF;
  * @property-read   int     $lastTime       timestamp of the last time the missing language item was requested
  * @property-read   string  $stackTrace     stack trace of how the missing language item was requested for the last time
  */
-class DevtoolsMissingLanguageItem extends DatabaseObject
+class DevtoolsMissingLanguageItem extends DatabaseObject implements ITitledObject
 {
+    #[\Override]
+    public function getTitle(): string
+    {
+        return $this->languageItem;
+    }
+
     /**
      * Returns the language the missing language item was requested for or `null` if the language
      * does not exist anymore.
@@ -48,7 +55,7 @@ class DevtoolsMissingLanguageItem extends DatabaseObject
     {
         $stackTrace = \json_decode($this->stackTrace, true, flags: \JSON_THROW_ON_ERROR);
 
-        return WCF::getTPL()->render('wcf', '__devtoolsMissingLanguageItemStackTrace', [
+        return WCF::getTPL()->render('wcf', 'shared_devtoolsMissingLanguageItemStackTrace', [
             'stackTrace' => $stackTrace,
         ]);
     }

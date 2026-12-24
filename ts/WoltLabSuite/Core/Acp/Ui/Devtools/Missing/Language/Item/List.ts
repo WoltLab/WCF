@@ -1,72 +1,68 @@
 /**
- * @author  Matthias Schmidt
- * @copyright 2001-2021 WoltLab GmbH
+ * Handles the actions of the missing language item log.
+ *
+ * @author  Matthias Schmidt, Alexander Ebert
+ * @copyright 2001-2026 WoltLab GmbH
  * @license  GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 5.4
  */
 
-import { AjaxCallbackObject, AjaxCallbackSetup } from "../../../../../../Ajax/Data";
-import * as UiConfirmation from "../../../../../../Ui/Confirmation";
-import * as Ajax from "../../../../../../Ajax";
+import { clearMissingLanguageItems } from "WoltLabSuite/Core/Api/Devtools/MissingLanguageItems/ClearMissingLanguageItems";
+import { deleteResolvedMissingLanguageItems } from "WoltLabSuite/Core/Api/Devtools/MissingLanguageItems/DeleteResolvedMissingLanguageItems";
+import { renderStackTrace } from "WoltLabSuite/Core/Api/Devtools/MissingLanguageItems/RenderStackTrace";
+import { confirmationFactory } from "WoltLabSuite/Core/Component/Confirmation";
+import { dialogFactory } from "WoltLabSuite/Core/Component/Dialog";
+import { showDefaultSuccessSnackbar } from "WoltLabSuite/Core/Component/Snackbar";
+import { promiseMutex } from "WoltLabSuite/Core/Helper/PromiseMutex";
+import { wheneverFirstSeen } from "WoltLabSuite/Core/Helper/Selector";
 import { getPhrase } from "WoltLabSuite/Core/Language";
-import { dialogFactory } from "../../../../../../Component/Dialog";
 
-export class List implements AjaxCallbackObject {
-  protected readonly clearExistingLogButton: HTMLAnchorElement;
-  protected readonly clearLogButton: HTMLAnchorElement;
+async function showStackTrace(button: HTMLElement): Promise<void> {
+  const itemId = parseInt(button.closest("tr")!.dataset.objectId!);
+  const { template } = await renderStackTrace(itemId);
 
-  constructor() {
-    this.clearLogButton = document.getElementById("clearMissingLanguageItemLog") as HTMLAnchorElement;
-    this.clearLogButton.addEventListener("click", () => this.clearLog());
-
-    this.clearExistingLogButton = document.getElementById("clearExisingMissingLanguageItemLog") as HTMLAnchorElement;
-    this.clearExistingLogButton.addEventListener("click", () => this.clearExistingLog());
-
-    document.querySelectorAll(".jsStackTraceButton").forEach((button) => {
-      button.addEventListener("click", (ev) => this.showStackTrace(ev));
-    });
-  }
-
-  public _ajaxSetup(): ReturnType<AjaxCallbackSetup> {
-    return {
-      data: {
-        className: "wcf\\data\\devtools\\missing\\language\\item\\DevtoolsMissingLanguageItemAction",
-      },
-    };
-  }
-
-  public _ajaxSuccess(): void {
-    window.location.reload();
-  }
-
-  protected clearLog(): void {
-    UiConfirmation.show({
-      confirm: () => {
-        Ajax.api(this, {
-          actionName: "clearLog",
-        });
-      },
-      message: getPhrase("wcf.acp.devtools.missingLanguageItem.clearLog.confirmMessage"),
-    });
-  }
-
-  protected clearExistingLog(): void {
-    UiConfirmation.show({
-      confirm: () => {
-        Ajax.api(this, {
-          actionName: "clearExistingLog",
-        });
-      },
-      message: getPhrase("wcf.acp.devtools.missingLanguageItem.clearExistingLog.confirmMessage"),
-    });
-  }
-
-  protected showStackTrace(event: Event): void {
-    const target = event.currentTarget as HTMLElement;
-
-    const dialog = dialogFactory().fromHtml(target.dataset.stackTrace!).withoutControls();
-    dialog.show(getPhrase("wcf.acp.devtools.missingLanguageItem.stackTrace"));
-  }
+  const dialog = dialogFactory().fromHtml(template).withoutControls();
+  dialog.show(getPhrase("wcf.acp.devtools.missingLanguageItem.stackTrace"));
 }
 
-export default List;
+async function deleteEntries(confirmMessage: string, callback: () => Promise<void>): Promise<void> {
+  const result = await confirmationFactory().custom(confirmMessage).withoutMessage();
+  if (!result) {
+    return;
+  }
+
+  await callback();
+
+  showDefaultSuccessSnackbar().addEventListener("snackbar:close", () => {
+    window.location.reload();
+  });
+}
+
+export function setup(): void {
+  wheneverFirstSeen(".jsStackTraceButton", (button) => {
+    button.addEventListener(
+      "click",
+      promiseMutex(() => showStackTrace(button)),
+    );
+  });
+
+  document.querySelector(".jsClearMissingLanguageItems")?.addEventListener(
+    "click",
+    promiseMutex(() =>
+      deleteEntries(
+        getPhrase("wcf.acp.devtools.missingLanguageItem.clearLog.confirmMessage"),
+        clearMissingLanguageItems,
+      ),
+    ),
+  );
+
+  document.querySelector(".jsDeleteResolvedMissingLanguageItems")?.addEventListener(
+    "click",
+    promiseMutex(() =>
+      deleteEntries(
+        getPhrase("wcf.acp.devtools.missingLanguageItem.clearExistingLog.confirmMessage"),
+        deleteResolvedMissingLanguageItems,
+      ),
+    ),
+  );
+}

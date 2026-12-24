@@ -605,7 +605,6 @@
 		<item name="wcf.acp.devtools.missingLanguageItem.languageID"><![CDATA[Language]]></item>
 		<item name="wcf.acp.devtools.missingLanguageItem.languageItem"><![CDATA[Name of Phrase]]></item>
 		<item name="wcf.acp.devtools.missingLanguageItem.lastTime"><![CDATA[Last Detection]]></item>
-		<item name="wcf.acp.devtools.missingLanguageItem.delete.confirmMessage"><![CDATA[Do you really want to delete this entry?]]></item>
 		<item name="wcf.acp.devtools.missingLanguageItem.stackTrace"><![CDATA[Stacktrace]]></item>
 		<item name="wcf.acp.devtools.missingLanguageItem.showStackTrace"><![CDATA[Show Stacktrace]]></item>
 		<item name="wcf.acp.devtools.missingLanguageItem.clearLog"><![CDATA[Delete all entries]]></item>
@@ -5924,6 +5923,7 @@ Allowed extensions: {', '|implode:$allowedFileExtensions}]]></item>
 	<item name="wcf.acp.index.inRescueMode"/>
 	<item name="wcf.acp.license.package.version"/>
 	<item name="wcf.acp.devtools.missingLanguageItem.stackTrace.toggleOutputFormat"/>
+	<item name="wcf.acp.devtools.missingLanguageItem.delete.confirmMessage"/>
 	<item name="wcf.acp.article.setCategory"/>
 	<item name="wcf.acp.trophy.userTrophy.delete.confirmMessage"/>
 	<item name="wcf.acp.trophy.userTrophy.user.error.notFound"/>

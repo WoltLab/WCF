@@ -59,8 +59,8 @@ final class LogDevtoolsMissingLanguageItem
     }
 
     /**
-     * Returns the argument as HTML, `__devtoolsMissingLanguageItemStackTrace`
-     * outputs it as is.
+     * Returns the argument as HTML, the template
+     * `shared_devtoolsMissingLanguageItemStackTrace` outputs it as is.
      */
     private function formatArgument(mixed $argument): string
     {

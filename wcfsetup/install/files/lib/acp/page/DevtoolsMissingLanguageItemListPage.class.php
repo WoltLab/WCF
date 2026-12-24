@@ -2,45 +2,25 @@
 
 namespace wcf\acp\page;
 
-use wcf\data\devtools\missing\language\item\DevtoolsMissingLanguageItemList;
-use wcf\page\SortablePage;
+use wcf\page\AbstractGridViewPage;
+use wcf\system\gridView\admin\DevtoolsMissingLanguageItemGridView;
 
 /**
  * Shows the list of missing language item log entries.
  *
  * @author  Matthias Schmidt
- * @copyright   2001-2020 WoltLab GmbH
+ * @copyright   2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since   5.3
  *
- * @extends SortablePage<DevtoolsMissingLanguageItemList>
+ * @extends AbstractGridViewPage<DevtoolsMissingLanguageItemGridView>
  */
-class DevtoolsMissingLanguageItemListPage extends SortablePage
+class DevtoolsMissingLanguageItemListPage extends AbstractGridViewPage
 {
     /**
      * @inheritDoc
      */
     public $activeMenuItem = 'wcf.acp.menu.link.devtools.missingLanguageItem.list';
-
-    /**
-     * @inheritDoc
-     */
-    public $defaultSortField = 'lastTime';
-
-    /**
-     * @inheritDoc
-     */
-    public $defaultSortOrder = 'DESC';
-
-    /**
-     * @inheritDoc
-     */
-    public $itemsPerPage = 50;
-
-    /**
-     * @inheritDoc
-     */
-    public $objectListClassName = DevtoolsMissingLanguageItemList::class;
 
     /**
      * @inheritDoc
@@ -52,8 +32,9 @@ class DevtoolsMissingLanguageItemListPage extends SortablePage
      */
     public $neededPermissions = ['admin.configuration.package.canInstallPackage'];
 
-    /**
-     * @inheritDoc
-     */
-    public $validSortFields = ['itemID', 'languageID', 'languageItem', 'lastTime'];
+    #[\Override]
+    protected function createGridView(): DevtoolsMissingLanguageItemGridView
+    {
+        return new DevtoolsMissingLanguageItemGridView();
+    }
 }
