@@ -2,8 +2,8 @@
 
 namespace wcf\data\language;
 
+use wcf\command\devtools\missing\language\item\LogDevtoolsMissingLanguageItem;
 use wcf\data\DatabaseObject;
-use wcf\data\devtools\missing\language\item\DevtoolsMissingLanguageItemAction;
 use wcf\system\language\LanguageFactory;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
@@ -129,10 +129,7 @@ class Language extends DatabaseObject implements \Stringable
             && \LOG_MISSING_LANGUAGE_ITEMS !== 0
             && \preg_match('~^([a-zA-Z0-9-_]+\.)+[a-zA-Z0-9-_]+$~', $item)
         ) {
-            new DevtoolsMissingLanguageItemAction([], 'logLanguageItem', [
-                'language' => $this,
-                'languageItem' => $item,
-            ])->executeAction();
+            new LogDevtoolsMissingLanguageItem($this, $item)();
         }
 
         // return plain input
@@ -172,10 +169,7 @@ class Language extends DatabaseObject implements \Stringable
             && $staticItem === $item
             && \preg_match('~^([a-zA-Z0-9-_]+\.)+[a-zA-Z0-9-_]+$~', $item)
         ) {
-            new DevtoolsMissingLanguageItemAction([], 'logLanguageItem', [
-                'language' => $this,
-                'languageItem' => $item,
-            ])->executeAction();
+            new LogDevtoolsMissingLanguageItem($this, $item)();
         }
 
         return $staticItem;
