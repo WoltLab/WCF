@@ -13,6 +13,7 @@ use wcf\data\IToggleAction;
  * @author  Tim Duesterhus
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated 6.3 Use `BBCodeMediaProviderBuilder` and commands instead.
  *
  * @extends AbstractDatabaseObjectAction<BBCodeMediaProvider, BBCodeMediaProviderEditor>
  */
@@ -53,7 +54,11 @@ class BBCodeMediaProviderAction extends AbstractDatabaseObjectAction implements 
     #[\Override]
     public function toggle()
     {
-        foreach ($this->objects as $editor) {
+        if ($this->objects === []) {
+            $this->readObjects();
+        }
+
+        foreach ($this->getObjects() as $editor) {
             if ($editor->isDisabled !== 0) {
                 new EnableBBCodeMediaProvider($editor->getDecoratedObject())();
             } else {
