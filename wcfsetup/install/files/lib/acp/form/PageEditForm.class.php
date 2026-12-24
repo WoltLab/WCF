@@ -4,25 +4,20 @@ namespace wcf\acp\form;
 
 use wcf\acp\page\PageListPage;
 use wcf\data\page\Page;
-use wcf\data\page\PageAction;
-use wcf\data\page\PageCache;
-use wcf\form\AbstractForm;
+use wcf\data\page\PageBuilder;
+use wcf\form\AbstractDatabaseObjectBuilderForm;
 use wcf\http\Helper;
-use wcf\system\acl\simple\SimpleAclHandler;
-use wcf\system\application\ApplicationHandler;
-use wcf\system\exception\UserInputException;
 use wcf\system\interaction\admin\PageInteractions;
 use wcf\system\interaction\StandaloneInteractionContextMenuComponent;
-use wcf\system\language\LanguageFactory;
 use wcf\system\request\LinkHandler;
 use wcf\system\version\VersionTracker;
 use wcf\system\WCF;
 
 /**
- * Shows the page add form.
+ * Shows the page edit form.
  *
  * @author  Marcel Werk
- * @copyright   2001-2019 WoltLab GmbH
+ * @copyright   2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 class PageEditForm extends PageAddForm
@@ -33,320 +28,68 @@ class PageEditForm extends PageAddForm
     public $activeMenuItem = 'wcf.acp.menu.link.cms.page.list';
 
     /**
-     * @var ?int
+     * @inheritDoc
      */
-    public $overrideApplicationPackageID;
-
-    /**
-     * page object
-     * @var ?Page
-     */
-    public $page;
-
-    /**
-     * Controls wether or not a particular page supports custom URLs.
-     * @since 6.2
-     */
-    public bool $supportsCustomUrl = true;
+    public string $formAction = 'edit';
 
     #[\Override]
-    public function readParameters()
+    public function readParameters(): void
     {
         parent::readParameters();
 
-        $this->page = Helper::fetchObjectFromQueryParameter(Page::class);
-        if ($this->page->isMultilingual !== 0) {
-            $this->isMultilingual = 1;
-        }
+        $this->formObject = Helper::fetchObjectFromQueryParameter(Page::class);
+        $this->pageType = $this->formObject->pageType;
+        $this->isMultilingual = $this->formObject->isMultilingual;
     }
 
     #[\Override]
-    protected function readPageType()
+    protected function readPageType(): void
     {
         // not required for editing
     }
 
     #[\Override]
-    public function readFormParameters()
+    protected function setFormAction(): void
     {
-        parent::readFormParameters();
-
-        if (isset($_POST['overrideApplicationPackageID'])) {
-            $this->overrideApplicationPackageID = \intval($_POST['overrideApplicationPackageID']);
-        }
-
-        $this->pageType = $this->page->pageType;
-        if ($this->page->originIsSystem !== 0) {
-            $this->applicationPackageID = $this->page->applicationPackageID;
-
-            if ($this->page->hasFixedParent !== 0) {
-                $this->parentPageID = $this->page->parentPageID;
-            }
-        } else {
-            $this->overrideApplicationPackageID = null;
-        }
+        AbstractDatabaseObjectBuilderForm::setFormAction();
     }
 
     #[\Override]
-    public function validate()
+    protected function getDatabaseObjectBuilder(): PageBuilder
     {
-        parent::validate();
+        $builder = PageBuilder::forUpdate($this->formObject)
+            ->setLastUpdateTime(\TIME_NOW);
 
-        $this->validateOverrideApplicationPackageID();
-    }
-
-    /**
-     * @return void
-     */
-    protected function validateOverrideApplicationPackageID()
-    {
-        if ($this->overrideApplicationPackageID !== null) {
-            if ($this->overrideApplicationPackageID === $this->applicationPackageID) {
-                // Picking the same app would have the same result, but also creates some overhead in the internal routing.
-                $this->overrideApplicationPackageID = null;
-            } elseif (ApplicationHandler::getInstance()->getApplicationByID($this->overrideApplicationPackageID) === null) {
-                throw new UserInputException('overrideApplicationPackageID', 'invalid');
-            }
+        // Plugins can remove the field for pages that do not support custom urls.
+        if (
+            $this->pageType === 'system'
+            && $this->form->getFormField('customURL')?->isAvailable() !== true
+        ) {
+            $builder
+                ->setControllerCustomURL('')
+                ->setOverrideApplicationPackageID(null);
         }
+
+        return $builder;
     }
 
     #[\Override]
-    protected function validateName()
-    {
-        if (\mb_strtolower($this->name) !== \mb_strtolower($this->page->name)) {
-            parent::validateName();
-        }
-    }
-
-    #[\Override]
-    protected function validatePageType()
-    {
-        // type is immutable
-    }
-
-    #[\Override]
-    protected function validateParentPageID()
-    {
-        if ($this->page->hasFixedParent !== 0) {
-            if ($this->parentPageID !== $this->page->parentPageID) {
-                throw new UserInputException('parentPageID', 'invalid');
-            }
-        } else {
-            parent::validateParentPageID();
-
-            if ($this->parentPageID !== 0) {
-                if ($this->parentPageID === $this->page->pageID) {
-                    throw new UserInputException('parentPageID', 'invalid');
-                }
-
-                $page = PageCache::getInstance()->getPage($this->parentPageID);
-                while ($page->parentPageID !== null) {
-                    $page = PageCache::getInstance()->getPage($page->parentPageID);
-                    if ($page->pageID === $this->page->pageID) {
-                        throw new UserInputException('parentPageID', 'invalid');
-                    }
-                }
-            }
-        }
-    }
-
-    #[\Override]
-    protected function validateCustomUrl(int $languageID, string $customURL)
-    {
-        if (!$this->supportsCustomUrl) {
-            return;
-        }
-
-        if ($this->pageType === 'system') {
-            if ($customURL !== $this->page->controllerCustomURL) {
-                parent::validateCustomUrl($languageID, $customURL);
-            }
-        } else {
-            if (isset($this->page->getPageContents()[$languageID]) && \mb_strtolower($customURL) !== \mb_strtolower($this->page->getPageContents()[$languageID]->customURL)) {
-                parent::validateCustomUrl($languageID, $customURL);
-            }
-        }
-    }
-
-    #[\Override]
-    public function save()
-    {
-        AbstractForm::save();
-
-        $data = [
-            'name' => $this->name,
-            'cssClassName' => $this->cssClassName,
-            'isDisabled' => $this->isDisabled !== 0 ? 1 : 0,
-            'lastUpdateTime' => \TIME_NOW,
-            'parentPageID' => $this->parentPageID ?: null,
-            'applicationPackageID' => $this->applicationPackageID,
-            'overrideApplicationPackageID' => $this->overrideApplicationPackageID,
-            'availableDuringOfflineMode' => $this->availableDuringOfflineMode,
-            'allowSpidersToIndex' => $this->allowSpidersToIndex,
-            'enableShareButtons' => $this->enableShareButtons,
-            'invertPermissions' => $this->invertPermissions,
-        ];
-
-        if ($this->pageType === 'system') {
-            $content = [];
-            foreach (LanguageFactory::getInstance()->getLanguages() as $language) {
-                $content[$language->languageID] = [
-                    'customURL' => '',
-                    'title' => !empty($this->title[$language->languageID]) ? $this->title[$language->languageID] : '',
-                    'content' => '',
-                    'metaDescription' => !empty($this->metaDescription[$language->languageID]) ? $this->metaDescription[$language->languageID] : '',
-                ];
-            }
-
-            $data['controllerCustomURL'] = (!empty($this->customURL[0]) ? $this->customURL[0] : '');
-
-            if (!$this->supportsCustomUrl) {
-                $data['overrideApplicationPackageID'] = null;
-                $data['controllerCustomURL'] = '';
-            }
-
-            $this->objectAction = new PageAction([$this->page], 'update', [
-                'data' => \array_merge($this->additionalFields, $data),
-                'boxToPage' => $this->getBoxToPage(),
-                'content' => $content,
-            ]);
-            $this->objectAction->executeAction();
-        } else {
-            $content = [];
-            if ($this->page->isMultilingual !== 0) {
-                foreach (LanguageFactory::getInstance()->getLanguages() as $language) {
-                    $content[$language->languageID] = [
-                        'customURL' => !empty($this->customURL[$language->languageID]) ? $this->customURL[$language->languageID] : '',
-                        'title' => !empty($this->title[$language->languageID]) ? $this->title[$language->languageID] : '',
-                        'content' => !empty($this->content[$language->languageID]) ? $this->content[$language->languageID] : '',
-                        'htmlInputProcessor' => $this->htmlInputProcessors[$language->languageID] ?? null,
-                        'metaDescription' => !empty($this->metaDescription[$language->languageID]) ? $this->metaDescription[$language->languageID] : '',
-                    ];
-                }
-            } else {
-                $content[0] = [
-                    'customURL' => !empty($this->customURL[0]) ? $this->customURL[0] : '',
-                    'title' => !empty($this->title[0]) ? $this->title[0] : '',
-                    'content' => !empty($this->content[0]) ? $this->content[0] : '',
-                    'htmlInputProcessor' => $this->htmlInputProcessors[0] ?? null,
-                    'metaDescription' => !empty($this->metaDescription[0]) ? $this->metaDescription[0] : '',
-                ];
-            }
-
-            $this->objectAction = new PageAction([$this->page], 'update', [
-                'data' => \array_merge($this->additionalFields, $data),
-                'content' => $content,
-                'boxToPage' => $this->getBoxToPage(),
-            ]);
-            $this->objectAction->executeAction();
-        }
-
-        // save acl
-        if ($this->page->pageType !== 'system') {
-            SimpleAclHandler::getInstance()->setValues('com.woltlab.wcf.page', $this->page->pageID, $this->aclValues);
-        }
-
-        // call saved event
-        $this->saved();
-
-        // Ensure that the CKEditor has the correct content after save.
-        if ($this->pageType === 'text') {
-            if ($this->isMultilingual !== 0) {
-                foreach (LanguageFactory::getInstance()->getLanguages() as $language) {
-                    $this->content[$language->languageID] = isset($this->htmlInputProcessors[$language->languageID]) ?
-                        $this->htmlInputProcessors[$language->languageID]->getHtml() : '';
-                }
-            } else {
-                $this->content[0] = isset($this->htmlInputProcessors[0]) ?
-                    $this->htmlInputProcessors[0]->getHtml() : '';
-            }
-        }
-
-        // show success message
-        WCF::getTPL()->assign('success', true);
-    }
-
-    #[\Override]
-    public function readData()
-    {
-        parent::readData();
-
-        if ($_POST === []) {
-            $this->name = $this->page->name;
-            $this->parentPageID = $this->page->parentPageID;
-            $this->pageType = $this->page->pageType;
-            $this->applicationPackageID = $this->page->applicationPackageID;
-            $this->overrideApplicationPackageID = $this->page->overrideApplicationPackageID;
-            $this->cssClassName = $this->page->cssClassName;
-            if ($this->page->controllerCustomURL !== '') {
-                $this->customURL[0] = $this->page->controllerCustomURL;
-            }
-            if ($this->page->isDisabled !== 0) {
-                $this->isDisabled = 1;
-            }
-            if ($this->page->availableDuringOfflineMode !== 0) {
-                $this->availableDuringOfflineMode = 1;
-            }
-            if ($this->page->allowSpidersToIndex !== 0) {
-                $this->allowSpidersToIndex = 1;
-            } else {
-                $this->allowSpidersToIndex = 0;
-            }
-            $this->enableShareButtons = $this->page->enableShareButtons;
-
-            foreach ($this->page->getPageContents() as $languageID => $content) {
-                $this->title[$languageID] = $content->title;
-                $this->content[$languageID] = $content->content;
-                $this->metaDescription[$languageID] = $content->metaDescription;
-                $this->customURL[$languageID] = $content->customURL;
-            }
-
-            $this->boxIDs = [];
-            foreach ($this->availableBoxes as $box) {
-                if ($box->visibleEverywhere !== 0) {
-                    if (!\in_array($box->boxID, $this->page->getBoxIDs(), true)) {
-                        $this->boxIDs[] = $box->boxID;
-                    }
-                } else {
-                    if (\in_array($box->boxID, $this->page->getBoxIDs(), true)) {
-                        $this->boxIDs[] = $box->boxID;
-                    }
-                }
-            }
-
-            $this->aclValues = SimpleAclHandler::getInstance()->getValues('com.woltlab.wcf.page', $this->page->pageID);
-            $this->invertPermissions = $this->page->invertPermissions;
-        }
-    }
-
-    #[\Override]
-    public function assignVariables()
+    public function assignVariables(): void
     {
         parent::assignVariables();
 
         WCF::getTPL()->assign([
-            'action' => 'edit',
-            'pageID' => $this->page->pageID,
-            'page' => $this->page,
-            'lastVersion' => VersionTracker::getInstance()->getLastVersion('com.woltlab.wcf.page', $this->page->pageID),
-            'overrideApplicationPackageID' => $this->overrideApplicationPackageID,
+            'pageID' => $this->formObject->pageID,
+            'page' => $this->object ?? $this->formObject,
+            'lastVersion' => VersionTracker::getInstance()->getLastVersion(
+                'com.woltlab.wcf.page',
+                $this->formObject->pageID
+            ),
             'interactionContextMenu' => StandaloneInteractionContextMenuComponent::forContentHeaderButton(
                 new PageInteractions(),
-                $this->page,
+                $this->formObject,
                 LinkHandler::getInstance()->getControllerLink(PageListPage::class)
             ),
-            'supportsCustomUrl' => $this->supportsCustomUrl,
         ]);
-    }
-
-    #[\Override]
-    protected function validateTitle()
-    {
-        if ($this->page->pageType === 'system' && $this->page->requireObjectID !== 0) {
-            // Allow an empty title for pages that dynamically generate their title based on a given ID (e.g. `ArticlePage`).
-            return;
-        }
-
-        parent::validateTitle();
     }
 }

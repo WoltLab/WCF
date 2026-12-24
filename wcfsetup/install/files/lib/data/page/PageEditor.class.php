@@ -59,11 +59,12 @@ class PageEditor extends DatabaseObjectEditor implements IEditableCachedObject
     }
 
     /**
-     * Returns true if given custom url is unique.
+     * Returns true if given custom url is unique, ignoring the custom urls of
+     * the page with the id `$excludedPageID`.
      *
      * @return      bool
      */
-    public static function isUniqueCustomUrl(string $customURL, int $packageID = 1)
+    public static function isUniqueCustomUrl(string $customURL, int $packageID = 1, int $excludedPageID = 0)
     {
         // check controller
         $package = PackageCache::getInstance()->getPackage($packageID);
@@ -85,9 +86,10 @@ class PageEditor extends DatabaseObjectEditor implements IEditableCachedObject
         $sql = "SELECT  COUNT(*) AS count
                 FROM    wcf1_page
                 WHERE   controllerCustomURL = ?
-                    AND applicationPackageID = ?";
+                    AND applicationPackageID = ?
+                    AND pageID <> ?";
         $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([$customURL, $packageID]);
+        $statement->execute([$customURL, $packageID, $excludedPageID]);
         if ($statement->fetchSingleColumn() > 0) {
             return false;
         }
@@ -100,9 +102,10 @@ class PageEditor extends DatabaseObjectEditor implements IEditableCachedObject
                         SELECT  pageID
                         FROM    wcf1_page
                         WHERE   applicationPackageID = ?
+                            AND pageID <> ?
                     )";
         $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([$customURL, $packageID]);
+        $statement->execute([$customURL, $packageID, $excludedPageID]);
         if ($statement->fetchSingleColumn() > 0) {
             return false;
         }

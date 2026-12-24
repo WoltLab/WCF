@@ -72,6 +72,9 @@ class PageAction extends AbstractDatabaseObjectAction implements ISearchAction, 
         'updatePosition',
     ];
 
+    /**
+     * @deprecated 6.3 use the `CreatePage` command instead.
+     */
     #[\Override]
     public function create()
     {
@@ -155,6 +158,9 @@ class PageAction extends AbstractDatabaseObjectAction implements ISearchAction, 
         return $page;
     }
 
+    /**
+     * @deprecated 6.3 use the `UpdatePage` command instead.
+     */
     #[\Override]
     public function update()
     {

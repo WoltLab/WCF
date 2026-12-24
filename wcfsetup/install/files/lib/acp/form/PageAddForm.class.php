@@ -4,44 +4,64 @@ namespace wcf\acp\form;
 
 use Laminas\Diactoros\Response\RedirectResponse;
 use wcf\acp\page\PageListPage;
-use wcf\data\application\Application;
+use wcf\command\page\CreatePage;
+use wcf\command\page\UpdatePage;
 use wcf\data\application\ApplicationList;
 use wcf\data\box\Box;
 use wcf\data\box\BoxList;
+use wcf\data\DatabaseObjectBuilder;
 use wcf\data\language\Language;
-use wcf\data\menu\item\MenuItem;
 use wcf\data\menu\item\MenuItemAction;
-use wcf\data\menu\item\MenuItemEditor;
+use wcf\data\menu\item\MenuItemNode;
 use wcf\data\menu\item\MenuItemNodeTree;
 use wcf\data\menu\MenuCache;
+use wcf\data\page\content\PageContent;
 use wcf\data\page\Page;
-use wcf\data\page\PageAction;
+use wcf\data\page\PageBuilder;
+use wcf\data\page\PageCache;
 use wcf\data\page\PageEditor;
+use wcf\data\page\PageNode;
 use wcf\data\page\PageNodeTree;
-use wcf\data\smiley\SmileyCache;
-use wcf\form\AbstractForm;
+use wcf\form\AbstractDatabaseObjectBuilderForm;
 use wcf\system\acl\simple\SimpleAclHandler;
-use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\IllegalLinkException;
-use wcf\system\exception\UserInputException;
-use wcf\system\html\input\HtmlInputProcessor;
-use wcf\system\html\upcast\HtmlUpcastProcessor;
-use wcf\system\language\I18nHandler;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\container\TabFormContainer;
+use wcf\system\form\builder\container\TabMenuFormContainer;
+use wcf\system\form\builder\container\TabTabMenuFormContainer;
+use wcf\system\form\builder\container\wysiwyg\WysiwygFormContainer;
+use wcf\system\form\builder\field\acl\simple\SimpleAclFormField;
+use wcf\system\form\builder\field\BooleanFormField;
+use wcf\system\form\builder\field\dependency\NonEmptyFormFieldDependency;
+use wcf\system\form\builder\field\IFormField;
+use wcf\system\form\builder\field\MultipleSelectionFormField;
+use wcf\system\form\builder\field\SelectFormField;
+use wcf\system\form\builder\field\SourceCodeFormField;
+use wcf\system\form\builder\field\TextFormField;
+use wcf\system\form\builder\field\TitleFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
+use wcf\system\form\builder\field\wysiwyg\WysiwygFormField;
+use wcf\system\form\builder\IFormChildNode;
+use wcf\system\form\builder\IFormDocument;
 use wcf\system\language\LanguageFactory;
 use wcf\system\request\LinkHandler;
 use wcf\system\request\RouteHandler;
+use wcf\system\style\FontAwesomeIcon;
 use wcf\system\WCF;
-use wcf\util\ArrayUtil;
+use wcf\util\HtmlString;
 use wcf\util\StringUtil;
 
 /**
  * Shows the page add form.
  *
  * @author  Marcel Werk
- * @copyright   2001-2019 WoltLab GmbH
+ * @copyright   2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @extends AbstractDatabaseObjectBuilderForm<Page, PageBuilder>
  */
-class PageAddForm extends AbstractForm
+class PageAddForm extends AbstractDatabaseObjectBuilderForm
 {
     /**
      * @inheritDoc
@@ -54,184 +74,37 @@ class PageAddForm extends AbstractForm
     public $neededPermissions = ['admin.content.cms.canManagePage'];
 
     /**
-     * true if created page is multi-lingual
-     * @var int
+     * @inheritDoc
      */
-    public $isMultilingual = 0;
+    public string $objectEditLinkController = PageEditForm::class;
+
+    /**
+     * true if created page is multi-lingual
+     */
+    public int $isMultilingual = 0;
 
     /**
      * page type
-     * @var string
      */
-    public $pageType = '';
+    public string $pageType = '';
 
     /**
-     * parent page id
-     * @var int
+     * page whose values are used as a preset for the new page
      */
-    public $parentPageID = 0;
+    public ?Page $presetPage = null;
 
     /**
-     * page name
-     * @var string
+     * @var array<int, Box>
      */
-    public $name = '';
-
-    /**
-     * true if page is disabled
-     * @var int
-     */
-    public $isDisabled = 0;
-
-    /**
-     * application id of the page
-     * @var int
-     */
-    public $applicationPackageID = 1;
-
-    /**
-     * list of available applications
-     * @var Application[]
-     */
-    public $availableApplications = [];
-
-    /**
-     * list of available boxes
-     * @var Box[]
-     */
-    public $availableBoxes = [];
-
-    /**
-     * list of available languages
-     * @var Language[]
-     */
-    public $availableLanguages = [];
-
-    /**
-     * page custom URL
-     * @var string[]
-     */
-    public $customURL = [];
-
-    /**
-     * page titles
-     * @var string[]
-     */
-    public $title = [];
-
-    /**
-     * page contents
-     * @var string[]
-     */
-    public $content = [];
-
-    /**
-     * page meta descriptions
-     * @var string[]
-     */
-    public $metaDescription = [];
-
-    /**
-     * list of box ids
-     * @var int[]
-     */
-    public $boxIDs = [];
-
-    /**
-     * acl values
-     * @var mixed[]
-     */
-    public $aclValues = [];
-
-    /**
-     * @var HtmlInputProcessor[]
-     */
-    public $htmlInputProcessors = [];
-
-    /**
-     * css class name of created page
-     * @var string
-     */
-    public $cssClassName = '';
-
-    /**
-     * true if the page is available during offline mode
-     * @var int
-     */
-    public $availableDuringOfflineMode = 0;
-
-    /**
-     * true if the page is accessible for search spiders
-     * @var int
-     */
-    public $allowSpidersToIndex = 1;
-
-    /**
-     * true if page should be added to the main menu
-     * @var int
-     */
-    public $addPageToMainMenu = 0;
-
-    /**
-     * parent menu item id
-     * @var ?int
-     */
-    public $parentMenuItemID;
-
-    /**
-     * menu item node tree
-     * @var ?MenuItemNodeTree
-     */
-    public $menuItems;
-
-    /**
-     * @var int
-     * @since   5.2
-     */
-    public $enableShareButtons = 0;
-
-    /**
-     * @var int
-     * @since   5.2
-     */
-    public $presetPageID = 0;
-
-    /**
-     * @var ?Page
-     * @since   5.2
-     */
-    public $presetPage;
-
-    /**
-     * @var int
-     * @since   5.4
-     */
-    public $invertPermissions = 0;
+    private array $availableBoxes;
 
     #[\Override]
-    public function readParameters()
+    public function readParameters(): void
     {
         parent::readParameters();
 
-        // get available applications
-        $applicationList = new ApplicationList();
-        $applicationList->readObjects();
-        $this->availableApplications = $applicationList->getObjects();
-
-        // get available languages
-        $this->availableLanguages = LanguageFactory::getInstance()->getLanguages();
-
-        // get available boxes
-        $boxList = new BoxList();
-        $boxList->sqlOrderBy = 'box.name';
-        $boxList->readObjects();
-        $this->availableBoxes = $boxList->getObjects();
-
         if (isset($_GET['presetPageID'])) {
-            $this->presetPageID = \intval($_GET['presetPageID']);
-        }
-        if ($this->presetPageID !== 0) {
-            $this->presetPage = new Page($this->presetPageID);
+            $this->presetPage = new Page((int)$_GET['presetPageID']);
             if ($this->presetPage->pageID === 0 || $this->presetPage->pageType === 'system') {
                 throw new IllegalLinkException();
             }
@@ -243,10 +116,9 @@ class PageAddForm extends AbstractForm
     /**
      * Reads basic page parameters controlling type and i18n.
      *
-     * @return void
-     * @throws  IllegalLinkException
+     * @throws IllegalLinkException
      */
-    protected function readPageType()
+    protected function readPageType(): void
     {
         if ($this->presetPage !== null) {
             $this->isMultilingual = $this->presetPage->isMultilingual;
@@ -255,15 +127,10 @@ class PageAddForm extends AbstractForm
             return;
         }
 
-        if (!empty($_REQUEST['isMultilingual'])) {
-            $this->isMultilingual = 1;
-        }
-        if (!empty($_REQUEST['pageType'])) {
-            $this->pageType = $_REQUEST['pageType'];
-        }
+        $pageType = $_REQUEST['pageType'] ?? '';
 
         // work-around to force adding pages via dialog overlay
-        if ($_POST === [] && $this->pageType === '') {
+        if ($_POST === [] && $pageType === '') {
             $this->setPsr7Response(new RedirectResponse(
                 LinkHandler::getInstance()->getControllerLink(PageListPage::class, ['showPageAddDialog' => 1]),
                 303
@@ -272,242 +139,375 @@ class PageAddForm extends AbstractForm
             return;
         }
 
-        try {
-            $this->validatePageType();
-        } catch (UserInputException $e) {
+        if (!\in_array($pageType, Page::$availablePageTypes, true) || $pageType === 'system') {
             throw new IllegalLinkException();
         }
-    }
 
-    #[\Override]
-    public function readFormParameters()
-    {
-        parent::readFormParameters();
-
-        $this->allowSpidersToIndex = 0;
-        if (isset($_POST['parentPageID'])) {
-            $this->parentPageID = \intval($_POST['parentPageID']);
-        }
-        if (isset($_POST['name'])) {
-            $this->name = StringUtil::trim($_POST['name']);
-        }
-        if (isset($_POST['cssClassName'])) {
-            $this->cssClassName = StringUtil::trim($_POST['cssClassName']);
-        }
-        if (isset($_POST['isDisabled'])) {
-            $this->isDisabled = 1;
-        }
-        if (isset($_POST['availableDuringOfflineMode'])) {
-            $this->availableDuringOfflineMode = 1;
-        }
-        if (isset($_POST['allowSpidersToIndex'])) {
-            $this->allowSpidersToIndex = 1;
-        }
-        if (isset($_POST['addPageToMainMenu'])) {
-            $this->addPageToMainMenu = 1;
-        }
-        if (isset($_POST['applicationPackageID'])) {
-            $this->applicationPackageID = \intval($_POST['applicationPackageID']);
-        }
-        if (!empty($_POST['parentMenuItemID'])) {
-            $this->parentMenuItemID = \intval($_POST['parentMenuItemID']);
-        }
-        if (isset($_POST['enableShareButtons'])) {
-            $this->enableShareButtons = 1;
-        }
-
-        if (isset($_POST['customURL']) && \is_array($_POST['customURL'])) {
-            $this->customURL = \array_map($this->normalizeCustomUrl(...), ArrayUtil::trim($_POST['customURL']));
-        }
-        if (isset($_POST['title']) && \is_array($_POST['title'])) {
-            $this->title = ArrayUtil::trim($_POST['title']);
-        }
-        if (isset($_POST['content']) && \is_array($_POST['content'])) {
-            $this->content = ArrayUtil::trim($_POST['content']);
-        }
-        if (isset($_POST['metaDescription']) && \is_array($_POST['metaDescription'])) {
-            $this->metaDescription = ArrayUtil::trim($_POST['metaDescription']);
-        }
-        if (isset($_POST['boxIDs']) && \is_array($_POST['boxIDs'])) {
-            $this->boxIDs = ArrayUtil::toIntegerArray($_POST['boxIDs']);
-        }
-        $box = Box::getBoxByIdentifier('com.woltlab.wcf.MainMenu');
-        if (!\in_array($box->boxID, $this->boxIDs, true)) {
-            $this->boxIDs[] = $box->boxID;
-        }
-
-        if (isset($_POST['aclValues']) && \is_array($_POST['aclValues'])) {
-            $this->aclValues = $_POST['aclValues'];
-        }
-        if (isset($_POST['invertPermissions'])) {
-            $this->invertPermissions = $_POST['invertPermissions'];
-        }
-
-        // If the page is allowed by all, the permission cannot be inverted.
-        $outputAclValues = SimpleAclHandler::getInstance()->getOutputValues($this->aclValues);
-        if ($outputAclValues['allowAll']) {
-            $this->invertPermissions = 0;
+        $this->pageType = $pageType;
+        if (
+            (int)($_REQUEST['isMultilingual'] ?? 0) !== 0
+            && \count(LanguageFactory::getInstance()->getLanguages()) > 1
+        ) {
+            $this->isMultilingual = 1;
         }
     }
 
     #[\Override]
-    public function validate()
+    protected function createForm(): void
     {
-        parent::validate();
+        parent::createForm();
 
-        $this->validateName();
+        $this->form->prefix('page');
 
-        $this->validatePageType();
+        $this->form->appendChild(
+            TabMenuFormContainer::create('tabMenu')
+                ->appendChildren([
+                    TabFormContainer::create('generalTab')
+                        ->label('wcf.global.form.data')
+                        ->appendChild(
+                            FormContainer::create('general')
+                                ->appendChildren($this->getGeneralFormFields())
+                        ),
+                    $this->getContentsTab(),
+                    TabFormContainer::create('boxesTab')
+                        ->label('wcf.acp.box.list')
+                        ->appendChild(
+                            FormContainer::create('boxes')
+                                ->appendChild($this->getBoxesFormField())
+                        ),
+                    TabFormContainer::create('aclTab')
+                        ->label('wcf.acl.access')
+                        ->available($this->pageType !== 'system')
+                        ->appendChild(
+                            FormContainer::create('aclContainer')
+                                ->appendChild($this->getAclFormField())
+                        ),
+                ])
+        );
+    }
 
-        $this->validateParentPageID();
+    /**
+     * @return list<IFormChildNode>
+     */
+    protected function getGeneralFormFields(): array
+    {
+        return [
+            TextFormField::create('name')
+                ->label('wcf.global.name')
+                ->required()
+                ->autoFocus()
+                ->maximumLength(255)
+                ->addValidator(new FormFieldValidator('unique', function (IFormField $field) {
+                    $name = (string)$field->getSaveValue();
+                    if (
+                        $this->formObject !== null
+                        && \mb_strtolower($name) === \mb_strtolower($this->formObject->name)
+                    ) {
+                        return;
+                    }
 
-        $this->validateApplicationPackageID();
+                    if (Page::getPageByName($name) !== null) {
+                        $field->addValidationError(new FormFieldValidationError(
+                            'notUnique',
+                            'wcf.acp.page.name.error.notUnique'
+                        ));
+                    }
+                }))
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                    $builder->setName((string)$field->getSaveValue());
+                })
+                ->loadValueCallback(static function (Page $object, IFormField $field) {
+                    $field->value($object->name);
+                }),
+            $this->getParentPageFormField(),
+            ...$this->getApplicationFormFields(),
+            ...$this->getCustomUrlFormFields(),
+            TextFormField::create('cssClassName')
+                ->label('wcf.acp.page.cssClassName')
+                ->maximumLength(255)
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                    $builder->setCssClassName((string)$field->getSaveValue());
+                })
+                ->loadValueCallback(static function (Page $object, IFormField $field) {
+                    $field->value($object->cssClassName);
+                }),
+            BooleanFormField::create('isDisabled')
+                ->label('wcf.acp.page.isDisabled')
+                ->available($this->pageType !== 'system')
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                    $builder->setIsDisabled((bool)$field->getSaveValue());
+                })
+                ->loadValueCallback(function (Page $object, IFormField $field) {
+                    // The copy of a page is disabled by default.
+                    $field->value($this->formAction === 'create' || $object->isDisabled !== 0);
+                }),
+            BooleanFormField::create('availableDuringOfflineMode')
+                ->label('wcf.acp.page.availableDuringOfflineMode')
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                    $builder->setAvailableDuringOfflineMode((bool)$field->getSaveValue());
+                })
+                ->loadValueCallback(static function (Page $object, IFormField $field) {
+                    $field->value($object->availableDuringOfflineMode !== 0);
+                }),
+            BooleanFormField::create('allowSpidersToIndex')
+                ->label('wcf.acp.page.allowSpidersToIndex')
+                ->value(true)
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                    $builder->setAllowSpidersToIndex((bool)$field->getSaveValue());
+                })
+                ->loadValueCallback(static function (Page $object, IFormField $field) {
+                    $field->value($object->allowSpidersToIndex !== 0);
+                }),
+            ...($this->formAction === 'create' ? $this->getMenuItemFormFields() : []),
+            BooleanFormField::create('enableShareButtons')
+                ->label('wcf.acp.page.enableShareButtons')
+                ->available($this->pageType !== 'system')
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                    $builder->setEnableShareButtons((bool)$field->getSaveValue());
+                })
+                ->loadValueCallback(static function (Page $object, IFormField $field) {
+                    $field->value($object->enableShareButtons !== 0);
+                }),
+        ];
+    }
 
-        $this->validateParentMenuItemID();
+    protected function getParentPageFormField(): SelectFormField
+    {
+        $hasFixedParent = $this->formObject !== null && $this->formObject->hasFixedParent !== 0;
 
-        $this->validateCustomUrls();
+        $choices = [];
+        foreach (new PageNodeTree()->getNodeList() as $page) {
+            \assert($page instanceof PageNode);
 
-        $this->validateTitle();
+            if ($hasFixedParent) {
+                $isSelectable = $page->pageID === $this->formObject->parentPageID;
+            } else {
+                $isSelectable = $page->requireObjectID === 0 && $page->pageID !== $this->formObject?->pageID;
+            }
 
-        $this->validateBoxIDs();
+            $choices[] = [
+                'depth' => $page->getDepth() - 1,
+                'isSelectable' => $isSelectable,
+                'label' => $page->name,
+                'value' => $page->pageID,
+            ];
+        }
 
-        if ($this->pageType === 'text') {
-            if ($this->isMultilingual !== 0) {
-                foreach (LanguageFactory::getInstance()->getLanguages() as $language) {
-                    $this->htmlInputProcessors[$language->languageID] = new HtmlInputProcessor();
-                    $this->htmlInputProcessors[$language->languageID]->process(
-                        (!empty($this->content[$language->languageID]) ? $this->content[$language->languageID] : ''),
-                        'com.woltlab.wcf.page.content'
+        $formField = SelectFormField::create('parentPageID')
+            ->label('wcf.acp.page.parentPage')
+            ->choices($choices, true)
+            ->ignoreInvalidValues()
+            ->immutable($hasFixedParent)
+            ->loadValueCallback(static function (Page $object, IFormField $field) {
+                $field->value($object->parentPageID);
+            });
+
+        if (!$hasFixedParent) {
+            $formField
+                ->addValidator(new FormFieldValidator('ancestor', function (IFormField $field) {
+                    if ($this->formObject === null) {
+                        return;
+                    }
+
+                    $parentPageID = $field->getSaveValue();
+                    while ($parentPageID !== null) {
+                        if ((int)$parentPageID === $this->formObject->pageID) {
+                            $field->addValidationError(new FormFieldValidationError(
+                                'invalid',
+                                'wcf.acp.page.parentPage.error.invalid'
+                            ));
+
+                            return;
+                        }
+
+                        $parentPageID = PageCache::getInstance()->getPage((int)$parentPageID)?->parentPageID;
+                    }
+                }))
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                    $parentPageID = $field->getSaveValue();
+                    $builder->setParentPageID($parentPageID !== null ? (int)$parentPageID : null);
+                });
+        }
+
+        return $formField;
+    }
+
+    /**
+     * @return list<IFormField>
+     */
+    protected function getApplicationFormFields(): array
+    {
+        $applicationList = new ApplicationList();
+        $applicationList->readObjects();
+        $choices = [];
+        foreach ($applicationList as $application) {
+            $choices[$application->packageID] = $application->domainName . $application->domainPath;
+        }
+
+        // The app of a page that has been delivered by a package is immutable,
+        // but can be overridden.
+        if ($this->formObject !== null && $this->formObject->originIsSystem !== 0) {
+            return [
+                SelectFormField::create('overrideApplicationPackageID')
+                    ->label('wcf.acp.page.application')
+                    ->choices($choices)
+                    ->defaultValue($this->formObject->applicationPackageID)
+                    ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                        // Picking the same app would have the same result, but also
+                        // creates some overhead in the internal routing.
+                        $packageID = (int)$field->getSaveValue();
+                        $builder->setOverrideApplicationPackageID(
+                            $packageID !== $builder->getExistingObject()->applicationPackageID ? $packageID : null
+                        );
+                    })
+                    ->loadValueCallback(static function (Page $object, IFormField $field) {
+                        $field->value($object->overrideApplicationPackageID);
+                    }),
+            ];
+        }
+
+        return [
+            SelectFormField::create('applicationPackageID')
+                ->label('wcf.acp.page.application')
+                ->choices($choices)
+                ->defaultValue(1)
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                    $builder
+                        ->setApplicationPackageID((int)$field->getSaveValue())
+                        ->setOverrideApplicationPackageID(null);
+                })
+                ->loadValueCallback(static function (Page $object, IFormField $field) {
+                    $field->value($object->overrideApplicationPackageID ?? $object->applicationPackageID);
+                }),
+        ];
+    }
+
+    /**
+     * @return list<TextFormField>
+     */
+    protected function getCustomUrlFormFields(): array
+    {
+        if ($this->pageType === 'system') {
+            return [
+                TextFormField::create('customURL')
+                    ->label('wcf.acp.page.customURL')
+                    ->maximumLength(255)
+                    ->addValidator(new FormFieldValidator('customURL', function (TextFormField $field) {
+                        $this->validateCustomUrl($field, $this->formObject->controllerCustomURL);
+                    }))
+                    ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                        $builder->setControllerCustomURL((string)$field->getSaveValue());
+                    })
+                    ->loadValueCallback(static function (Page $object, IFormField $field) {
+                        $field->value($object->controllerCustomURL);
+                    }),
+            ];
+        }
+
+        $formFields = [];
+        foreach ($this->getContentLanguages() as $language) {
+            $languageID = $language?->languageID;
+
+            $label = WCF::getLanguage()->get('wcf.acp.page.customURL');
+            if ($language !== null) {
+                $label .= ' (' . StringUtil::encodeHTML($language->languageName) . ')';
+            }
+
+            $formFields[] = TextFormField::create('customURL' . $this->getFieldSuffix($language))
+                ->label(HtmlString::fromSafeHtml($label))
+                ->required()
+                ->maximumLength(255)
+                ->addValidator(new FormFieldValidator('customURL', function (TextFormField $field) use ($languageID) {
+                    $this->validateCustomUrl(
+                        $field,
+                        $this->formObject !== null
+                            ? $this->getPageContent($this->formObject, $languageID)?->customURL
+                            : null
                     );
-                }
-            } else {
-                $this->htmlInputProcessors[0] = new HtmlInputProcessor();
-                $this->htmlInputProcessors[0]->process(
-                    (!empty($this->content[0]) ? $this->content[0] : ''),
-                    'com.woltlab.wcf.page.content'
-                );
+                }))
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) use ($languageID) {
+                    $builder->getPageContentBuilder($languageID)->setCustomURL((string)$field->getSaveValue());
+                })
+                ->loadValueCallback(function (Page $object, IFormField $field) use ($languageID) {
+                    $field->value($this->getPageContent($object, $languageID)->customURL ?? '');
+                });
+        }
+
+        return $formFields;
+    }
+
+    /**
+     * Normalizes the custom url and validates that it is well-formed and unique.
+     */
+    protected function validateCustomUrl(TextFormField $field, ?string $existingCustomUrl): void
+    {
+        $customUrl = $this->normalizeCustomUrl((string)$field->getValue());
+        $field->value($customUrl);
+
+        if ($customUrl === '') {
+            // The value could have consisted of slashes only.
+            if ($field->isRequired()) {
+                $field->addValidationError(new FormFieldValidationError('empty'));
             }
+
+            return;
+        }
+
+        // The uniqueness can only be checked against an existing app.
+        if (($this->form->getFormField('applicationPackageID')?->getValidationErrors() ?? []) !== []) {
+            return;
+        }
+
+        $applicationPackageID = $this->getSelectedApplicationPackageID();
+        if (
+            $existingCustomUrl !== null
+            && $customUrl === \mb_strtolower($existingCustomUrl)
+            && $applicationPackageID === $this->formObject->applicationPackageID
+        ) {
+            return;
+        }
+
+        if (!RouteHandler::isValidCustomUrl($customUrl)) {
+            $field->addValidationError(new FormFieldValidationError(
+                'invalid',
+                'wcf.acp.page.customURL.error.invalid'
+            ));
+
+            return;
+        }
+
+        $isUnique = PageEditor::isUniqueCustomUrl($customUrl, $applicationPackageID, $this->formObject->pageID ?? 0);
+        foreach ($this->getContentLanguages() as $language) {
+            $otherField = $this->form->getFormField('customURL' . $this->getFieldSuffix($language));
+            if (
+                $otherField !== null
+                && $otherField !== $field
+                && $this->normalizeCustomUrl((string)$otherField->getValue()) === $customUrl
+            ) {
+                $isUnique = false;
+            }
+        }
+
+        if (!$isUnique) {
+            $field->addValidationError(new FormFieldValidationError(
+                'notUnique',
+                'wcf.acp.page.customURL.error.notUnique'
+            ));
         }
     }
 
     /**
-     * Validates page name.
-     *
-     * @return void
+     * Returns the id of the app the page belongs to, disregarding an app that
+     * overrides it.
      */
-    protected function validateName()
+    protected function getSelectedApplicationPackageID(): int
     {
-        if (empty($this->name)) {
-            throw new UserInputException('name');
-        }
-        if (Page::getPageByName($this->name) !== null) {
-            throw new UserInputException('name', 'notUnique');
-        }
-    }
-
-    /**
-     * Validates page type.
-     *
-     * @return void
-     * @throws  UserInputException
-     */
-    protected function validatePageType()
-    {
-        if (!\in_array($this->pageType, Page::$availablePageTypes, true) || $this->pageType === 'system') {
-            throw new UserInputException('pageType');
+        $formField = $this->form->getFormField('applicationPackageID');
+        if ($formField === null) {
+            return $this->formObject->applicationPackageID;
         }
 
-        if ($this->pageType === 'system' || \count($this->availableLanguages) === 1) {
-            $this->isMultilingual = 0;
-        }
-    }
-
-    /**
-     * Validates parent page id.
-     *
-     * @return void
-     * @throws  UserInputException
-     */
-    protected function validateParentPageID()
-    {
-        if ($this->parentPageID !== 0) {
-            $page = new Page($this->parentPageID);
-            if ($page->isNil()) {
-                throw new UserInputException('parentPageID', 'invalid');
-            }
-
-            if ($page->requireObjectID !== 0) {
-                throw new UserInputException('parentPageID', 'invalid');
-            }
-        }
-    }
-
-    /**
-     * Validates package id.
-     *
-     * @return void
-     * @throws  UserInputException
-     */
-    protected function validateApplicationPackageID()
-    {
-        if (!isset($this->availableApplications[$this->applicationPackageID])) {
-            throw new UserInputException('applicationPackageID', 'invalid');
-        }
-    }
-
-    /**
-     * Validates custom urls.
-     *
-     * @return void
-     * @throws  UserInputException
-     */
-    protected function validateCustomUrls()
-    {
-        if ($this->customURL === [] && $this->pageType !== 'system') {
-            if ($this->isMultilingual !== 0) {
-                $language1 = \reset($this->availableLanguages);
-                throw new UserInputException('customURL_' . $language1->languageID);
-            } else {
-                throw new UserInputException('customURL_0');
-            }
-        }
-
-        if ($this->isMultilingual !== 0) {
-            foreach ($this->availableLanguages as $language) {
-                $this->validateCustomUrl($language->languageID, $this->customURL[$language->languageID] ?? '');
-            }
-        } else {
-            $this->validateCustomUrl(0, $this->customURL[0] ?? '');
-        }
-    }
-
-    /**
-     * Validates given custom url.
-     *
-     * @return void
-     *
-     * @throws  UserInputException
-     */
-    protected function validateCustomUrl(int $languageID, string $customURL)
-    {
-        if (empty($customURL)) {
-            if ($this->pageType !== 'system') {
-                throw new UserInputException('customURL_' . $languageID);
-            }
-        } elseif (!RouteHandler::isValidCustomUrl($customURL)) {
-            throw new UserInputException('customURL_' . $languageID, 'invalid');
-        } else {
-            // check whether url is already in use
-            if (!PageEditor::isUniqueCustomUrl($customURL, $this->applicationPackageID)) {
-                throw new UserInputException('customURL_' . $languageID, 'notUnique');
-            }
-
-            foreach ($this->customURL as $languageID2 => $customURL2) {
-                if ($languageID !== $languageID2 && $customURL === $customURL2) {
-                    throw new UserInputException('customURL_' . $languageID, 'notUnique');
-                }
-            }
-        }
+        return (int)$formField->getSaveValue();
     }
 
     /**
@@ -518,349 +518,376 @@ class PageAddForm extends AbstractForm
      */
     protected function normalizeCustomUrl(string $customUrl): string
     {
-        $customUrl = \mb_strtolower($customUrl);
+        $customUrl = \mb_strtolower(StringUtil::trim($customUrl));
         $customUrl = \preg_replace('~/{2,}~', '/', $customUrl);
 
         return \trim($customUrl, '/');
     }
 
     /**
-     * Validates page title.
-     *
-     * @return void
-     * @throws UserInputException
+     * @return list<IFormField>
      */
-    protected function validateTitle()
+    protected function getMenuItemFormFields(): array
     {
-        if ($this->isMultilingual !== 0 || $this->pageType === 'system') {
-            foreach ($this->availableLanguages as $language) {
-                if (empty($this->title[$language->languageID])) {
-                    throw new UserInputException('title_' . $language->languageID);
-                }
-            }
-        } else {
-            if (empty($this->title[0])) {
-                throw new UserInputException('title');
-            }
-        }
-    }
+        $menuItems = [];
+        foreach (new MenuItemNodeTree(MenuCache::getInstance()->getMainMenuID(), null, false)->getNodeList() as $menuItem) {
+            \assert($menuItem instanceof MenuItemNode);
 
-    /**
-     * Validates parent menu item id.
-     *
-     * @return void
-     * @throws  UserInputException
-     */
-    protected function validateParentMenuItemID()
-    {
-        if ($this->addPageToMainMenu !== 0 && $this->parentMenuItemID !== null) {
-            $parentMenuItem = new MenuItem($this->parentMenuItemID);
-            if ($parentMenuItem->itemID === 0 || $parentMenuItem->menuID !== MenuCache::getInstance()->getMainMenuID()) {
-                throw new UserInputException('parentMenuItemID', 'invalid');
-            }
-        }
-    }
-
-    /**
-     * Validates box ids.
-     *
-     * @return void
-     * @throws  UserInputException
-     */
-    protected function validateBoxIDs()
-    {
-        foreach ($this->boxIDs as $boxID) {
-            if (!isset($this->availableBoxes[$boxID])) {
-                throw new UserInputException('boxIDs');
-            }
-        }
-    }
-
-    /**
-     * Prepares box to page assignments
-     *
-     * @return  mixed[]
-     */
-    protected function getBoxToPage()
-    {
-        $boxToPage = [];
-        foreach ($this->availableBoxes as $box) {
-            if ($box->visibleEverywhere !== 0) {
-                if (!\in_array($box->boxID, $this->boxIDs, true)) {
-                    $boxToPage[] = [
-                        'boxID' => $box->boxID,
-                        'visible' => 0,
-                    ];
-                }
-            } else {
-                if (\in_array($box->boxID, $this->boxIDs, true)) {
-                    $boxToPage[] = [
-                        'boxID' => $box->boxID,
-                        'visible' => 1,
-                    ];
-                }
-            }
-        }
-
-        return $boxToPage;
-    }
-
-    #[\Override]
-    public function save()
-    {
-        parent::save();
-
-        // prepare page content
-        $content = [];
-        if ($this->isMultilingual !== 0) {
-            foreach (LanguageFactory::getInstance()->getLanguages() as $language) {
-                $content[$language->languageID] = [
-                    'customURL' => !empty($this->customURL[$language->languageID]) ? $this->customURL[$language->languageID] : '',
-                    'title' => !empty($this->title[$language->languageID]) ? $this->title[$language->languageID] : '',
-                    'content' => !empty($this->content[$language->languageID]) ? $this->content[$language->languageID] : '',
-                    'htmlInputProcessor' => $this->htmlInputProcessors[$language->languageID] ?? null,
-                    'metaDescription' => !empty($this->metaDescription[$language->languageID]) ? $this->metaDescription[$language->languageID] : '',
-                ];
-            }
-        } else {
-            $content[0] = [
-                'customURL' => !empty($this->customURL[0]) ? $this->customURL[0] : '',
-                'title' => !empty($this->title[0]) ? $this->title[0] : '',
-                'content' => !empty($this->content[0]) ? $this->content[0] : '',
-                'htmlInputProcessor' => $this->htmlInputProcessors[0] ?? null,
-                'metaDescription' => !empty($this->metaDescription[0]) ? $this->metaDescription[0] : '',
+            $menuItems[] = [
+                'depth' => $menuItem->getDepth() - 1,
+                'label' => $menuItem->getTitle(),
+                'value' => $menuItem->itemID,
             ];
         }
 
-        $this->objectAction = new PageAction([], 'create', [
-            'data' => \array_merge($this->additionalFields, [
-                'parentPageID' => $this->parentPageID ?: null,
-                'pageType' => $this->pageType,
-                'name' => $this->name,
-                'cssClassName' => $this->cssClassName,
-                'isDisabled' => $this->isDisabled !== 0 ? 1 : 0,
-                'availableDuringOfflineMode' => $this->availableDuringOfflineMode,
-                'allowSpidersToIndex' => $this->allowSpidersToIndex,
-                'enableShareButtons' => $this->enableShareButtons,
-                'applicationPackageID' => $this->applicationPackageID,
-                'lastUpdateTime' => \TIME_NOW,
-                'isMultilingual' => $this->isMultilingual,
-                'identifier' => '',
-                'packageID' => 1,
-                'invertPermissions' => $this->invertPermissions,
-            ]),
-            'content' => $content,
-            'boxToPage' => $this->getBoxToPage(),
-        ]);
-
-        /** @var Page $page */
-        $page = $this->objectAction->executeAction()['returnValues'];
-
-        // set generic page identifier
-        $pageEditor = new PageEditor($page);
-        $pageEditor->update([
-            'identifier' => 'com.woltlab.wcf.generic' . $page->pageID,
-        ]);
-
-        // save acl
-        SimpleAclHandler::getInstance()->setValues('com.woltlab.wcf.page', $page->pageID, $this->aclValues);
-
-        // add page to main menu
-        if ($this->addPageToMainMenu !== 0) {
-            // select maximum showOrder value so that new menu item will be appened
-            $conditionBuilder = new PreparedStatementConditionBuilder();
-            if ($this->parentMenuItemID !== null) {
-                $conditionBuilder->add('parentItemID = ?', [$this->parentMenuItemID]);
-            } else {
-                $conditionBuilder->add('parentItemID IS NULL');
-            }
-
-            $sql = "SELECT  MAX(showOrder)
-                    FROM    wcf1_menu_item
-                    " . $conditionBuilder;
-            $statement = WCF::getDB()->prepare($sql);
-            $statement->execute($conditionBuilder->getParameters());
-            $maxShowOrder = $statement->fetchSingleColumn() ?? 0;
-
-            $menuItemAction = new MenuItemAction([], 'create', [
-                'data' => [
-                    'isDisabled' => $this->isDisabled !== 0 ? 1 : 0,
-                    'title' => ($this->isMultilingual === 0 ? $this->title[0] : ''),
-                    'pageID' => $page->pageID,
-                    'menuID' => MenuCache::getInstance()->getMainMenuID(),
-                    'parentItemID' => $this->parentMenuItemID,
-                    'showOrder' => $maxShowOrder + 1,
-                    'identifier' => StringUtil::getRandomID(),
-                    'packageID' => 1,
-                ],
-            ]);
-            $menuItemAction->executeAction();
-
-            if ($this->isMultilingual !== 0) {
-                $returnValues = $menuItemAction->getReturnValues();
-                $menuItem = $returnValues['returnValues'];
-
-                $data = ['identifier' => 'com.woltlab.wcf.generic' . $menuItem->itemID];
-                $data['title'] = 'wcf.menu.item.' . $data['identifier'];
-                I18nHandler::getInstance()->setValues('title', $this->title);
-                I18nHandler::getInstance()->save('title', $data['title'], 'wcf.menu');
-
-                $menuItemEditor = new MenuItemEditor($menuItem);
-                $menuItemEditor->update($data);
-            }
-        }
-
-        // call saved event
-        $this->saved();
-
-        // show success message
-        WCF::getTPL()->assign([
-            'success' => true,
-            'objectEditLink' => LinkHandler::getInstance()->getControllerLink(
-                PageEditForm::class,
-                ['id' => $page->pageID]
-            ),
-        ]);
-
-        // reset variables
-        $this->parentPageID = $this->isDisabled = $this->availableDuringOfflineMode = $this->enableShareButtons = $this->addPageToMainMenu = 0;
-        $this->parentMenuItemID = null;
-        $this->applicationPackageID = 1;
-        $this->cssClassName = $this->name = '';
-        $this->customURL = $this->title = $this->content = $this->metaDescription = $this->aclValues = [];
-        $this->boxIDs = $this->getDefaultBoxIDs();
+        return [
+            BooleanFormField::create('addPageToMainMenu')
+                ->label('wcf.acp.page.addPageToMainMenu'),
+            SelectFormField::create('parentMenuItemID')
+                ->label('wcf.acp.menu.item.parentItem')
+                ->choices($menuItems, true)
+                ->addDependency(
+                    NonEmptyFormFieldDependency::create('addPageToMainMenu')
+                        ->fieldId('addPageToMainMenu')
+                ),
+        ];
     }
 
-    #[\Override]
-    public function readData()
+    protected function getContentsTab(): TabFormContainer|TabTabMenuFormContainer
     {
-        parent::readData();
-
-        // set default values
-        if ($_POST === []) {
-            $this->boxIDs = $this->getDefaultBoxIDs();
-
-            if ($this->presetPage !== null) {
-                $this->name = $this->presetPage->name;
-                $this->parentPageID = $this->presetPage->parentPageID;
-                $this->pageType = $this->presetPage->pageType;
-                $this->applicationPackageID = $this->presetPage->overrideApplicationPackageID ?: $this->presetPage->applicationPackageID;
-                $this->cssClassName = $this->presetPage->cssClassName;
-                if ($this->presetPage->controllerCustomURL !== '') {
-                    $this->customURL[0] = $this->presetPage->controllerCustomURL;
-                }
-                $this->isDisabled = 1;
-                if ($this->presetPage->availableDuringOfflineMode !== 0) {
-                    $this->availableDuringOfflineMode = 1;
-                }
-                if ($this->presetPage->allowSpidersToIndex !== 0) {
-                    $this->allowSpidersToIndex = 1;
-                } else {
-                    $this->allowSpidersToIndex = 0;
-                }
-                $this->enableShareButtons = $this->presetPage->enableShareButtons;
-
-                foreach ($this->presetPage->getPageContents() as $languageID => $content) {
-                    $this->title[$languageID] = $content->title;
-                    $this->content[$languageID] = $content->content;
-                    $this->metaDescription[$languageID] = $content->metaDescription;
-                    $this->customURL[$languageID] = $content->customURL;
-                }
-
-                $this->boxIDs = [];
-                foreach ($this->availableBoxes as $box) {
-                    if ($box->visibleEverywhere !== 0) {
-                        if (!\in_array($box->boxID, $this->presetPage->getBoxIDs(), true)) {
-                            $this->boxIDs[] = $box->boxID;
-                        }
-                    } else {
-                        if (\in_array($box->boxID, $this->presetPage->getBoxIDs(), true)) {
-                            $this->boxIDs[] = $box->boxID;
-                        }
-                    }
-                }
-
-                $this->aclValues = SimpleAclHandler::getInstance()->getValues(
-                    'com.woltlab.wcf.page',
-                    $this->presetPage->pageID
-                );
-                $this->invertPermissions = $this->presetPage->invertPermissions;
-            }
+        if ($this->isMultilingual === 0 && $this->pageType !== 'system') {
+            return TabFormContainer::create('contentsTab')
+                ->label('wcf.acp.page.contents')
+                ->appendChildren($this->getContentNodes(null));
         }
 
-        $this->menuItems = new MenuItemNodeTree(MenuCache::getInstance()->getMainMenuID(), null, false);
+        $tabMenu = TabTabMenuFormContainer::create('contentsTab')
+            ->label('wcf.acp.page.contents');
+        foreach (LanguageFactory::getInstance()->getLanguages() as $language) {
+            $tabMenu->appendChild(
+                TabFormContainer::create('language' . $this->getFieldSuffix($language))
+                    ->label(HtmlString::fromText($language->languageName))
+                    ->appendChildren($this->getContentNodes($language))
+            );
+        }
+
+        return $tabMenu;
     }
 
     /**
-     * Returns the list of box ids that are enabled by default.
+     * Returns the form nodes for the content in the given language. Pass `null`
+     * for the monolingual content.
      *
-     * @return      int[]
+     * @return list<IFormChildNode>
      */
-    protected function getDefaultBoxIDs()
+    protected function getContentNodes(?Language $language): array
     {
-        $boxIDs = [];
-        foreach ($this->availableBoxes as $box) {
+        $languageID = $language?->languageID;
+        $suffix = $this->getFieldSuffix($language);
+
+        $container = FormContainer::create('contentSection' . $suffix)
+            ->appendChildren([
+                TitleFormField::create('title' . $suffix)
+                    // Pages can dynamically generate their title based on a given
+                    // id (e.g. `ArticlePage`).
+                    ->required($this->pageType !== 'system' || $this->formObject->requireObjectID === 0)
+                    ->maximumLength(255)
+                    ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) use ($languageID) {
+                        $builder->getPageContentBuilder($languageID)->setTitle((string)$field->getSaveValue());
+                    })
+                    ->loadValueCallback(function (Page $object, IFormField $field) use ($languageID) {
+                        $field->value($this->getPageContent($object, $languageID)->title ?? '');
+                    }),
+                TextFormField::create('metaDescription' . $suffix)
+                    ->label('wcf.acp.page.metaDescription')
+                    ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) use ($languageID) {
+                        $builder->getPageContentBuilder($languageID)->setMetaDescription((string)$field->getSaveValue());
+                    })
+                    ->loadValueCallback(function (Page $object, IFormField $field) use ($languageID) {
+                        $field->value($this->getPageContent($object, $languageID)->metaDescription ?? '');
+                    }),
+            ]);
+
+        if ($this->pageType === 'system') {
+            return [$container];
+        }
+
+        if ($this->pageType === 'text') {
+            return [$container, $this->getWysiwygContainer($language)];
+        }
+
+        $container->appendChild(
+            SourceCodeFormField::create('content' . $suffix)
+                ->label('wcf.acp.page.content')
+                ->language($this->pageType === 'tpl' ? 'smartymixed' : 'htmlmixed')
+                ->supportCmsToolbar()
+                ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) use ($languageID) {
+                    $builder->getPageContentBuilder($languageID)
+                        ->setContent(StringUtil::trim((string)$field->getSaveValue()));
+                })
+                ->loadValueCallback(function (Page $object, IFormField $field) use ($languageID) {
+                    $field->value($this->getPageContent($object, $languageID)->content ?? '');
+                })
+        );
+
+        return [$container];
+    }
+
+    /**
+     * Creates and configures the WYSIWYG container for the given language. Pass
+     * `null` for the monolingual content.
+     */
+    protected function getWysiwygContainer(?Language $language): WysiwygFormContainer
+    {
+        $languageID = $language?->languageID;
+
+        $container = WysiwygFormContainer::create('content' . $this->getFieldSuffix($language))
+            ->label('wcf.acp.page.content')
+            ->messageObjectType('com.woltlab.wcf.page.content')
+            ->enablePreviewButton(false)
+            ->autosaveId(\sprintf(
+                'com.woltlab.wcf.page%s-%d-%d',
+                $this->formAction === 'create' ? 'Add' : 'Edit',
+                $this->formObject->pageID ?? 0,
+                $languageID ?? 0
+            ))
+            ->lastEditTime($this->formObject->lastUpdateTime ?? 0);
+
+        $container->getWysiwygField()
+            ->censorship(false)
+            ->supportCmsToolbar()
+            ->saveValueCallback(static function (PageBuilder $builder, WysiwygFormField $field) use ($languageID) {
+                $builder->getPageContentBuilder($languageID)->setHtmlInputProcessor($field->getHtmlInputProcessor());
+            })
+            ->loadValueCallback(function (Page $object, IFormField $field) use ($languageID) {
+                $field->value($this->getPageContent($object, $languageID)->content ?? '');
+            });
+
+        return $container;
+    }
+
+    protected function getBoxesFormField(): MultipleSelectionFormField
+    {
+        $choices = $defaultValue = [];
+        foreach ($this->getAvailableBoxes() as $box) {
+            // The main menu is part of every page.
+            if ($box->identifier === 'com.woltlab.wcf.MainMenu') {
+                continue;
+            }
+
+            $label = StringUtil::encodeHTML($box->name);
+            if ($box->isDisabled !== 0) {
+                $label .= \sprintf(
+                    ' <span class="jsTooltip" title="%s">%s</span>',
+                    WCF::getLanguage()->get('wcf.acp.box.isDisabled'),
+                    FontAwesomeIcon::fromValues('triangle-exclamation')->toHtml()
+                );
+            }
+
+            $choices[$box->boxID] = HtmlString::fromSafeHtml($label);
             if ($box->visibleEverywhere !== 0) {
-                $boxIDs[] = $box->boxID;
+                $defaultValue[] = $box->boxID;
             }
         }
 
-        return $boxIDs;
+        return MultipleSelectionFormField::create('boxIDs')
+            ->label('wcf.acp.page.boxes')
+            ->description(
+                $this->formObject !== null ? 'wcf.acp.page.boxOrder.pageEdit' : 'wcf.acp.page.boxOrder.pageAdd',
+                ['page' => $this->formObject]
+            )
+            ->filterable()
+            ->choices($choices)
+            ->value($defaultValue)
+            ->saveValueCallback(function (PageBuilder $builder, IFormField $field) {
+                $boxIDs = \array_map(\intval(...), $field->getValue());
+
+                $boxAssignments = [];
+                foreach ($this->getAvailableBoxes() as $box) {
+                    $isVisible = $box->identifier === 'com.woltlab.wcf.MainMenu'
+                        || \in_array($box->boxID, $boxIDs, true);
+                    if ($isVisible !== ($box->visibleEverywhere !== 0)) {
+                        $boxAssignments[$box->boxID] = $isVisible;
+                    }
+                }
+
+                $builder->setBoxAssignments($boxAssignments);
+            })
+            ->loadValueCallback(function (Page $object, IFormField $field) {
+                $boxIDs = [];
+                foreach ($this->getAvailableBoxes() as $box) {
+                    // An assignment inverts the default visibility of the box.
+                    $isAssigned = \in_array($box->boxID, $object->getBoxIDs(), true);
+                    if (
+                        $box->identifier !== 'com.woltlab.wcf.MainMenu'
+                        && $isAssigned !== ($box->visibleEverywhere !== 0)
+                    ) {
+                        $boxIDs[] = $box->boxID;
+                    }
+                }
+
+                $field->value($boxIDs);
+            });
+    }
+
+    /**
+     * @return array<int, Box>
+     */
+    private function getAvailableBoxes(): array
+    {
+        if (!isset($this->availableBoxes)) {
+            $boxList = new BoxList();
+            $boxList->sqlOrderBy = 'box.name';
+            $boxList->readObjects();
+            $this->availableBoxes = $boxList->getObjects();
+        }
+
+        return $this->availableBoxes;
+    }
+
+    protected function getAclFormField(): SimpleAclFormField
+    {
+        return SimpleAclFormField::create('acl')
+            ->supportInvertedPermissions()
+            ->saveValueCallback(static function (PageBuilder $builder, IFormField $field) {
+                $value = $field->getValue();
+                if (!\is_array($value)) {
+                    return;
+                }
+
+                $builder->setAclValues(
+                    [
+                        'allowAll' => (bool)($value['allowAll'] ?? true),
+                        'user' => \array_values(\array_map(\intval(...), $value['user'] ?? [])),
+                        'group' => \array_values(\array_map(\intval(...), $value['group'] ?? [])),
+                    ],
+                    $value['invertPermissions'] ?? false
+                );
+            })
+            ->loadValueCallback(static function (Page $object, IFormField $field) {
+                $field->value([
+                    ...SimpleAclHandler::getInstance()->getValues('com.woltlab.wcf.page', $object->pageID),
+                    'invertPermissions' => $object->invertPermissions !== 0,
+                ]);
+            });
+    }
+
+    /**
+     * Returns the languages of the page's contents, `null` represents the
+     * monolingual content.
+     *
+     * @return list<?Language>
+     */
+    protected function getContentLanguages(): array
+    {
+        if ($this->isMultilingual !== 0) {
+            return \array_values(LanguageFactory::getInstance()->getLanguages());
+        }
+
+        return [null];
+    }
+
+    protected function getFieldSuffix(?Language $language): string
+    {
+        return $language !== null ? "_{$language->languageCode}" : '';
+    }
+
+    /**
+     * Returns the page content for the given language or `null` if it does not
+     * exist. Pass `null` for the monolingual content.
+     */
+    protected function getPageContent(Page $object, ?int $languageID): ?PageContent
+    {
+        return $object->getPageContents()[$languageID ?? 0] ?? null;
     }
 
     #[\Override]
-    public function assignVariables()
+    public function readData(): void
     {
-        parent::assignVariables();
-
-        SmileyCache::getInstance()->assignVariables();
-
-        if ($this->pageType === 'text') {
-            if ($this->isMultilingual !== 0) {
-                foreach (LanguageFactory::getInstance()->getLanguages() as $language) {
-                    $upcastProcessor = new HtmlUpcastProcessor();
-                    $upcastProcessor->process(
-                        $this->content[$language->languageID] ?? '',
-                        'com.woltlab.wcf.page.content'
-                    );
-                    $this->content[$language->languageID] = $upcastProcessor->getHtml();
-                }
-            } else {
-                $upcastProcessor = new HtmlUpcastProcessor();
-                $upcastProcessor->process($this->content[0] ?? '', 'com.woltlab.wcf.page.content');
-                $this->content[0] = $upcastProcessor->getHtml();
-            }
+        if ($this->presetPage !== null && $_POST === []) {
+            $this->form->formMode(IFormDocument::FORM_MODE_CREATE);
+            $this->form->updatedObject($this->presetPage);
         }
 
-        WCF::getTPL()->assign([
-            'action' => 'add',
-            'parentPageID' => $this->parentPageID,
+        parent::readData();
+    }
+
+    #[\Override]
+    protected function setFormAction(): void
+    {
+        $this->form->action(LinkHandler::getInstance()->getControllerLink(self::class, [
             'pageType' => $this->pageType,
-            'name' => $this->name,
-            'cssClassName' => $this->cssClassName,
-            'isDisabled' => $this->isDisabled,
-            'availableDuringOfflineMode' => $this->availableDuringOfflineMode,
-            'allowSpidersToIndex' => $this->allowSpidersToIndex,
             'isMultilingual' => $this->isMultilingual,
-            'applicationPackageID' => $this->applicationPackageID,
-            'customURL' => $this->customURL,
-            'title' => $this->title,
-            'content' => $this->content,
-            'metaDescription' => $this->metaDescription,
-            /** @deprecated 5.4 - Meta keywords have been removed with 5.4. */
-            'metaKeywords' => [],
-            'boxIDs' => $this->boxIDs,
-            'availableApplications' => $this->availableApplications,
-            'availableLanguages' => $this->availableLanguages,
-            'availableBoxes' => $this->availableBoxes,
-            'pageNodeList' => new PageNodeTree()->getNodeList(),
-            'aclValues' => SimpleAclHandler::getInstance()->getOutputValues($this->aclValues),
-            'addPageToMainMenu' => $this->addPageToMainMenu,
-            'parentMenuItemID' => $this->parentMenuItemID,
-            'menuItemNodeList' => $this->menuItems->getNodeList(),
-            'enableShareButtons' => $this->enableShareButtons,
-            'invertPermissions' => $this->invertPermissions,
-            'supportsCustomUrl' => true,
-        ]);
+        ]));
+    }
+
+    #[\Override]
+    protected function getDatabaseObjectBuilder(): PageBuilder
+    {
+        return PageBuilder::forCreate()
+            ->setGenericIdentifier()
+            ->setPageType($this->pageType)
+            ->setIsMultilingual($this->isMultilingual !== 0)
+            ->setPackageID(1)
+            ->setLastUpdateTime(\TIME_NOW);
+    }
+
+    #[\Override]
+    protected function getCommand(DatabaseObjectBuilder $builder): callable
+    {
+        if ($this->formObject !== null) {
+            return new UpdatePage($builder);
+        }
+
+        return function () use ($builder) {
+            $page = new CreatePage($builder)();
+
+            if ((bool)$this->form->getFormField('addPageToMainMenu')?->getSaveValue()) {
+                $this->createMenuItem($page);
+            }
+
+            return $page;
+        };
+    }
+
+    /**
+     * Adds the page to the main menu, placing it behind the existing menu items.
+     */
+    private function createMenuItem(Page $page): void
+    {
+        $menuID = MenuCache::getInstance()->getMainMenuID();
+        $parentItemID = $this->form->getFormField('parentMenuItemID')?->getSaveValue();
+        $parentItemID = $parentItemID !== null ? (int)$parentItemID : null;
+
+        $sql = "SELECT  COALESCE(MAX(showOrder), 0)
+                FROM    wcf1_menu_item
+                WHERE   menuID = ?
+                    AND parentItemID <=> ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([$menuID, $parentItemID]);
+        $showOrder = $statement->fetchSingleColumn() + 1;
+
+        $parameters = [
+            'data' => [
+                'isDisabled' => $page->isDisabled,
+                'title' => '',
+                'pageID' => $page->pageID,
+                'menuID' => $menuID,
+                'parentItemID' => $parentItemID,
+                'showOrder' => $showOrder,
+                'identifier' => '',
+                'packageID' => 1,
+            ],
+        ];
+        if ($page->isMultilingual !== 0) {
+            $parameters['title_i18n'] = \array_map(
+                static fn(PageContent $pageContent) => $pageContent->title,
+                $page->getPageContents()
+            );
+        } else {
+            $parameters['data']['title'] = $this->getPageContent($page, null)->title;
+        }
+
+        new MenuItemAction([], 'create', $parameters)->executeAction();
     }
 }

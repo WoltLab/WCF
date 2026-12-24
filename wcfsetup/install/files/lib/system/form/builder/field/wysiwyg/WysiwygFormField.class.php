@@ -97,6 +97,12 @@ final class WysiwygFormField extends AbstractFormField implements
     protected bool $supportAttachments = false;
 
     /**
+     * is `true` if the buttons to insert articles and pages are shown, otherwise `false`
+     * @since 6.3
+     */
+    protected bool $supportCmsToolbar = false;
+
+    /**
      * is `true` if this form field supports mentions, otherwise `false`
      */
     protected bool $supportMentions = false;
@@ -385,6 +391,18 @@ final class WysiwygFormField extends AbstractFormField implements
     }
 
     /**
+     * Sets if the editor shows buttons to insert articles and pages and returns this field.
+     *
+     * @since 6.3
+     */
+    public function supportCmsToolbar(bool $supportCmsToolbar = true): static
+    {
+        $this->supportCmsToolbar = $supportCmsToolbar;
+
+        return $this;
+    }
+
+    /**
      * Sets if the form field supports mentions and returns this field.
      */
     public function supportMentions(bool $supportMentions = true): static
@@ -452,6 +470,18 @@ final class WysiwygFormField extends AbstractFormField implements
     public function supportsAttachments(): bool
     {
         return $this->supportAttachments;
+    }
+
+    /**
+     * Returns `true` if the editor shows buttons to insert articles and pages and returns `false` otherwise.
+     *
+     * By default, the buttons are not shown.
+     *
+     * @since 6.3
+     */
+    public function supportsCmsToolbar(): bool
+    {
+        return $this->supportCmsToolbar;
     }
 
     /**

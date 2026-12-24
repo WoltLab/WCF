@@ -31,6 +31,8 @@ final class SourceCodeFormField extends AbstractFormField implements
 
     private int $scrollOffset = 0;
 
+    private bool $supportCmsToolbar = false;
+
     /**
      * @inheritDoc
      */
@@ -218,6 +220,31 @@ final class SourceCodeFormField extends AbstractFormField implements
     public function getScrollOffset(): int
     {
         return $this->scrollOffset;
+    }
+
+    /**
+     * Sets if buttons to insert media files and links to pages are shown above
+     * the editor and returns this field. The inserted placeholders are only
+     * supported by content that is processed by `HtmlSimpleParser`.
+     *
+     * @since 6.3
+     */
+    public function supportCmsToolbar(bool $supportCmsToolbar = true): static
+    {
+        $this->supportCmsToolbar = $supportCmsToolbar;
+
+        return $this;
+    }
+
+    /**
+     * Returns `true` if buttons to insert media files and links to pages are
+     * shown above the editor. By default, the buttons are not shown.
+     *
+     * @since 6.3
+     */
+    public function supportsCmsToolbar(): bool
+    {
+        return $this->supportCmsToolbar;
     }
 
     #[\Override]

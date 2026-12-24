@@ -17,6 +17,10 @@
 	*}{foreach from=$field->getFieldAttributes() key='attributeName' item='attributeValue'} {$attributeName}="{$attributeValue}"{/foreach}{*
 *}>{if !$field->isL10n() || !$field->hasI18nValues() || $availableLanguages|count === 1}{$field->getValue()}{/if}</textarea>
 
+{if $field->supportsCmsToolbar()}
+	{include file='shared_wysiwygCmsToolbar' wysiwygSelector=$field->getPrefixedId()}
+{/if}
+
 {include file='shared_wysiwyg' wysiwygSelector=$field->getPrefixedId()}
 
 {if $field->isL10n()}
