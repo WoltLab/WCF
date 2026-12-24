@@ -281,6 +281,10 @@ class PageAddForm extends AbstractDatabaseObjectBuilderForm
 
             if ($hasFixedParent) {
                 $isSelectable = $page->pageID === $this->formObject->parentPageID;
+            } elseif ($page->pageID === $this->formObject?->parentPageID) {
+                // Pages delivered by packages can have a parent page that requires an
+                // object id, it must remain selectable to not be lost on save.
+                $isSelectable = true;
             } else {
                 $isSelectable = $page->requireObjectID === 0 && $page->pageID !== $this->formObject?->pageID;
             }
