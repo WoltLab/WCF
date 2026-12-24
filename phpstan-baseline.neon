@@ -1701,7 +1701,7 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 8
+			count: 6
 			path: wcfsetup/install/files/lib/system/importer/PageImporter.class.php
 
 		-
@@ -2217,7 +2217,7 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 21
+			count: 20
 			path: wcfsetup/install/files/lib/system/package/plugin/PagePackageInstallationPlugin.class.php
 
 		-

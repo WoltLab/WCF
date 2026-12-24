@@ -14,21 +14,9 @@ import DomUtil from "../../../Dom/Util";
 import UiDialog from "../../Dialog";
 import { DialogCallbackObject, DialogCallbackSetup } from "../../Dialog/Data";
 import UiPageSearchInput from "./Input";
-import { DatabaseObjectActionResponse } from "../../../Ajax/Data";
+import { PageObject } from "../../../Api/Pages/SearchPageObjects";
 
 type CallbackSelect = (objectId: number) => void;
-
-interface ItemData {
-  description?: string;
-  image: string | string[];
-  link: string;
-  objectID: number;
-  title: string;
-}
-
-interface AjaxResponse extends DatabaseObjectActionResponse {
-  returnValues: ItemData[];
-}
 
 class UiPageSearchHandler implements DialogCallbackObject {
   private callbackSuccess?: CallbackSelect = undefined;
@@ -55,15 +43,15 @@ class UiPageSearchHandler implements DialogCallbackObject {
   /**
    * Builds the result list.
    */
-  private buildList(data: AjaxResponse): void {
+  private buildList(objects: PageObject[]): void {
     this.resetList();
 
-    if (!Array.isArray(data.returnValues) || data.returnValues.length === 0) {
+    if (objects.length === 0) {
       DomUtil.innerError(this.searchInput!, getPhrase("wcf.page.pageObjectID.search.noResults"));
       return;
     }
 
-    data.returnValues.forEach((item) => {
+    objects.forEach((item) => {
       let image = item.image;
       if (Array.isArray(image)) {
         const [iconName, forceSolid] = image;

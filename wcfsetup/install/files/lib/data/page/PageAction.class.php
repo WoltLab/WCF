@@ -4,9 +4,10 @@ namespace wcf\data\page;
 
 use wcf\command\page\DisablePage;
 use wcf\command\page\EnablePage;
+use wcf\command\page\ResetPageBoxOrder;
+use wcf\command\page\SetPageBoxOrder;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\box\Box;
-use wcf\data\box\BoxEditor;
 use wcf\data\ISearchAction;
 use wcf\data\ISortableAction;
 use wcf\data\IToggleAction;
@@ -29,6 +30,7 @@ use wcf\system\WCF;
  * @author  Marcel Werk
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated 6.3 Use `PageBuilder` and commands instead.
  *
  * @extends AbstractDatabaseObjectAction<Page, PageEditor>
  */
@@ -467,29 +469,10 @@ class PageAction extends AbstractDatabaseObjectAction implements ISearchAction, 
     #[\Override]
     public function updatePosition()
     {
-        $pageID = $this->pageEditor->getDecoratedObject()->pageID;
-
-        $sql = "DELETE FROM wcf1_page_box_order
-                WHERE       pageID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([$pageID]);
-
-        $sql = "INSERT INTO wcf1_page_box_order
-                            (pageID, boxID, showOrder)
-                VALUES      (?, ?, ?)";
-        $statement = WCF::getDB()->prepare($sql);
-
-        WCF::getDB()->beginTransaction();
-        foreach ($this->parameters['position'] as $boxIDs) {
-            for ($i = 0, $length = \count($boxIDs); $i < $length; $i++) {
-                $statement->execute([
-                    $pageID,
-                    $boxIDs[$i],
-                    $i,
-                ]);
-            }
-        }
-        WCF::getDB()->commitTransaction();
+        new SetPageBoxOrder(
+            $this->pageEditor->getDecoratedObject(),
+            \array_map(\array_values(...), $this->parameters['position'])
+        )();
     }
 
     /**
@@ -511,12 +494,7 @@ class PageAction extends AbstractDatabaseObjectAction implements ISearchAction, 
      */
     public function resetPosition()
     {
-        $sql = "DELETE FROM wcf1_page_box_order
-                WHERE       pageID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([$this->pageEditor->getDecoratedObject()->pageID]);
-
-        BoxEditor::resetCache();
+        new ResetPageBoxOrder($this->pageEditor->getDecoratedObject())();
     }
 
     /**

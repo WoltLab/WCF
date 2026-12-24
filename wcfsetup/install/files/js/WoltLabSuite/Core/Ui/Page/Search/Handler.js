@@ -35,13 +35,13 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Language", "../../../S
         /**
          * Builds the result list.
          */
-        buildList(data) {
+        buildList(objects) {
             this.resetList();
-            if (!Array.isArray(data.returnValues) || data.returnValues.length === 0) {
+            if (objects.length === 0) {
                 Util_1.default.innerError(this.searchInput, (0, Language_1.getPhrase)("wcf.page.pageObjectID.search.noResults"));
                 return;
             }
-            data.returnValues.forEach((item) => {
+            objects.forEach((item) => {
                 let image = item.image;
                 if (Array.isArray(image)) {
                     const [iconName, forceSolid] = image;

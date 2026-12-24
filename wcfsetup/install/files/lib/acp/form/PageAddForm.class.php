@@ -19,7 +19,6 @@ use wcf\data\page\content\PageContent;
 use wcf\data\page\Page;
 use wcf\data\page\PageBuilder;
 use wcf\data\page\PageCache;
-use wcf\data\page\PageEditor;
 use wcf\data\page\PageNode;
 use wcf\data\page\PageNodeTree;
 use wcf\form\AbstractDatabaseObjectBuilderForm;
@@ -480,7 +479,7 @@ class PageAddForm extends AbstractDatabaseObjectBuilderForm
             return;
         }
 
-        $isUnique = PageEditor::isUniqueCustomUrl($customUrl, $applicationPackageID, $this->formObject->pageID ?? 0);
+        $isUnique = Page::isUniqueCustomUrl($customUrl, $applicationPackageID, $this->formObject->pageID ?? 0);
         foreach ($this->getContentLanguages() as $language) {
             $otherField = $this->form->getFormField('customURL' . $this->getFieldSuffix($language));
             if (

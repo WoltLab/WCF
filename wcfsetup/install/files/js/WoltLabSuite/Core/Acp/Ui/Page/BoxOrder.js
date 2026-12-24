@@ -5,11 +5,10 @@
  * @copyright  2001-2019 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "../../../Ajax", "../../../Dom/Change/Listener", "WoltLabSuite/Core/Language", "../../../Ui/Confirmation", "WoltLabSuite/Core/Component/Snackbar", "sortablejs"], function (require, exports, tslib_1, Ajax, Listener_1, Language_1, UiConfirmation, Snackbar_1, sortablejs_1) {
+define(["require", "exports", "tslib", "../../../Dom/Change/Listener", "WoltLabSuite/Core/Language", "../../../Ui/Confirmation", "WoltLabSuite/Core/Component/Snackbar", "WoltLabSuite/Core/Api/Pages/ResetBoxOrder", "WoltLabSuite/Core/Api/Pages/SetBoxOrder", "sortablejs"], function (require, exports, tslib_1, Listener_1, Language_1, UiConfirmation, Snackbar_1, ResetBoxOrder_1, SetBoxOrder_1, sortablejs_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.init = init;
-    Ajax = tslib_1.__importStar(Ajax);
     Listener_1 = tslib_1.__importDefault(Listener_1);
     UiConfirmation = tslib_1.__importStar(UiConfirmation);
     sortablejs_1 = tslib_1.__importDefault(sortablejs_1);
@@ -53,7 +52,7 @@ define(["require", "exports", "tslib", "../../../Ajax", "../../../Dom/Change/Lis
                 wrapper.appendChild(container);
             });
             const submitButton = document.querySelector('button[data-type="submit"]');
-            submitButton.addEventListener("click", (ev) => this.save(ev));
+            submitButton.addEventListener("click", (ev) => void this.save(ev));
             const buttonDiscard = document.querySelector(".jsButtonCustomShowOrder");
             if (buttonDiscard)
                 buttonDiscard.addEventListener("click", (ev) => this.discard(ev));
@@ -62,22 +61,19 @@ define(["require", "exports", "tslib", "../../../Ajax", "../../../Dom/Change/Lis
         /**
          * Saves the order of all boxes per position.
          */
-        save(event) {
+        async save(event) {
             event.preventDefault();
-            const data = {};
+            const positions = {};
             // collect data
             this.pbo.querySelectorAll("[data-placeholder]").forEach((position) => {
                 const boxIds = Array.from(position.querySelectorAll("li"))
                     .map((element) => ~~element.dataset.boxId)
                     .filter((id) => id > 0);
                 const placeholder = position.dataset.placeholder;
-                data[placeholder] = boxIds;
+                positions[placeholder] = boxIds;
             });
-            Ajax.api(this, {
-                parameters: {
-                    position: data,
-                },
-            });
+            await (0, SetBoxOrder_1.setBoxOrder)(this.pageId, positions);
+            (0, Snackbar_1.showDefaultSuccessSnackbar)();
         }
         /**
          * Shows an dialog to discard the individual box show order for this page.
@@ -86,34 +82,16 @@ define(["require", "exports", "tslib", "../../../Ajax", "../../../Dom/Change/Lis
             event.preventDefault();
             UiConfirmation.show({
                 confirm: () => {
-                    Ajax.api(this, {
-                        actionName: "resetPosition",
-                    });
+                    void this.reset();
                 },
                 message: (0, Language_1.getPhrase)("wcf.acp.page.boxOrder.discard.confirmMessage"),
             });
         }
-        _ajaxSuccess(data) {
-            switch (data.actionName) {
-                case "updatePosition":
-                    (0, Snackbar_1.showDefaultSuccessSnackbar)();
-                    break;
-                case "resetPosition":
-                    (0, Snackbar_1.showDefaultSuccessSnackbar)().addEventListener("snackbar:close", () => {
-                        window.location.reload();
-                    });
-                    break;
-            }
-        }
-        _ajaxSetup() {
-            return {
-                data: {
-                    actionName: "updatePosition",
-                    className: "wcf\\data\\page\\PageAction",
-                    interfaceName: "wcf\\data\\ISortableAction",
-                    objectIDs: [this.pageId],
-                },
-            };
+        async reset() {
+            await (0, ResetBoxOrder_1.resetBoxOrder)(this.pageId);
+            (0, Snackbar_1.showDefaultSuccessSnackbar)().addEventListener("snackbar:close", () => {
+                window.location.reload();
+            });
         }
     }
     let acpUiPageBoxOrder;

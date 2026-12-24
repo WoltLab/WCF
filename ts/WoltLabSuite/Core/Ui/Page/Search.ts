@@ -2,27 +2,16 @@
  * @woltlabExcludeBundle all
  */
 
-import * as Ajax from "../../Ajax";
-import { AjaxCallbackObject, AjaxCallbackSetup, DatabaseObjectActionResponse } from "../../Ajax/Data";
 import { DialogCallbackObject, DialogCallbackSetup } from "../Dialog/Data";
 import DomUtil from "../../Dom/Util";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import * as StringUtil from "../../StringUtil";
 import UiDialog from "../Dialog";
+import { PageSearchResult, searchPages } from "../../Api/Pages/SearchPages";
 
 type CallbackSelect = (value: string) => void;
 
-interface SearchResult {
-  displayLink: string;
-  name: string;
-  pageID: number;
-}
-
-interface AjaxResponse extends DatabaseObjectActionResponse {
-  returnValues: SearchResult[];
-}
-
-class UiPageSearch implements AjaxCallbackObject, DialogCallbackObject {
+class UiPageSearch implements DialogCallbackObject {
   private callbackSelect?: CallbackSelect = undefined;
   private resultContainer?: HTMLElement = undefined;
   private resultList?: HTMLOListElement = undefined;
@@ -34,7 +23,7 @@ class UiPageSearch implements AjaxCallbackObject, DialogCallbackObject {
     UiDialog.open(this);
   }
 
-  private search(event: Event): void {
+  private async search(event: Event): Promise<void> {
     event.preventDefault();
 
     const inputContainer = this.searchInput!.parentNode as HTMLElement;
@@ -47,11 +36,7 @@ class UiPageSearch implements AjaxCallbackObject, DialogCallbackObject {
       DomUtil.innerError(inputContainer, false);
     }
 
-    Ajax.api(this, {
-      parameters: {
-        searchString: value,
-      },
-    });
+    this.buildList(await searchPages(value));
   }
 
   private click(event: MouseEvent): void {
@@ -65,8 +50,8 @@ class UiPageSearch implements AjaxCallbackObject, DialogCallbackObject {
     UiDialog.close(this);
   }
 
-  _ajaxSuccess(data: AjaxResponse): void {
-    const html = data.returnValues
+  private buildList(pages: PageSearchResult[]): void {
+    const html = pages
       .map((page) => {
         const name = StringUtil.escapeHTML(page.name);
         const displayLink = StringUtil.escapeHTML(page.displayLink);
@@ -93,15 +78,6 @@ class UiPageSearch implements AjaxCallbackObject, DialogCallbackObject {
     }
   }
 
-  _ajaxSetup(): ReturnType<AjaxCallbackSetup> {
-    return {
-      data: {
-        actionName: "search",
-        className: "wcf\\data\\page\\PageAction",
-      },
-    };
-  }
-
   _dialogSetup(): ReturnType<DialogCallbackSetup> {
     return {
       id: "wcfUiPageSearch",
@@ -110,11 +86,11 @@ class UiPageSearch implements AjaxCallbackObject, DialogCallbackObject {
           this.searchInput = document.getElementById("wcfUiPageSearchInput") as HTMLInputElement;
           this.searchInput.addEventListener("keydown", (event) => {
             if (event.key === "Enter") {
-              this.search(event);
+              void this.search(event);
             }
           });
 
-          this.searchInput.nextElementSibling!.addEventListener("click", (ev) => this.search(ev));
+          this.searchInput.nextElementSibling!.addEventListener("click", (ev) => void this.search(ev));
 
           this.resultContainer = document.getElementById("wcfUiPageSearchResultContainer") as HTMLElement;
           this.resultList = document.getElementById("wcfUiPageSearchResultList") as HTMLOListElement;

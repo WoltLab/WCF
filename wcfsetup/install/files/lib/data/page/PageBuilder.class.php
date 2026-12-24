@@ -2,14 +2,18 @@
 
 namespace wcf\data\page;
 
+use wcf\data\box\BoxEditor;
 use wcf\data\DatabaseObjectBuilder;
 use wcf\data\page\content\PageContent;
 use wcf\data\page\content\PageContentBuilder;
 use wcf\system\acl\simple\SimpleAclHandler;
+use wcf\system\cache\builder\MenuCacheBuilder;
+use wcf\system\cache\builder\RoutingCacheBuilder;
+use wcf\system\cache\eager\PageRowCache;
 use wcf\system\WCF;
 
 /**
- * Builder for creating and updating pages.
+ * Builder for creating, updating and deleting pages.
  *
  * @author      Marcel Werk
  * @copyright   2001-2026 WoltLab GmbH
@@ -110,6 +114,26 @@ final class PageBuilder extends DatabaseObjectBuilder
     }
 
     /**
+     * @param string $controller name of the controller of a page of the type `system`
+     */
+    public function setController(string $controller): static
+    {
+        $this->properties['controller'] = $controller;
+
+        return $this;
+    }
+
+    /**
+     * @param string $handler name of a class implementing `IMenuPageHandler` or an empty string
+     */
+    public function setHandler(string $handler): static
+    {
+        $this->properties['handler'] = $handler;
+
+        return $this;
+    }
+
+    /**
      * Sets the custom url of a page of the type `system`. The custom urls of
      * all other pages are part of the page contents.
      */
@@ -158,6 +182,58 @@ final class PageBuilder extends DatabaseObjectBuilder
     public function setEnableShareButtons(bool $enableShareButtons): static
     {
         $this->properties['enableShareButtons'] = $enableShareButtons ? 1 : 0;
+
+        return $this;
+    }
+
+    /**
+     * Marks the page as delivered by a package, such pages cannot be deleted
+     * in the ACP.
+     */
+    public function setOriginIsSystem(bool $originIsSystem): static
+    {
+        $this->properties['originIsSystem'] = $originIsSystem ? 1 : 0;
+
+        return $this;
+    }
+
+    public function setRequireObjectID(bool $requireObjectID): static
+    {
+        $this->properties['requireObjectID'] = $requireObjectID ? 1 : 0;
+
+        return $this;
+    }
+
+    public function setHasFixedParent(bool $hasFixedParent): static
+    {
+        $this->properties['hasFixedParent'] = $hasFixedParent ? 1 : 0;
+
+        return $this;
+    }
+
+    public function setExcludeFromLandingPage(bool $excludeFromLandingPage): static
+    {
+        $this->properties['excludeFromLandingPage'] = $excludeFromLandingPage ? 1 : 0;
+
+        return $this;
+    }
+
+    /**
+     * @param string $permissions comma separated list of user group permissions
+     */
+    public function setPermissions(string $permissions): static
+    {
+        $this->properties['permissions'] = $permissions;
+
+        return $this;
+    }
+
+    /**
+     * @param string $options comma separated list of options
+     */
+    public function setOptions(string $options): static
+    {
+        $this->properties['options'] = $options;
 
         return $this;
     }
@@ -302,6 +378,16 @@ final class PageBuilder extends DatabaseObjectBuilder
             $this->getObject()->pageID,
             $this->aclValues
         );
+    }
+
+    public static function resetCache(): void
+    {
+        RoutingCacheBuilder::getInstance()->reset();
+        new PageRowCache()->rebuild();
+        MenuCacheBuilder::getInstance()->reset();
+
+        // Pages carry the box assignments and custom box show order.
+        BoxEditor::resetCache();
     }
 
     #[\Override]

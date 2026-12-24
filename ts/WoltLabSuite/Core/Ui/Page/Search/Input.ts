@@ -7,12 +7,11 @@
  * @woltlabExcludeBundle all
  */
 
-import * as Core from "../../../Core";
 import UiSearchInput from "../../Search/Input";
 import { SearchInputOptions } from "../../Search/Data";
-import { DatabaseObjectActionPayload, DatabaseObjectActionResponse } from "../../../Ajax/Data";
+import { PageObject, searchPageObjects } from "../../../Api/Pages/SearchPageObjects";
 
-type CallbackSuccess = (data: DatabaseObjectActionResponse) => void;
+type CallbackSuccess = (objects: PageObject[]) => void;
 
 interface PageSearchOptions extends SearchInputOptions {
   callbackSuccess: CallbackSuccess;
@@ -20,27 +19,17 @@ interface PageSearchOptions extends SearchInputOptions {
 
 class UiPageSearchInput extends UiSearchInput {
   private readonly callbackSuccess: CallbackSuccess;
-  private pageId: number;
+  private pageId = 0;
+  private searchCounter = 0;
 
   constructor(element: HTMLInputElement, options: PageSearchOptions) {
     if (typeof options.callbackSuccess !== "function") {
       throw new Error("Expected a valid callback function for 'callbackSuccess'.");
     }
 
-    options = Core.extend(
-      {
-        ajax: {
-          className: "wcf\\data\\page\\PageAction",
-        },
-      },
-      options,
-    ) as any;
-
     super(element, options);
 
     this.callbackSuccess = options.callbackSuccess;
-
-    this.pageId = 0;
   }
 
   /**
@@ -48,18 +37,25 @@ class UiPageSearchInput extends UiSearchInput {
    */
   setPageId(pageId: number): void {
     this.pageId = pageId;
+
+    // Discard the results of a pending request for the previous page.
+    this.searchCounter++;
   }
 
-  protected getParameters(value: string): Partial<DatabaseObjectActionPayload> {
-    const data = super.getParameters(value);
-
-    data.objectIDs = [this.pageId];
-
-    return data;
+  protected search(value: string): void {
+    void this.searchObjects(value);
   }
 
-  _ajaxSuccess(data: DatabaseObjectActionResponse): void {
-    this.callbackSuccess(data);
+  private async searchObjects(value: string): Promise<void> {
+    const searchId = ++this.searchCounter;
+    const objects = await searchPageObjects(this.pageId, value);
+
+    // A newer search has been started in the meantime.
+    if (searchId !== this.searchCounter) {
+      return;
+    }
+
+    this.callbackSuccess(objects);
   }
 }
 

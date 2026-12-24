@@ -6,6 +6,7 @@ use wcf\data\application\Application;
 use wcf\data\DatabaseObject;
 use wcf\data\ILinkableObject;
 use wcf\data\ITitledObject;
+use wcf\data\package\PackageCache;
 use wcf\data\page\content\PageContent;
 use wcf\data\TDatabaseObjectOptions;
 use wcf\data\TDatabaseObjectPermissions;
@@ -18,8 +19,10 @@ use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\SystemException;
 use wcf\system\language\LanguageFactory;
 use wcf\system\page\handler\AbstractMenuPageHandler;
+use wcf\system\request\ControllerMap;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
+use wcf\util\FileUtil;
 
 /**
  * Represents a page.
@@ -424,5 +427,60 @@ class Page extends DatabaseObject implements ILinkableObject, ITitledObject, \St
         $statement->execute([$name]);
 
         return $statement->fetchObject(self::class);
+    }
+
+    /**
+     * Returns true if the given custom url is unique, ignoring the custom urls of
+     * the page with the id `$excludedPageID`.
+     *
+     * @since 6.3
+     */
+    public static function isUniqueCustomUrl(string $customURL, int $packageID = 1, int $excludedPageID = 0): bool
+    {
+        // check controller
+        $package = PackageCache::getInstance()->getPackage($packageID);
+        $packageDir = FileUtil::addTrailingSlash(FileUtil::getRealPath(\WCF_DIR . $package->packageDir));
+
+        $files = \array_merge(
+            \glob($packageDir . 'lib/action/*.php'),
+            \glob($packageDir . 'lib/form/*.php'),
+            \glob($packageDir . 'lib/page/*.php')
+        );
+        foreach ($files as $file) {
+            $filename = \preg_replace('/(Action|Page|Form)(\.class)?\.php$/', '', \basename($file));
+            if ($customURL === ControllerMap::transformController($filename)) {
+                return false;
+            }
+        }
+
+        // check custom controller urls
+        $sql = "SELECT  COUNT(*) AS count
+                FROM    wcf1_page
+                WHERE   controllerCustomURL = ?
+                    AND applicationPackageID = ?
+                    AND pageID <> ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([$customURL, $packageID, $excludedPageID]);
+        if ($statement->fetchSingleColumn() > 0) {
+            return false;
+        }
+
+        // check custom urls
+        $sql = "SELECT  COUNT(*) AS count
+                FROM    wcf1_page_content
+                WHERE   customURL = ?
+                    AND pageID IN (
+                        SELECT  pageID
+                        FROM    wcf1_page
+                        WHERE   applicationPackageID = ?
+                            AND pageID <> ?
+                    )";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([$customURL, $packageID, $excludedPageID]);
+        if ($statement->fetchSingleColumn() > 0) {
+            return false;
+        }
+
+        return true;
     }
 }

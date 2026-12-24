@@ -2,13 +2,12 @@
 
 namespace wcf\system\worker;
 
-use wcf\data\page\content\PageContentEditor;
+use wcf\data\page\content\PageContentBuilder;
 use wcf\data\page\content\PageContentList;
 use wcf\data\page\Page;
 use wcf\data\page\PageList;
 use wcf\system\html\input\HtmlInputProcessor;
 use wcf\system\html\simple\HtmlSimpleParser;
-use wcf\system\message\embedded\object\MessageEmbeddedObjectManager;
 use wcf\system\search\SearchIndexManager;
 
 /**
@@ -83,34 +82,22 @@ class PageRebuildDataWorker extends AbstractRebuildDataWorker
             }
 
             // update embedded objects
-            $data = [];
             if ($page->pageType === 'text') {
                 $this->getHtmlInputProcessor()->reprocess(
                     $pageContent->content,
                     'com.woltlab.wcf.page.content',
                     $pageContent->pageContentID
                 );
-                $data['content'] = $this->getHtmlInputProcessor()->getHtml();
 
-                $hasEmbeddedObjects = 0;
-                if (MessageEmbeddedObjectManager::getInstance()->registerObjects($this->getHtmlInputProcessor())) {
-                    $hasEmbeddedObjects = 1;
-                }
-
-                if ($hasEmbeddedObjects !== $pageContent->hasEmbeddedObjects) {
-                    $data['hasEmbeddedObjects'] = $hasEmbeddedObjects;
-                }
+                PageContentBuilder::forUpdate($pageContent)
+                    ->setHtmlInputProcessor($this->getHtmlInputProcessor())
+                    ->update();
             } elseif ($page->pageType === 'html' || $page->pageType === 'tpl') {
                 HtmlSimpleParser::getInstance()->parse(
                     'com.woltlab.wcf.page.content',
                     $pageContent->pageContentID,
                     $pageContent->content
                 );
-            }
-
-            if ($data !== []) {
-                $pageContentEditor = new PageContentEditor($pageContent);
-                $pageContentEditor->update($data);
             }
         }
     }

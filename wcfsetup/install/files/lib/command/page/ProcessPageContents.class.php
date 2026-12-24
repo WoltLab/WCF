@@ -3,7 +3,6 @@
 namespace wcf\command\page;
 
 use wcf\data\page\Page;
-use wcf\data\page\PageEditor;
 use wcf\system\html\simple\HtmlSimpleParser;
 use wcf\system\search\SearchIndexManager;
 
@@ -49,7 +48,7 @@ final class ProcessPageContents
             }
 
             if ($this->page->pageType === 'tpl') {
-                new PageEditor($this->page)->updateTemplate($pageContent->languageID, $content);
+                new WritePageTemplate($this->page, $pageContent->languageID, $content)();
             }
         }
     }

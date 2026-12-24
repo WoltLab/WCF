@@ -3,7 +3,7 @@
 namespace wcf\command\page;
 
 use wcf\data\page\Page;
-use wcf\data\page\PageEditor;
+use wcf\data\page\PageBuilder;
 use wcf\event\page\PageEnabled;
 use wcf\system\event\EventHandler;
 
@@ -21,13 +21,13 @@ final class EnablePage
 
     public function __invoke(): void
     {
-        new PageEditor($this->page)->update([
-            'isDisabled' => 0,
-        ]);
+        $page = PageBuilder::forUpdate($this->page)
+            ->setIsDisabled(false)
+            ->update();
 
-        PageEditor::resetCache();
+        PageBuilder::resetCache();
 
-        $event = new PageEnabled($this->page);
+        $event = new PageEnabled($page);
         EventHandler::getInstance()->fire($event);
     }
 }

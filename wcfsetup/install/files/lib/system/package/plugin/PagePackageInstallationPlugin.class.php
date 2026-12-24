@@ -2,11 +2,13 @@
 
 namespace wcf\system\package\plugin;
 
+use wcf\command\page\DeletePage;
+use wcf\command\page\WritePageTemplate;
 use wcf\data\language\Language;
 use wcf\data\package\PackageCache;
+use wcf\data\page\content\PageContentBuilder;
 use wcf\data\page\Page;
-use wcf\data\page\PageAction;
-use wcf\data\page\PageEditor;
+use wcf\data\page\PageBuilder;
 use wcf\data\page\PageList;
 use wcf\data\page\PageNode;
 use wcf\data\page\PageNodeTree;
@@ -51,12 +53,14 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
     IGuiPackageInstallationPlugin,
     IUniqueNameXMLPackageInstallationPlugin
 {
-    use TXmlGuiPackageInstallationPlugin;
+    use TXmlGuiPackageInstallationPlugin {
+        saveObject as private traitSaveObject;
+    }
 
     /**
      * @inheritDoc
      */
-    public $className = PageEditor::class;
+    public $tableName = 'page';
 
     /**
      * page content
@@ -78,17 +82,11 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
     #[\Override]
     protected function handleDelete(array $items)
     {
-        $pages = [];
         foreach ($items as $item) {
             $page = Page::getPageByIdentifier($item['attributes']['identifier']);
             if ($page !== null && $page->pageID !== 0 && $page->packageID === $this->installation->getPackageID()) {
-                $pages[] = $page;
+                new DeletePage($page)();
             }
-        }
-
-        if ($pages !== []) {
-            $pageAction = new PageAction($pages, 'delete');
-            $pageAction->executeAction();
         }
     }
 
@@ -294,43 +292,21 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
     #[\Override]
-    protected function import(array $row, array $data)
+    protected function import(array $row, array $data): Page
     {
         // extract content
         $content = $data['content'];
         unset($data['content']);
 
         if ($row !== []) {
-            // allow update of `controller`, `handler` and `excludeFromLandingPage`
-            // only, prevents user modifications form being overwritten
-            if (!empty($data['controller'])) {
-                $allowSpidersToIndex = $row['allowSpidersToIndex'] ?? 0;
-                if ($allowSpidersToIndex === 2) {
-                    // The value `2` resolves to be true-ish, eventually resulting in the same behavior
-                    // when setting it to `1`. This value is special to the 3.0 -> 3.1 upgrade, because
-                    // it force-enables the visibility, while also being some sort of indicator for non-
-                    // user-modified values. The page edit form will set it to either `1` or `0`, there-
-                    // fore `2` means that we can safely update the value w/o breaking the user's choice.
-                    $allowSpidersToIndex = $data['allowSpidersToIndex'];
-                }
-
-                $page = parent::import($row, [
-                    'controller' => $data['controller'],
-                    'handler' => $data['handler'] ?? '',
-                    'options' => $data['options'] ?? '',
-                    'permissions' => $data['permissions'] ?? '',
-                    'excludeFromLandingPage' => $data['excludeFromLandingPage'] ?? 0,
-                    'allowSpidersToIndex' => $allowSpidersToIndex,
-                    'requireObjectID' => $data['requireObjectID'],
-                ]);
-            } else {
-                $baseClass = \call_user_func([$this->className, 'getBaseClass']);
-                $page = new $baseClass(null, $row);
-            }
+            $page = $this->updatePage(new Page(null, $row), $data);
         } else {
-            // import
-            $page = parent::import($row, $data);
+            $page = $this->createPage($data);
         }
 
         // store content for later import
@@ -338,6 +314,76 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
         $this->content[$page->pageID] = $content;
 
         return $page;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function createPage(array $data): Page
+    {
+        $this->prepareCreate($data);
+
+        // Some values are not provided when the page is added through the
+        // developer tools.
+        $builder = PageBuilder::forCreate()
+            ->setIdentifier($data['identifier'])
+            ->setName($data['name'])
+            ->setPageType($data['pageType'])
+            ->setPackageID($data['packageID'])
+            ->setParentPageID($data['parentPageID'] ?? null)
+            ->setController($data['controller'] ?? '')
+            ->setHandler($data['handler'] ?? '')
+            ->setControllerCustomURL($data['controllerCustomURL'] ?? '')
+            ->setOriginIsSystem(true)
+            ->setIsMultilingual((bool)($data['isMultilingual'] ?? false))
+            ->setLastUpdateTime($data['lastUpdateTime'] ?? \TIME_NOW)
+            ->setRequireObjectID((bool)$data['requireObjectID'])
+            ->setHasFixedParent((bool)$data['hasFixedParent'])
+            ->setOptions($data['options'])
+            ->setPermissions($data['permissions'])
+            ->setCssClassName($data['cssClassName'])
+            ->setAvailableDuringOfflineMode((bool)$data['availableDuringOfflineMode'])
+            ->setAllowSpidersToIndex((bool)$data['allowSpidersToIndex'])
+            ->setExcludeFromLandingPage((bool)$data['excludeFromLandingPage']);
+
+        if (isset($data['applicationPackageID'])) {
+            $builder->setApplicationPackageID($data['applicationPackageID']);
+        }
+
+        return $builder->create();
+    }
+
+    /**
+     * Updates only those values that cannot be modified by the user, prevents
+     * user modifications from being overwritten.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function updatePage(Page $page, array $data): Page
+    {
+        if (($data['controller'] ?? '') === '') {
+            return $page;
+        }
+
+        $builder = PageBuilder::forUpdate($page)
+            ->setController($data['controller'])
+            ->setHandler($data['handler'] ?? '')
+            ->setOptions($data['options'] ?? '')
+            ->setPermissions($data['permissions'] ?? '')
+            ->setExcludeFromLandingPage((bool)($data['excludeFromLandingPage'] ?? false))
+            ->setRequireObjectID((bool)$data['requireObjectID']);
+
+        // The value `2` resolves to be true-ish, eventually resulting in the same behavior
+        // when setting it to `1`. This value is special to the 3.0 -> 3.1 upgrade, because
+        // it force-enables the visibility, while also being some sort of indicator for non-
+        // user-modified values. The page edit form will set it to either `1` or `0`, there-
+        // fore `2` means that we can safely update the value w/o breaking the user's choice.
+        // @phpstan-ignore identical.alwaysFalse
+        if ($page->allowSpidersToIndex === 2) {
+            $builder->setAllowSpidersToIndex((bool)$data['allowSpidersToIndex']);
+        }
+
+        return $builder->update();
     }
 
     #[\Override]
@@ -350,13 +396,10 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
                         AND languageID IS NULL";
             $statement = WCF::getDB()->prepare($sql);
 
-            $sql = "INSERT IGNORE INTO  wcf1_page_content
-                                        (pageID, languageID, title, content, metaDescription, customURL)
-                    VALUES              (?, ?, ?, ?, ?, ?)";
-            $insertStatement = WCF::getDB()->prepare($sql);
-
             WCF::getDB()->beginTransaction();
             foreach ($this->content as $pageID => $contentData) {
+                $page = $this->pages[$pageID];
+
                 foreach ($contentData as $languageCode => $content) {
                     $languageID = null;
                     if ($languageCode !== '') {
@@ -375,19 +418,18 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
                         }
                     }
 
-                    $insertStatement->execute([
-                        $pageID,
-                        $languageID,
-                        $content['title'],
-                        $content['content'],
-                        $content['metaDescription'],
-                        $content['customURL'],
-                    ]);
+                    $pageContent = PageContentBuilder::forCreate()
+                        ->setPage($page)
+                        ->setLanguageID($languageID)
+                        ->setTitle($content['title'])
+                        ->setContent($content['content'])
+                        ->setMetaDescription($content['metaDescription'])
+                        ->setCustomURL($content['customURL'])
+                        ->createOrIgnore();
 
                     // generate template if page's type is 'tpl'
-                    $page = new Page($pageID);
-                    if ($page->pageType === 'tpl') {
-                        new PageEditor($page)->updateTemplate($languageID, $content['content']);
+                    if ($pageContent !== null && $page->pageType === 'tpl') {
+                        new WritePageTemplate($page, $languageID, $content['content'])();
                     }
                 }
             }
@@ -893,5 +935,15 @@ class PagePackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin
         }
 
         return $page;
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveObject(\DOMElement $newElement, ?\DOMElement $oldElement = null)
+    {
+        $this->traitSaveObject($newElement, $oldElement);
+
+        PageBuilder::resetCache();
     }
 }

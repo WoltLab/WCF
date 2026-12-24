@@ -2,9 +2,10 @@
 
 namespace wcf\system\version;
 
+use wcf\command\page\UpdatePage;
 use wcf\data\IVersionTrackerObject;
 use wcf\data\page\Page;
-use wcf\data\page\PageAction;
+use wcf\data\page\PageBuilder;
 use wcf\data\page\PageList;
 use wcf\data\page\PageVersionTracker;
 
@@ -117,21 +118,18 @@ class PageVersionTrackerProvider extends AbstractVersionTrackerProvider
     {
         /** @var PageVersionTracker $object */
 
-        // build the content data
         $properties = $this->getTrackedProperties();
-        $content = [];
+        $builder = PageBuilder::forUpdate($object->getDecoratedObject());
         foreach ($object->getPageContents() as $pageContent) {
-            $content[$pageContent->languageID ?: 0] = $entry->getPayloadForProperties(
-                $properties,
-                $pageContent->languageID ?: 0
-            );
+            $payload = $entry->getPayloadForProperties($properties, $pageContent->languageID ?: 0);
+
+            $builder->getPageContentBuilder($pageContent->languageID)
+                ->setTitle($payload['title'])
+                ->setContent($payload['content'])
+                ->setMetaDescription($payload['metaDescription'])
+                ->setCustomURL($payload['customURL']);
         }
 
-        $action = new PageAction(
-            [$object->getDecoratedObject()],
-            'update',
-            ['content' => $content, 'isRevert' => true]
-        );
-        $action->executeAction();
+        new UpdatePage($builder)();
     }
 }

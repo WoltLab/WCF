@@ -2,14 +2,15 @@
 
 namespace wcf\system\user\notification\event;
 
-use wcf\data\page\content\PageContentEditor;
+use wcf\command\page\CreatePage;
 use wcf\data\page\Page;
-use wcf\data\page\PageAction;
+use wcf\data\page\PageBuilder;
 use wcf\data\page\PageCache;
 use wcf\system\cache\builder\RoutingCacheBuilder;
 use wcf\system\cache\eager\PageRowCache;
 use wcf\system\request\ControllerMap;
 use wcf\system\user\notification\TestableUserNotificationEventHandler;
+use wcf\util\StringUtil;
 
 /**
  * Provides a method to create a page for testing user notification
@@ -29,35 +30,19 @@ trait TTestablePageUserNotificationEvent
      */
     public static function getTestPage()
     {
-        /** @var Page $page */
-        $page = new PageAction([], 'create', [
-            'data' => [
-                'parentPageID' => null,
-                'pageType' => 'text',
-                'name' => 'Page Title',
-                'cssClassName' => '',
-                'applicationPackageID' => 1,
-                'lastUpdateTime' => \TIME_NOW,
-                'isMultilingual' => 0,
-                'identifier' => '',
-                'packageID' => 1,
-            ],
-            'content' => [
-                0 => [
-                    'title' => 'Page Title',
-                    'content' => 'Page Content',
-                    'metaDescription' => '',
-                    'customURL' => 'test-page',
-                ],
-            ],
-        ])->executeAction()['returnValues'];
-        $pageContents = $page->getPageContents();
-        $pageContent = \reset($pageContents);
+        $builder = PageBuilder::forCreate()
+            ->setGenericIdentifier()
+            ->setName('Page Title')
+            ->setPageType('text')
+            ->setPackageID(1)
+            ->setApplicationPackageID(1)
+            ->setLastUpdateTime(\TIME_NOW);
+        $builder->getPageContentBuilder(null)
+            ->setTitle('Page Title')
+            ->setContent('Page Content')
+            ->setCustomURL('test-page-' . StringUtil::getRandomID());
 
-        $editor = new PageContentEditor($pageContent);
-        $editor->update([
-            'customURL' => 'test-page-' . $page->pageID,
-        ]);
+        $page = new CreatePage($builder)();
 
         self::resetPageCache();
 

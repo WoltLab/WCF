@@ -6,7 +6,6 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use wcf\data\page\Page;
-use wcf\data\page\PageAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
@@ -31,7 +30,7 @@ final class DeletePage implements IController
 
         $this->assertPageCanBeDeleted($page);
 
-        new PageAction([$page], 'delete')->executeAction();
+        new \wcf\command\page\DeletePage($page)();
 
         return new JsonResponse([]);
     }

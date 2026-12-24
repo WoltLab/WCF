@@ -6,39 +6,39 @@
  * @license  GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @woltlabExcludeBundle all
  */
-define(["require", "exports", "tslib", "../../../Core", "../../Search/Input"], function (require, exports, tslib_1, Core, Input_1) {
+define(["require", "exports", "tslib", "../../Search/Input", "../../../Api/Pages/SearchPageObjects"], function (require, exports, tslib_1, Input_1, SearchPageObjects_1) {
     "use strict";
-    Core = tslib_1.__importStar(Core);
     Input_1 = tslib_1.__importDefault(Input_1);
     class UiPageSearchInput extends Input_1.default {
         callbackSuccess;
-        pageId;
+        pageId = 0;
+        searchCounter = 0;
         constructor(element, options) {
             if (typeof options.callbackSuccess !== "function") {
                 throw new Error("Expected a valid callback function for 'callbackSuccess'.");
             }
-            options = Core.extend({
-                ajax: {
-                    className: "wcf\\data\\page\\PageAction",
-                },
-            }, options);
             super(element, options);
             this.callbackSuccess = options.callbackSuccess;
-            this.pageId = 0;
         }
         /**
          * Sets the target page id.
          */
         setPageId(pageId) {
             this.pageId = pageId;
+            // Discard the results of a pending request for the previous page.
+            this.searchCounter++;
         }
-        getParameters(value) {
-            const data = super.getParameters(value);
-            data.objectIDs = [this.pageId];
-            return data;
+        search(value) {
+            void this.searchObjects(value);
         }
-        _ajaxSuccess(data) {
-            this.callbackSuccess(data);
+        async searchObjects(value) {
+            const searchId = ++this.searchCounter;
+            const objects = await (0, SearchPageObjects_1.searchPageObjects)(this.pageId, value);
+            // A newer search has been started in the meantime.
+            if (searchId !== this.searchCounter) {
+                return;
+            }
+            this.callbackSuccess(objects);
         }
     }
     return UiPageSearchInput;

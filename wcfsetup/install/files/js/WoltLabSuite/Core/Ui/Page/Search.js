@@ -1,11 +1,10 @@
 /**
  * @woltlabExcludeBundle all
  */
-define(["require", "exports", "tslib", "../../Ajax", "../../Dom/Util", "WoltLabSuite/Core/Language", "../../StringUtil", "../Dialog"], function (require, exports, tslib_1, Ajax, Util_1, Language_1, StringUtil, Dialog_1) {
+define(["require", "exports", "tslib", "../../Dom/Util", "WoltLabSuite/Core/Language", "../../StringUtil", "../Dialog", "../../Api/Pages/SearchPages"], function (require, exports, tslib_1, Util_1, Language_1, StringUtil, Dialog_1, SearchPages_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.open = open;
-    Ajax = tslib_1.__importStar(Ajax);
     Util_1 = tslib_1.__importDefault(Util_1);
     StringUtil = tslib_1.__importStar(StringUtil);
     Dialog_1 = tslib_1.__importDefault(Dialog_1);
@@ -18,7 +17,7 @@ define(["require", "exports", "tslib", "../../Ajax", "../../Dom/Util", "WoltLabS
             this.callbackSelect = callbackSelect;
             Dialog_1.default.open(this);
         }
-        search(event) {
+        async search(event) {
             event.preventDefault();
             const inputContainer = this.searchInput.parentNode;
             const value = this.searchInput.value.trim();
@@ -29,11 +28,7 @@ define(["require", "exports", "tslib", "../../Ajax", "../../Dom/Util", "WoltLabS
             else {
                 Util_1.default.innerError(inputContainer, false);
             }
-            Ajax.api(this, {
-                parameters: {
-                    searchString: value,
-                },
-            });
+            this.buildList(await (0, SearchPages_1.searchPages)(value));
         }
         click(event) {
             event.preventDefault();
@@ -42,8 +37,8 @@ define(["require", "exports", "tslib", "../../Ajax", "../../Dom/Util", "WoltLabS
             this.callbackSelect(page.dataset.pageId + "#" + pageTitle.textContent.replace(/['"]/g, ""));
             Dialog_1.default.close(this);
         }
-        _ajaxSuccess(data) {
-            const html = data.returnValues
+        buildList(pages) {
+            const html = pages
                 .map((page) => {
                 const name = StringUtil.escapeHTML(page.name);
                 const displayLink = StringUtil.escapeHTML(page.displayLink);
@@ -66,14 +61,6 @@ define(["require", "exports", "tslib", "../../Ajax", "../../Dom/Util", "WoltLabS
                 Util_1.default.innerError(this.searchInput.parentElement, (0, Language_1.getPhrase)("wcf.page.search.error.noResults"));
             }
         }
-        _ajaxSetup() {
-            return {
-                data: {
-                    actionName: "search",
-                    className: "wcf\\data\\page\\PageAction",
-                },
-            };
-        }
         _dialogSetup() {
             return {
                 id: "wcfUiPageSearch",
@@ -82,10 +69,10 @@ define(["require", "exports", "tslib", "../../Ajax", "../../Dom/Util", "WoltLabS
                         this.searchInput = document.getElementById("wcfUiPageSearchInput");
                         this.searchInput.addEventListener("keydown", (event) => {
                             if (event.key === "Enter") {
-                                this.search(event);
+                                void this.search(event);
                             }
                         });
-                        this.searchInput.nextElementSibling.addEventListener("click", (ev) => this.search(ev));
+                        this.searchInput.nextElementSibling.addEventListener("click", (ev) => void this.search(ev));
                         this.resultContainer = document.getElementById("wcfUiPageSearchResultContainer");
                         this.resultList = document.getElementById("wcfUiPageSearchResultList");
                     },

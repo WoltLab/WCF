@@ -2,9 +2,9 @@
 
 namespace wcf\system\importer;
 
-use wcf\data\page\content\PageContentEditor;
+use wcf\command\page\WritePageTemplate;
 use wcf\data\page\Page;
-use wcf\data\page\PageEditor;
+use wcf\data\page\PageBuilder;
 use wcf\system\language\LanguageFactory;
 
 /**
@@ -47,47 +47,64 @@ class PageImporter extends AbstractImporter
         if ($contents === []) {
             return 0;
         }
+
+        $builder = PageBuilder::forCreate()
+            ->setName($data['name'])
+            ->setPageType($data['pageType'])
+            ->setPackageID((int)($data['packageID'] ?? 0) ?: 1)
+            ->setApplicationPackageID((int)($data['applicationPackageID'] ?? 0) ?: 1);
+
         if (\count($contents) > 1) {
-            $data['isMultilingual'] = 1;
+            $builder->setIsMultilingual(true);
+        } elseif (isset($data['isMultilingual'])) {
+            $builder->setIsMultilingual((bool)$data['isMultilingual']);
         }
-        if (empty($data['packageID'])) {
-            $data['packageID'] = 1;
-        }
-        if (empty($data['applicationPackageID'])) {
-            $data['applicationPackageID'] = 1;
+
+        if (($data['identifier'] ?? '') === '') {
+            $builder->setGenericIdentifier();
+        } else {
+            $builder->setIdentifier($data['identifier']);
         }
 
         // check old id
         if (\ctype_digit((string)$oldID)) {
             $page = new Page($oldID);
             if ($page->isNil()) {
-                $data['pageID'] = $oldID;
+                $builder->setID((int)$oldID);
             }
         }
 
-        // save page
-        $page = new PageEditor(PageEditor::create($data));
-        if ($page->identifier === '') {
-            // set generic page identifier
-            $page->update([
-                'identifier' => 'com.woltlab.wcf.generic' . $page->pageID,
-            ]);
+        $handledColumns = [
+            'pageID',
+            'name',
+            'pageType',
+            'packageID',
+            'applicationPackageID',
+            'isMultilingual',
+            'identifier',
+        ];
+        foreach ($data as $key => $value) {
+            if (\in_array($key, $handledColumns, true)) {
+                continue;
+            }
+
+            $builder->setCustomProperty($key, $value);
         }
 
-        // save page content
         foreach ($contents as $languageID => $contentData) {
-            PageContentEditor::create([
-                'pageID' => $page->pageID,
-                'languageID' => $languageID ?: null,
-                'title' => $contentData['title'],
-                'content' => $contentData['content'],
-                'metaDescription' => $contentData['metaDescription'],
-                'customURL' => $contentData['customURL'],
-                'hasEmbeddedObjects' => $contentData['hasEmbeddedObjects'],
-            ]);
+            $builder->getPageContentBuilder($languageID ?: null)
+                ->setTitle($contentData['title'])
+                ->setContent($contentData['content'])
+                ->setMetaDescription($contentData['metaDescription'])
+                ->setCustomURL($contentData['customURL'])
+                ->setHasEmbeddedObjects((bool)$contentData['hasEmbeddedObjects']);
+        }
 
-            if ($page->pageType === 'tpl') {
-                $page->updateTemplate($languageID ?: null, $contentData['content']);
+        $page = $builder->create();
+
+        if ($page->pageType === 'tpl') {
+            foreach ($contents as $languageID => $contentData) {
+                new WritePageTemplate($page, $languageID ?: null, $contentData['content'])();
             }
         }
 

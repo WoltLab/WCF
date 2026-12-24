@@ -6,7 +6,6 @@ use wcf\data\page\content\PageContent;
 use wcf\data\page\content\PageContentBuilder;
 use wcf\data\page\Page;
 use wcf\data\page\PageBuilder;
-use wcf\data\page\PageEditor;
 use wcf\data\page\PageVersionTracker;
 use wcf\event\page\PageUpdated;
 use wcf\system\event\EventHandler;
@@ -57,7 +56,7 @@ final class UpdatePage
             VersionTracker::getInstance()->add('com.woltlab.wcf.page', $versionTracker);
         }
 
-        PageEditor::resetCache();
+        PageBuilder::resetCache();
 
         EventHandler::getInstance()->fire(new PageUpdated($page, $this->builder));
 

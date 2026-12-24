@@ -9,7 +9,7 @@ use wcf\data\language\category\LanguageCategory;
 use wcf\data\language\category\LanguageCategoryEditor;
 use wcf\data\language\item\LanguageItemEditor;
 use wcf\data\language\item\LanguageItemList;
-use wcf\data\page\PageEditor;
+use wcf\data\page\PageBuilder;
 use wcf\event\language\LanguageContentCopying;
 use wcf\system\cache\eager\LanguageCache;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
@@ -1323,7 +1323,7 @@ class LanguageEditor extends DatabaseObjectEditor implements IEditableCachedObje
             );
         }
 
-        PageEditor::resetCache();
+        PageBuilder::resetCache();
 
         EventHandler::getInstance()->fire(new LanguageContentCopying(
             new Language($sourceLanguageID),

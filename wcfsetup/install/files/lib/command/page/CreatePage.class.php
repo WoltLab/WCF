@@ -4,7 +4,6 @@ namespace wcf\command\page;
 
 use wcf\data\page\Page;
 use wcf\data\page\PageBuilder;
-use wcf\data\page\PageEditor;
 use wcf\event\page\PageCreated;
 use wcf\system\event\EventHandler;
 
@@ -28,7 +27,7 @@ final class CreatePage
 
         new ProcessPageContents($page)();
 
-        PageEditor::resetCache();
+        PageBuilder::resetCache();
 
         EventHandler::getInstance()->fire(new PageCreated($page, $this->builder));
 

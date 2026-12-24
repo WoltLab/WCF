@@ -898,8 +898,6 @@ E-Mail: [E-Mail-Adresse der verantwortlichen Stelle]</p><p>Verantwortliche Stell
 	</import>
 	<delete>
 		<page identifier="com.woltlab.wcf.AvatarEdit"/>
-		<!-- The notification list is no longer part of the user menu. -->
-		<page identifier="com.woltlab.wcf.NotificationList"/>
 		<!-- The members list offers filters instead. -->
 		<page identifier="com.woltlab.wcf.UserSearch"/>
 	</delete>
