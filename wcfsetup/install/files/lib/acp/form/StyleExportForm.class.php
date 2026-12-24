@@ -5,17 +5,22 @@ namespace wcf\acp\form;
 use wcf\data\style\Style;
 use wcf\data\style\StyleEditor;
 use wcf\form\AbstractForm;
+use wcf\form\AbstractFormBuilderForm;
 use wcf\http\Helper;
-use wcf\system\WCF;
+use wcf\system\form\builder\button\FormButton;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\BooleanFormField;
 
 /**
  * Shows the style export form.
  *
- * @author  Alexander Ebert
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Alexander Ebert, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @extends AbstractFormBuilderForm<Style>
  */
-class StyleExportForm extends AbstractForm
+final class StyleExportForm extends AbstractFormBuilderForm
 {
     /**
      * @inheritDoc
@@ -23,112 +28,90 @@ class StyleExportForm extends AbstractForm
     public $activeMenuItem = 'wcf.acp.menu.link.style.list';
 
     /**
-     * true, if style has custom images
-     * @var bool
-     */
-    public $canExportImages = false;
-
-    /**
-     * true, if style has custom templates
-     * @var bool
-     */
-    public $canExportTemplates = false;
-
-    /**
-     * export style as installable package
-     * @var bool
-     */
-    public $exportAsPackage = false;
-
-    /**
-     * true, if templates should be exported
-     * @var bool
-     */
-    public $exportTemplates = false;
-
-    /**
      * @inheritDoc
      */
     public $neededPermissions = ['admin.style.canManageStyle'];
 
-    /**
-     * style object
-     * @var ?Style
-     */
-    public $style;
-
     #[\Override]
-    public function readParameters()
+    public function readParameters(): void
     {
         parent::readParameters();
 
-        $this->style = Helper::fetchObjectFromQueryParameter(Style::class);
-
-        if ($this->style->templateGroupID !== null) {
-            $this->canExportTemplates = true;
-
-            if ($_POST === []) {
-                $this->exportTemplates = true;
-            }
-        }
+        $this->formObject = Helper::fetchObjectFromQueryParameter(Style::class);
     }
 
     #[\Override]
-    public function readFormParameters()
+    protected function createForm(): void
     {
-        parent::readFormParameters();
+        parent::createForm();
 
-        if ($this->canExportTemplates && isset($_POST['exportTemplates'])) {
-            $this->exportTemplates = true;
-        }
+        $canExportTemplates = $this->formObject->templateGroupID !== null;
 
-        if ($this->style->packageName !== '' && isset($_POST['exportAsPackage'])) {
-            $this->exportAsPackage = true;
-        }
+        $this->form->addDefaultButton(false);
+        $this->form->addButton(
+            FormButton::create('submitButton')
+                ->label('wcf.acp.style.button.exportStyle')
+                ->accessKey('s')
+                ->submit()
+                ->addClass('buttonPrimary')
+        );
+
+        $this->form->appendChildren([
+            FormContainer::create('components')
+                ->label('wcf.acp.style.exportStyle.components')
+                ->description('wcf.acp.style.exportStyle.components.description', ['style' => $this->formObject])
+                ->appendChild(
+                    BooleanFormField::create('exportTemplates')
+                        ->label('wcf.acp.style.exportTemplates')
+                        ->value($canExportTemplates)
+                        ->immutable(!$canExportTemplates)
+                ),
+            FormContainer::create('asPackage')
+                ->label('wcf.acp.style.exportStyle.asPackage')
+                ->description('wcf.acp.style.exportStyle.asPackage.description', ['style' => $this->formObject])
+                ->available($this->formObject->packageName !== '')
+                ->appendChild(
+                    BooleanFormField::create('exportAsPackage')
+                        ->label('wcf.acp.style.exportAsPackage')
+                ),
+        ]);
     }
 
     #[\Override]
-    public function save()
+    public function save(): void
     {
-        parent::save();
+        AbstractForm::save();
 
-        // get style filename
-        $filename = \str_replace(' ', '-', \preg_replace(
-            '/[^a-z0-9 _-]/',
-            '',
-            \mb_strtolower($this->style->styleName)
-        ));
+        $exportTemplates = $this->form->getFormField('exportTemplates')->getValue() === true;
+        $exportAsPackage = $this->form->getFormField('exportAsPackage')->getValue() === true;
 
-        // send headers
-        \header('Content-Type: application/gzip');
-
-        if ($this->exportAsPackage) {
-            \header('Content-Disposition: attachment; filename="' . $this->style->packageName . '.tar.gz"');
+        if ($exportAsPackage) {
+            $filename = $this->formObject->packageName . '.tar.gz';
         } else {
-            \header('Content-Disposition: attachment; filename="' . $filename . '-style.tgz"');
+            $filename = $this->getSanitizedStyleName() . '-style.tgz';
         }
 
-        // export style
-        $styleEditor = new StyleEditor($this->style);
-        $styleEditor->export($this->exportTemplates, true, ($this->exportAsPackage ? $this->style->packageName : ''));
+        \header('Content-Type: application/gzip');
+        \header('Content-Disposition: attachment; filename="' . $filename . '"');
 
-        // call saved event
-        $this->saved();
+        new StyleEditor($this->formObject)->export(
+            $exportTemplates,
+            true,
+            $exportAsPackage ? $this->formObject->packageName : ''
+        );
+
+        // The parent method would rebuild the form, which is never shown again.
+        AbstractForm::saved();
 
         exit;
     }
 
-    #[\Override]
-    public function assignVariables()
+    private function getSanitizedStyleName(): string
     {
-        parent::assignVariables();
-
-        WCF::getTPL()->assign([
-            'canExportTemplates' => $this->canExportTemplates,
-            'exportAsPackage' => $this->exportAsPackage,
-            'exportTemplates' => $this->exportTemplates,
-            'style' => $this->style,
-            'styleID' => $this->style->styleID,
-        ]);
+        return \str_replace(' ', '-', \preg_replace(
+            '/[^a-z0-9 _-]/',
+            '',
+            \mb_strtolower($this->formObject->styleName)
+        ));
     }
 }

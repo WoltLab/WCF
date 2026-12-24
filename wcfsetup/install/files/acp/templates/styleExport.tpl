@@ -16,49 +16,19 @@
 	{/hascontent}
 </header>
 
-{include file='shared_formError'}
+{unsafe:$form->getHtml()}
 
-<form method="post" action="{link controller='StyleExport' id=$styleID}{/link}">
-	<section class="section">
-		<header class="sectionHeader">
-			<h2 class="sectionTitle">{lang}wcf.acp.style.exportStyle.components{/lang}</h2>
-			<p class="sectionDescription">{lang}wcf.acp.style.exportStyle.components.description{/lang}</p>
-		</header>
-		
-		<dl>
-			<dt></dt>
-			<dd>
-				<label><input type="checkbox" name="exportTemplates" value="1"{if $exportTemplates} checked{/if}{if !$canExportTemplates} disabled{/if}> <span>{lang}wcf.acp.style.exportTemplates{/lang}</span></label>
-			</dd>
-		</dl>
-		
-		{event name='componentFields'}
-	</section>
-	
-	{if $style->packageName}
-		<section class="section">
-			<header class="sectionHeader">
-				<h2 class="sectionTitle">{lang}wcf.acp.style.exportStyle.asPackage{/lang}</h2>
-				<p class="sectionDescription">{lang}wcf.acp.style.exportStyle.asPackage.description{/lang}</p>
-			</header>
-			
-			<dl>
-				<dt></dt>
-				<dd>
-					<label><input type="checkbox" id="exportAsPackage" name="exportAsPackage" value="1"{if $exportAsPackage} checked{/if}> <span>{lang}wcf.acp.style.exportAsPackage{/lang}</span></label>
-				</dd>
-			</dl>
-			
-			{event name='exportAsPackageFields'}
-		</section>
-	{/if}
-	
-	{event name='sections'}
-	
-	<div class="formSubmit">
-		<input type="submit" value="{lang}wcf.acp.style.button.exportStyle{/lang}" accesskey="s">
-		{csrfToken}
-	</div>
-</form>
+<script data-relocate="true">
+	{
+		const form = document.getElementById("{unsafe:$form->getId()|encodeJS}");
+		form.addEventListener("submit", () => {
+			// The response is a download, the page stays open with the button that
+			// has been disabled by the `FormGuard`.
+			setTimeout(() => {
+				form.querySelector('input[type="submit"]').disabled = false;
+			}, 1_000);
+		});
+	}
+</script>
 
 {include file='footer'}
