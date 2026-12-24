@@ -6,7 +6,6 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use wcf\data\smiley\Smiley;
-use wcf\data\smiley\SmileyAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
@@ -31,7 +30,7 @@ final class DeleteSmiley implements IController
 
         $smiley = Helper::fetchObjectFromRequestParameter($variables['id'], Smiley::class);
 
-        new SmileyAction([$smiley], 'delete')->executeAction();
+        new \wcf\command\smiley\DeleteSmiley($smiley)();
 
         return new JsonResponse([]);
     }

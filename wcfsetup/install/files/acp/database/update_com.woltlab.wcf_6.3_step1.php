@@ -331,6 +331,36 @@ return [
         ->columns([
             NotNullVarchar255DatabaseTableColumn::create('emoji')
                 ->defaultValue(''),
+            VarcharDatabaseTableColumn::create('l10nIdentifier')
+                ->length(255),
+        ]),
+    DatabaseTable::create('wcf1_smiley_l10n')
+        ->columns([
+            NotNullInt10DatabaseTableColumn::create('smileyID'),
+            IntDatabaseTableColumn::create('languageID'),
+            VarcharDatabaseTableColumn::create('smileyTitle')
+                ->length(255),
+            TinyintDatabaseTableColumn::create('isPristine')
+                ->notNull()
+                ->defaultValue(1),
+        ])
+        ->indices([
+            DatabaseTableIndex::create('smileyID')
+                ->columns(['smileyID', 'languageID']),
+        ])
+        ->foreignKeys([
+            DatabaseTableForeignKey::create()
+                ->columns(['smileyID'])
+                ->referencedTable('wcf1_smiley')
+                ->referencedColumns(['smileyID'])
+                ->onDelete('CASCADE')
+                ->onUpdate('NO ACTION'),
+            DatabaseTableForeignKey::create()
+                ->columns(['languageID'])
+                ->referencedTable('wcf1_language')
+                ->referencedColumns(['languageID'])
+                ->onDelete('CASCADE')
+                ->onUpdate('NO ACTION'),
         ]),
     PartialDatabaseTable::create('wcf1_user')
         ->columns([

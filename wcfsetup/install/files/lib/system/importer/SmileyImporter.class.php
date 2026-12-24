@@ -3,7 +3,8 @@
 namespace wcf\system\importer;
 
 use wcf\data\smiley\Smiley;
-use wcf\data\smiley\SmileyEditor;
+use wcf\data\smiley\SmileyBuilder;
+use wcf\system\l10n\L10nStorage;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
 
@@ -64,11 +65,6 @@ class SmileyImporter extends AbstractImporter
             return $this->knownCodes[\mb_strtolower($data['smileyCode'])];
         }
 
-        $data['packageID'] = 1;
-        if (!isset($data['aliases'])) {
-            $data['aliases'] = '';
-        }
-
         // check aliases
         $aliases = [];
         if (!empty($data['aliases'])) {
@@ -78,7 +74,6 @@ class SmileyImporter extends AbstractImporter
                     unset($aliases[$key]);
                 }
             }
-            $data['aliases'] = \implode("\n", $aliases);
         }
 
         // get category id
@@ -88,7 +83,35 @@ class SmileyImporter extends AbstractImporter
         }
 
         // save smiley
-        $smiley = SmileyEditor::create($data);
+        $title = Smiley::getL10nDefinition()->truncateValue('smileyTitle', (string)($data['smileyTitle'] ?? ''));
+        $builder = SmileyBuilder::forCreate()
+            ->setPackageID(1)
+            ->setSmileyTitle([L10nStorage::MONOLINGUAL => $title])
+            ->setSmileyCode($data['smileyCode'])
+            ->setAliases(\array_values($aliases))
+            ->setSmileyPath($data['smileyPath']);
+
+        $handledColumns = [
+            'smileyID',
+            'packageID',
+            'smileyTitle',
+            'smileyCode',
+            'aliases',
+            'smileyPath',
+            'l10nIdentifier',
+        ];
+        foreach ($data as $key => $value) {
+            if (\in_array($key, $handledColumns, true)) {
+                continue;
+            }
+            if ($value !== null && !\is_string($value) && !\is_int($value) && !\is_float($value)) {
+                continue;
+            }
+
+            $builder->setCustomProperty($key, $value);
+        }
+
+        $smiley = $builder->create();
 
         // add smileyCode + aliases to knownCodes
         $this->knownCodes[\mb_strtolower($data['smileyCode'])] = $smiley->smileyID;

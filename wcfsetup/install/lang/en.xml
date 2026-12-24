@@ -2806,9 +2806,7 @@ If you have <strong>already bought the licenses for the listed apps</strong>, th
 		<item name="wcf.acp.smiley.list"><![CDATA[Smilies]]></item>
 		<item name="wcf.acp.smiley.add"><![CDATA[Add Smiley]]></item>
 		<item name="wcf.acp.smiley.edit"><![CDATA[Edit Smiley]]></item>
-		<item name="wcf.acp.smiley.title"><![CDATA[Title]]></item>
 		<item name="wcf.acp.smiley.categoryID.default"><![CDATA[Default Category]]></item>
-		<item name="wcf.acp.smiley.categoryID.error.invalid"><![CDATA[The selected category is invalid.]]></item>
 		<item name="wcf.acp.smiley.smileyCode"><![CDATA[Primary Smiley Code]]></item>
 		<item name="wcf.acp.smiley.smileyCode.error.notUnique"><![CDATA[This smiley code is already in use by another smiley.]]></item>
 		<item name="wcf.acp.smiley.aliases"><![CDATA[Alternative Smiley Codes]]></item>
@@ -2823,8 +2821,6 @@ If you have <strong>already bought the licenses for the listed apps</strong>, th
 		<item name="wcf.acp.smiley.smileyFile2x.description"><![CDATA[Optional image used for display on high resolution displays such as Apple Retina or 4K/UHD-displays. Image must be double times the dimensions of the normal image to work.]]></item>
 		<item name="wcf.acp.smiley.fileUpload"><![CDATA[Upload Smiley]]></item>
 		<item name="wcf.acp.smiley.fileUpload.description"><![CDATA[Upload the image of the smiley.]]></item>
-		<item name="wcf.acp.smiley.fileUpload.error.noImage"><![CDATA[The uploaded file is not an image.]]></item>
-		<item name="wcf.acp.smiley.fileUpload.error.uploadFailed"><![CDATA[An unknown error occurred during the upload.]]></item>
 	</category>
 	<category name="wcf.acp.style">
 		<item name="wcf.acp.style.add"><![CDATA[Add Style]]></item>
@@ -5678,6 +5674,10 @@ Allowed extensions: {', '|implode:$allowedFileExtensions}]]></item>
 	<item name="wcf.acp.smiley.category.add"/>
 	<item name="wcf.acp.smiley.category.edit"/>
 	<item name="wcf.acp.smiley.category.list"/>
+	<item name="wcf.acp.smiley.categoryID.error.invalid"/>
+	<item name="wcf.acp.smiley.fileUpload.error.noImage"/>
+	<item name="wcf.acp.smiley.fileUpload.error.uploadFailed"/>
+	<item name="wcf.acp.smiley.title"/>
 	<item name="wcf.acp.updateServer.errorMessage"/>
 	<item name="wcf.acp.user.coverPhoto.description"/>
 	<item name="wcf.acp.user.option.category.add"/>

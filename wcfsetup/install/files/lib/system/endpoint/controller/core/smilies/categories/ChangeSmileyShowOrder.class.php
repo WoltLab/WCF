@@ -5,11 +5,11 @@ namespace wcf\system\endpoint\controller\core\smilies\categories;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use wcf\command\smiley\SetSmileyShowOrder;
 use wcf\data\category\Category;
 use wcf\data\smiley\Smiley;
 use wcf\data\smiley\SmileyList;
 use wcf\http\Helper;
-use wcf\system\cache\builder\SmileyCacheBuilder;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
 use wcf\system\exception\IllegalLinkException;
@@ -49,7 +49,9 @@ final class ChangeSmileyShowOrder implements IController
         );
 
         $sortedItems = new ShowOrderHandler($items)->getSortedItemsFromRequest($request);
-        $this->saveShowOrder($sortedItems);
+        new SetSmileyShowOrder(
+            \array_map(static fn(ShowOrderItem $item) => $item->id, $sortedItems)
+        )();
 
         return new JsonResponse([]);
     }
@@ -65,26 +67,5 @@ final class ChangeSmileyShowOrder implements IController
         if ($smileyCategory->categoryID === 0) {
             throw new IllegalLinkException();
         }
-    }
-
-    /**
-     * @param list<ShowOrderItem> $items
-     */
-    private function saveShowOrder(array $items): void
-    {
-        WCF::getDB()->beginTransaction();
-        $sql = "UPDATE  wcf1_smiley
-                SET     showOrder = ?
-                WHERE   smileyID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        for ($i = 0, $length = \count($items); $i < $length; $i++) {
-            $statement->execute([
-                $i + 1,
-                $items[$i]->id,
-            ]);
-        }
-        WCF::getDB()->commitTransaction();
-
-        SmileyCacheBuilder::getInstance()->reset();
     }
 }

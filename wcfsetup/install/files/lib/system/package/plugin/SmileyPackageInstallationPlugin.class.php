@@ -2,8 +2,10 @@
 
 namespace wcf\system\package\plugin;
 
-use wcf\data\smiley\SmileyEditor;
+use wcf\data\smiley\Smiley;
+use wcf\data\smiley\SmileyBuilder;
 use wcf\data\smiley\SmileyList;
+use wcf\system\cache\builder\SmileyCacheBuilder;
 use wcf\system\devtools\pip\IDevtoolsPipEntryList;
 use wcf\system\devtools\pip\IGuiPackageInstallationPlugin;
 use wcf\system\devtools\pip\TXmlGuiPackageInstallationPlugin;
@@ -16,7 +18,8 @@ use wcf\system\form\builder\field\TitleFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\IFormDocument;
-use wcf\system\WCF;
+use wcf\system\l10n\L10nLanguageItemSync;
+use wcf\system\l10n\L10nStorage;
 use wcf\util\StringUtil;
 
 /**
@@ -35,11 +38,6 @@ class SmileyPackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
     /**
      * @inheritDoc
      */
-    public $className = SmileyEditor::class;
-
-    /**
-     * @inheritDoc
-     */
     public $tableName = 'smiley';
 
     /**
@@ -47,19 +45,95 @@ class SmileyPackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
      */
     public $tagName = 'smiley';
 
+    private bool $hasLanguageItems = false;
+
     #[\Override]
     protected function handleDelete(array $items)
     {
-        $sql = "DELETE FROM wcf1_" . $this->tableName . "
-                WHERE       smileyCode = ?
-                        AND packageID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        foreach ($items as $item) {
-            $statement->execute([
-                $item['attributes']['name'],
-                $this->installation->getPackageID(),
+        $smileyList = new SmileyList();
+        $smileyList->getConditionBuilder()->add(
+            'smileyCode IN (?)',
+            [\array_map(static fn(array $item) => $item['attributes']['name'], $items)]
+        );
+        $smileyList->getConditionBuilder()->add('packageID = ?', [$this->installation->getPackageID()]);
+        $smileyList->readObjectIDs();
+
+        if ($smileyList->getObjectIDs() !== []) {
+            SmileyBuilder::deleteAll($smileyList->getObjectIDs());
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
+    #[\Override]
+    protected function import(array $row, array $data): Smiley
+    {
+        if ($row === []) {
+            $this->prepareCreate($data);
+
+            $builder = SmileyBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $builder = SmileyBuilder::forUpdate(new Smiley(null, $row));
+        }
+
+        $title = Smiley::getL10nDefinition()->truncateValue('smileyTitle', $data['smileyTitle']);
+        $isLanguageItem = $this->isLanguageItem($data['smileyTitle']);
+        if ($isLanguageItem) {
+            $this->hasLanguageItems = true;
+
+            $builder->setL10nIdentifier($data['smileyTitle']);
+        } else {
+            $builder
+                ->setL10nIdentifier(null)
+                ->setSmileyTitle([L10nStorage::MONOLINGUAL => $title]);
+        }
+
+        $builder
+            ->setSmileyCode($data['smileyCode'])
+            ->setSmileyPath($data['smileyPath'])
+            ->setSmileyPath2x($data['smileyPath2x'])
+            ->setAliases($data['aliases'] !== '' ? \explode("\n", StringUtil::unifyNewlines($data['aliases'])) : [])
+            ->setShowOrder($data['showOrder']);
+
+        $smiley = $builder->isUpdate() ? $builder->update() : $builder->create();
+
+        if ($isLanguageItem && ($row['l10nIdentifier'] ?? null) === null) {
+            $storage = new L10nStorage(Smiley::getL10nDefinition());
+
+            // A literal title is stored as modified, it would permanently
+            // suppress the values of the phrase that replaces it.
+            $storage->deleteValues($smiley->smileyID);
+
+            // The phrase may be missing until the `language` PIP has been
+            // executed. The pristine value is replaced once the phrase exists.
+            $storage->syncValues($smiley->smileyID, [
+                'smileyTitle' => [L10nStorage::MONOLINGUAL => $title],
             ]);
         }
+
+        return $smiley;
+    }
+
+    /**
+     * Returns `true` if the title is the name of a language variable, which
+     * consists of at least three segments that are separated by dots.
+     */
+    private function isLanguageItem(string $title): bool
+    {
+        return \preg_match('~^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+){2,}$~D', $title) === 1;
+    }
+
+    #[\Override]
+    protected function postImport()
+    {
+        if ($this->hasLanguageItems) {
+            L10nLanguageItemSync::sync(Smiley::getL10nDefinition());
+        }
+
+        SmileyCacheBuilder::getInstance()->reset();
     }
 
     #[\Override]

@@ -2879,9 +2879,7 @@ Abschnitte dürfen nicht leer sein und nur folgende Zeichen enthalten: <kbd>[a-z
 		<item name="wcf.acp.smiley.list"><![CDATA[Smileys]]></item>
 		<item name="wcf.acp.smiley.add"><![CDATA[Smiley hinzufügen]]></item>
 		<item name="wcf.acp.smiley.edit"><![CDATA[Smiley bearbeiten]]></item>
-		<item name="wcf.acp.smiley.title"><![CDATA[Titel]]></item>
 		<item name="wcf.acp.smiley.categoryID.default"><![CDATA[Standard-Kategorie]]></item>
-		<item name="wcf.acp.smiley.categoryID.error.invalid"><![CDATA[Die gewählte Kategorie ist ungültig.]]></item>
 		<item name="wcf.acp.smiley.smileyCode"><![CDATA[Primärer Smiley-Code]]></item>
 		<item name="wcf.acp.smiley.smileyCode.error.notUnique"><![CDATA[Dieser Smiley-Code wird bereits von einem anderen Smiley verwendet]]></item>
 		<item name="wcf.acp.smiley.aliases"><![CDATA[Alternative Smiley-Codes]]></item>
@@ -2896,8 +2894,6 @@ Abschnitte dürfen nicht leer sein und nur folgende Zeichen enthalten: <kbd>[a-z
 		<item name="wcf.acp.smiley.smileyFile2x.description"><![CDATA[Optionale Grafik, die auf hochauflösenden Bildschirmen (z.B. Apple Retina-Display oder 4K/UHD-Monitore) verwendet wird. Diese muss doppelt so groß sein wie die normale Grafik.]]></item>
 		<item name="wcf.acp.smiley.fileUpload"><![CDATA[Smiley hochladen]]></item>
 		<item name="wcf.acp.smiley.fileUpload.description"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Lade{else}Laden Sie{/if} hier die Bilddatei des Smileys hoch.]]></item>
-		<item name="wcf.acp.smiley.fileUpload.error.noImage"><![CDATA[Bei der hochgeladenen Datei handelt es sich um keine Bilddatei.]]></item>
-		<item name="wcf.acp.smiley.fileUpload.error.uploadFailed"><![CDATA[Beim Hochladen der Datei ist ein unbekannter Fehler aufgetreten.]]></item>
 	</category>
 	<category name="wcf.acp.style">
 		<item name="wcf.acp.style.add"><![CDATA[Stil hinzufügen]]></item>
@@ -5683,6 +5679,10 @@ Erlaubte Dateiendungen: {', '|implode:$allowedFileExtensions}]]></item>
 	<item name="wcf.acp.smiley.category.add"/>
 	<item name="wcf.acp.smiley.category.edit"/>
 	<item name="wcf.acp.smiley.category.list"/>
+	<item name="wcf.acp.smiley.categoryID.error.invalid"/>
+	<item name="wcf.acp.smiley.fileUpload.error.noImage"/>
+	<item name="wcf.acp.smiley.fileUpload.error.uploadFailed"/>
+	<item name="wcf.acp.smiley.title"/>
 	<item name="wcf.acp.updateServer.errorMessage"/>
 	<item name="wcf.acp.user.coverPhoto.description"/>
 	<item name="wcf.acp.user.option.category.add"/>

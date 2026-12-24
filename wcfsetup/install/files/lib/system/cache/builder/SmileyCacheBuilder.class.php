@@ -2,8 +2,7 @@
 
 namespace wcf\system\cache\builder;
 
-use wcf\data\smiley\Smiley;
-use wcf\system\WCF;
+use wcf\data\smiley\SmileyList;
 
 /**
  * Caches the smilies.
@@ -19,13 +18,18 @@ class SmileyCacheBuilder extends AbstractCacheBuilder
     {
         $data = ['codes' => [], 'smilies' => []];
 
-        $sql = "SELECT      *
-                FROM        wcf1_smiley
-                ORDER BY    showOrder";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute();
+        $smileyList = new SmileyList();
+        $smileyList->sqlOrderBy = 'showOrder';
+        $smileyList->readObjects();
+        $smilies = $smileyList->getObjects();
 
-        while ($object = $statement->fetchObject(Smiley::class)) {
+        // The smilies share one collection, loading the titles once stores
+        // them in the cache instead of querying them on every request.
+        if ($smilies !== []) {
+            \reset($smilies)->getL10nValues('smileyTitle');
+        }
+
+        foreach ($smilies as $object) {
             $object->smileyCodes = $object->getAliases();
             $object->smileyCodes[] = $object->smileyCode;
 

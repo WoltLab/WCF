@@ -3627,8 +3627,6 @@ return [
                 ->defaultValue(''),
             NotNullVarchar255DatabaseTableColumn::create('smileyPath2x')
                 ->defaultValue(''),
-            NotNullVarchar255DatabaseTableColumn::create('smileyTitle')
-                ->defaultValue(''),
             NotNullVarchar191DatabaseTableColumn::create('smileyCode')
                 ->defaultValue(''),
             TextDatabaseTableColumn::create('aliases')
@@ -3637,6 +3635,8 @@ return [
                 ->defaultValue(0),
             NotNullVarchar255DatabaseTableColumn::create('emoji')
                 ->defaultValue(''),
+            VarcharDatabaseTableColumn::create('l10nIdentifier')
+                ->length(255),
         ])
         ->indices([
             DatabaseTablePrimaryIndex::create()
@@ -3656,6 +3656,34 @@ return [
                 ->columns(['packageID'])
                 ->referencedTable('wcf1_package')
                 ->referencedColumns(['packageID'])
+                ->onDelete('CASCADE')
+                ->onUpdate('NO ACTION'),
+        ]),
+    DatabaseTable::create('wcf1_smiley_l10n')
+        ->columns([
+            NotNullInt10DatabaseTableColumn::create('smileyID'),
+            IntDatabaseTableColumn::create('languageID'),
+            VarcharDatabaseTableColumn::create('smileyTitle')
+                ->length(255),
+            TinyintDatabaseTableColumn::create('isPristine')
+                ->notNull()
+                ->defaultValue(1),
+        ])
+        ->indices([
+            DatabaseTableIndex::create('smileyID')
+                ->columns(['smileyID', 'languageID']),
+        ])
+        ->foreignKeys([
+            DatabaseTableForeignKey::create()
+                ->columns(['smileyID'])
+                ->referencedTable('wcf1_smiley')
+                ->referencedColumns(['smileyID'])
+                ->onDelete('CASCADE')
+                ->onUpdate('NO ACTION'),
+            DatabaseTableForeignKey::create()
+                ->columns(['languageID'])
+                ->referencedTable('wcf1_language')
+                ->referencedColumns(['languageID'])
                 ->onDelete('CASCADE')
                 ->onUpdate('NO ACTION'),
         ]),

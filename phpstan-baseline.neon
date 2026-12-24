@@ -123,12 +123,6 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 5
-			path: wcfsetup/install/files/lib/acp/form/SmileyAddForm.class.php
-
-		-
-			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
-			identifier: empty.notAllowed
 			count: 8
 			path: wcfsetup/install/files/lib/acp/form/StyleAddForm.class.php
 

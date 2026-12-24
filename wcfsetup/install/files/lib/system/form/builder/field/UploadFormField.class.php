@@ -310,20 +310,21 @@ class UploadFormField extends AbstractFormField
             //
             // For example, if the file is called `blub.tar.gz`, only `gz` is returned.
             // In this case, we check whether the file ends with `.tar.gz`.
-            $specialFileExtensions = \array_filter($this->allowedFileExtensions, function ($extension) {
+            $lowercasedFileExtensions = \array_map(\mb_strtolower(...), $this->allowedFileExtensions);
+            $specialFileExtensions = \array_filter($lowercasedFileExtensions, function ($extension) {
                 return \str_contains($extension, '.');
             });
-            $allowedFileExtensions = \array_filter($this->allowedFileExtensions, function ($extension) {
+            $allowedFileExtensions = \array_filter($lowercasedFileExtensions, function ($extension) {
                 return !\str_contains($extension, '.');
             });
 
             foreach ($this->getValue() as $file) {
-                if (\in_array($file->getFilenameExtension(), $allowedFileExtensions, true)) {
+                if (\in_array(\mb_strtolower($file->getFilenameExtension()), $allowedFileExtensions, true)) {
                     continue;
                 }
 
                 foreach ($specialFileExtensions as $extension) {
-                    if (\str_ends_with($file->getFilename(), ".{$extension}")) {
+                    if (\str_ends_with(\mb_strtolower($file->getFilename()), ".{$extension}")) {
                         continue 2;
                     }
                 }
@@ -386,7 +387,9 @@ class UploadFormField extends AbstractFormField
     #[\Override]
     public function updatedObject(array $data, IStorableObject $object, bool $loadValues = true)
     {
-        if ($loadValues) {
+        if ($loadValues && $this->loadValueCallback !== null) {
+            ($this->loadValueCallback)($object, $this);
+        } elseif ($loadValues) {
             $propertyName = \ucfirst($this->getObjectProperty());
             $className = \get_class($object);
 

@@ -16,6 +16,7 @@ use wcf\system\cache\builder\SmileyCacheBuilder;
  * @mixin       Smiley
  * @extends DatabaseObjectEditor<Smiley>
  * @implements IEditableCachedObject<Smiley>
+ * @deprecated 6.3 use `SmileyBuilder` instead.
  */
 class SmileyEditor extends DatabaseObjectEditor implements IEditableCachedObject
 {

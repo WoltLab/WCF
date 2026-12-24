@@ -95,10 +95,13 @@
 	<instruction type="script" run="standalone">acp/update_com.woltlab.wcf_6.3_pollL10n.php</instruction>
 	<instruction type="database" run="standalone">acp/database/update_com.woltlab.wcf_6.3_step3.php</instruction>
 
+	The following step must run before the `smiley` PIP:
+	<instruction type="script" run="standalone">acp/update_com.woltlab.wcf_6.3_smileyL10n.php</instruction>
+
 	The following step requires the new files and must run before the `cronjob` PIP, which precedes the `objectType` PIP:
 	<instruction type="script" run="standalone">acp/update_com.woltlab.wcf_6.3_cronjobL10n.php</instruction>
 
-	`acp/database/update_com.woltlab.wcf_6.3_step3.php` must run after all of the scripts above, including `acp/update_com.woltlab.wcf_6.3_cronjobL10n.php`.
+	`acp/database/update_com.woltlab.wcf_6.3_step3.php` must run after all of the scripts above, including `acp/update_com.woltlab.wcf_6.3_smileyL10n.php` and `acp/update_com.woltlab.wcf_6.3_cronjobL10n.php`.
 
 	The following step must run after the `option` PIP, because it writes the value of the
 	newly added option `message_empty_recycle_bin_cycle`:

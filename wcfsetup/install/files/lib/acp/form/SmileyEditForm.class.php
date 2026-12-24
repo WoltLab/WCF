@@ -4,21 +4,18 @@ namespace wcf\acp\form;
 
 use wcf\acp\page\SmileyListPage;
 use wcf\data\smiley\Smiley;
-use wcf\data\smiley\SmileyAction;
-use wcf\form\AbstractForm;
 use wcf\http\Helper;
 use wcf\system\interaction\admin\SmileyInteractions;
 use wcf\system\interaction\StandaloneInteractionContextMenuComponent;
-use wcf\system\language\I18nHandler;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 
 /**
  * Shows the smiley edit form.
  *
- * @author  Tim Duesterhus
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Tim Duesterhus, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 class SmileyEditForm extends SmileyAddForm
 {
@@ -30,86 +27,39 @@ class SmileyEditForm extends SmileyAddForm
     /**
      * @inheritDoc
      */
-    public $neededPermissions = ['admin.content.smiley.canManageSmiley'];
+    public string $formAction = 'edit';
 
     #[\Override]
-    public function readParameters()
+    public function readParameters(): void
     {
         parent::readParameters();
 
-        $this->smiley = Helper::fetchObjectFromQueryParameter(Smiley::class);
+        $this->formObject = Helper::fetchObjectFromQueryParameter(Smiley::class);
     }
 
     #[\Override]
-    public function save()
+    public function saved(): void
     {
-        AbstractForm::save();
+        parent::saved();
 
-        $this->smileyTitle = 'wcf.smiley.title' . $this->smiley->smileyID;
-        if (I18nHandler::getInstance()->isPlainValue('smileyTitle')) {
-            I18nHandler::getInstance()->remove($this->smileyTitle);
-            $this->smileyTitle = I18nHandler::getInstance()->getValue('smileyTitle');
-        } else {
-            I18nHandler::getInstance()->save('smileyTitle', $this->smileyTitle, 'wcf.smiley', 1);
-        }
-
-        // update bbcode
-        $this->objectAction = new SmileyAction([$this->smiley], 'update', [
-            'data' => \array_merge($this->additionalFields, [
-                'smileyTitle' => $this->smileyTitle,
-                'smileyCode' => $this->smileyCode,
-                'aliases' => $this->aliases,
-                'emoji' => $this->emoji,
-                'smileyPath' => $this->smileyPath,
-                'smileyPath2x' => $this->smileyPath2x,
-                'showOrder' => $this->showOrder,
-                'categoryID' => $this->categoryID ?: null,
-            ]),
-            'fileLocation' => $this->uploadedFilename !== '' ? \WCF_DIR . 'images/smilies/' . $this->uploadedFilename : '',
-            'fileLocation2x' => $this->uploadedFilename2x !== '' ? \WCF_DIR . 'images/smilies/' . $this->uploadedFilename2x : '',
-        ]);
-        $this->objectAction->executeAction();
-
-        $this->uploadedFilename = '';
-
-        $this->saved();
-
-        // show success message
-        WCF::getTPL()->assign('success', true);
+        // An uploaded image has been moved, the form must no longer offer the
+        // upload and has to show the new path instead.
+        $this->form->cleanup();
+        $this->formObject = $this->object;
+        $this->buildForm();
+        $this->form->updatedObject($this->formObject);
+        $this->form->showSuccessMessage(true);
     }
 
     #[\Override]
-    public function readData()
-    {
-        parent::readData();
-
-        if ($_POST === []) {
-            I18nHandler::getInstance()->setOptions('smileyTitle', 1, $this->smiley->smileyTitle, 'wcf.smiley.title\d+');
-            $this->smileyTitle = $this->smiley->smileyTitle;
-
-            $this->smileyCode = $this->smiley->smileyCode;
-            $this->aliases = $this->smiley->aliases;
-            $this->emoji = $this->smiley->emoji;
-            $this->smileyPath = $this->smiley->smileyPath;
-            $this->smileyPath2x = $this->smiley->smileyPath2x;
-            $this->showOrder = $this->smiley->showOrder;
-            $this->categoryID = $this->smiley->categoryID;
-        }
-    }
-
-    #[\Override]
-    public function assignVariables()
+    public function assignVariables(): void
     {
         parent::assignVariables();
 
-        I18nHandler::getInstance()->assignVariables($_POST !== []);
-
         WCF::getTPL()->assign([
-            'smiley' => $this->smiley,
-            'action' => 'edit',
             'interactionContextMenu' => StandaloneInteractionContextMenuComponent::forContentHeaderButton(
                 new SmileyInteractions(),
-                $this->smiley,
+                $this->formObject,
                 LinkHandler::getInstance()->getControllerLink(SmileyListPage::class)
             ),
         ]);

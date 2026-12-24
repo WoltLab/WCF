@@ -5,7 +5,7 @@ namespace wcf\system\gridView\admin;
 use wcf\acp\form\SmileyEditForm;
 use wcf\data\DatabaseObject;
 use wcf\data\DatabaseObjectList;
-use wcf\data\smiley\I18nSmileyList;
+use wcf\data\smiley\L10nSmileyList;
 use wcf\data\smiley\Smiley;
 use wcf\data\smiley\SmileyCache;
 use wcf\system\gridView\AbstractGridView;
@@ -15,13 +15,12 @@ use wcf\system\gridView\renderer\AbstractColumnRenderer;
 use wcf\system\gridView\renderer\CategoryColumnRenderer;
 use wcf\system\gridView\renderer\NumberColumnRenderer;
 use wcf\system\gridView\renderer\ObjectIdColumnRenderer;
-use wcf\system\gridView\renderer\PhraseColumnRenderer;
 use wcf\system\interaction\admin\SmileyInteractions;
 use wcf\system\interaction\bulk\admin\SmileyBulkInteractions;
 use wcf\system\interaction\Divider;
 use wcf\system\interaction\EditInteraction;
-use wcf\system\view\filter\I18nTextFilter;
 use wcf\system\view\filter\IntegerFilter;
+use wcf\system\view\filter\L10nTextFilter;
 use wcf\system\view\filter\SelectFilter;
 use wcf\system\view\filter\TextFilter;
 use wcf\system\WCF;
@@ -33,7 +32,7 @@ use wcf\util\StringUtil;
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.2
  *
- * @extends AbstractGridView<Smiley, I18nSmileyList>
+ * @extends AbstractGridView<Smiley, L10nSmileyList>
  */
 final class SmileyGridView extends AbstractGridView
 {
@@ -66,9 +65,13 @@ final class SmileyGridView extends AbstractGridView
             GridViewColumn::for('smileyTitle')
                 ->label('wcf.global.title')
                 ->titleColumn()
-                ->filter(I18nTextFilter::class)
-                ->renderer(new PhraseColumnRenderer())
-                ->sortable(sortByDatabaseColumn: "smileyTitleI18n"),
+                ->filter(new L10nTextFilter(
+                    Smiley::getL10nDefinition(),
+                    'smileyTitle',
+                    'smileyTitle',
+                    'wcf.global.title',
+                ))
+                ->sortable(sortByDatabaseColumn: 'smileyTitle'),
             GridViewColumn::for('aliases')
                 ->label('wcf.acp.smiley.aliases')
                 ->filter(TextFilter::class)
@@ -167,8 +170,8 @@ final class SmileyGridView extends AbstractGridView
     }
 
     #[\Override]
-    protected function createObjectList(): I18nSmileyList
+    protected function createObjectList(): L10nSmileyList
     {
-        return new I18nSmileyList();
+        return new L10nSmileyList();
     }
 }

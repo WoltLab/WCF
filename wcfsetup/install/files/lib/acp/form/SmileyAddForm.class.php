@@ -2,48 +2,44 @@
 
 namespace wcf\acp\form;
 
-use wcf\data\category\Category;
-use wcf\data\category\CategoryNodeTree;
+use wcf\command\smiley\CreateSmiley;
+use wcf\command\smiley\UpdateSmiley;
+use wcf\data\DatabaseObjectBuilder;
+use wcf\data\smiley\category\SmileyCategory;
 use wcf\data\smiley\Smiley;
-use wcf\data\smiley\SmileyAction;
-use wcf\data\smiley\SmileyEditor;
-use wcf\form\AbstractForm;
-use wcf\system\database\util\PreparedStatementConditionBuilder;
-use wcf\system\exception\UserInputException;
-use wcf\system\language\I18nHandler;
-use wcf\system\request\LinkHandler;
-use wcf\system\WCF;
+use wcf\data\smiley\SmileyBuilder;
+use wcf\data\smiley\SmileyCache;
+use wcf\data\smiley\SmileyList;
+use wcf\form\AbstractDatabaseObjectBuilderForm;
+use wcf\system\file\upload\UploadFile;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\IFormField;
+use wcf\system\form\builder\field\IntegerFormField;
+use wcf\system\form\builder\field\MultilineTextFormField;
+use wcf\system\form\builder\field\SelectFormField;
+use wcf\system\form\builder\field\TextFormField;
+use wcf\system\form\builder\field\TitleFormField;
+use wcf\system\form\builder\field\UploadFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\util\FileUtil;
-use wcf\util\ImageUtil;
 use wcf\util\StringUtil;
 
 /**
  * Shows the smiley add form.
  *
- * @author  Tim Duesterhus
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Tim Duesterhus, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
- * @phpstan-type FilesEntry array{
- *  name: string,
- *  type: string,
- *  size: int,
- *  tmp_name: string,
- *  error: int,
- *  full_path: string,
- * }
+ * @extends AbstractDatabaseObjectBuilderForm<Smiley, SmileyBuilder>
  */
-class SmileyAddForm extends AbstractForm
+class SmileyAddForm extends AbstractDatabaseObjectBuilderForm
 {
     /**
      * @inheritDoc
      */
     public $activeMenuItem = 'wcf.acp.menu.link.smiley.add';
-
-    /**
-     * @inheritDoc
-     */
-    public $templateName = 'smileyAdd';
 
     /**
      * @inheritDoc
@@ -56,352 +52,277 @@ class SmileyAddForm extends AbstractForm
     public $neededModules = ['MODULE_SMILEY'];
 
     /**
-     * smiley object
-     * @var Smiley|null
+     * @inheritDoc
      */
-    public $smiley;
-
-    /**
-     * primary smiley code
-     * @var string
-     */
-    public $smileyCode = '';
-
-    /**
-     * show order value
-     * @var int
-     */
-    public $showOrder = 0;
-
-    /**
-     * categoryID value
-     * @var int
-     */
-    public $categoryID = 0;
-
-    /**
-     * smileyTitle
-     * @var string
-     */
-    public $smileyTitle = '';
-
-    /**
-     * aliases value
-     * @var string
-     */
-    public $aliases = '';
-
-    /**
-     * unicode emoji that replaces this smiley during message reprocessing
-     */
-    public string $emoji = '';
-
-    /**
-     * path to the smiley file
-     * @var string
-     */
-    public $smileyPath = '';
-
-    /**
-     * path to the smiley file (2x)
-     * @var string
-     */
-    public $smileyPath2x = '';
-
-    /**
-     * node tree with available smiley categories
-     * @var ?CategoryNodeTree
-     */
-    public $categoryNodeTree;
-
-    /**
-     * data of the uploaded smiley file
-     * @var FilesEntry|array{}
-     */
-    public $fileUpload = [];
-
-    /**
-     * data of the uploaded smiley file (2x)
-     * @var FilesEntry|array{}
-     */
-    public $fileUpload2x = [];
-
-    /**
-     * temporary name of the uploaded smiley file
-     * @var string
-     */
-    public $uploadedFilename = '';
-
-    /**
-     * temporary name of the uploaded smiley file (2x)
-     * @var string
-     */
-    public $uploadedFilename2x = '';
+    public string $objectEditLinkController = SmileyEditForm::class;
 
     #[\Override]
-    public function assignVariables()
+    protected function getDatabaseObjectBuilder(): SmileyBuilder
     {
-        parent::assignVariables();
+        if ($this->formObject !== null) {
+            return SmileyBuilder::forUpdate($this->formObject);
+        }
 
-        I18nHandler::getInstance()->assignVariables();
+        return SmileyBuilder::forCreate()
+            ->setPackageID(1);
+    }
 
-        WCF::getTPL()->assign([
-            'action' => 'add',
-            'smileyTitle' => $this->smileyTitle,
-            'showOrder' => $this->showOrder,
-            'categoryID' => $this->categoryID,
-            'smileyCode' => $this->smileyCode,
-            'aliases' => $this->aliases,
-            'emoji' => $this->emoji,
-            'smileyPath' => $this->smileyPath,
-            'smileyPath2x' => $this->smileyPath2x,
-            'categoryNodeList' => $this->categoryNodeTree->getIterator(),
-            'uploadedFilename' => $this->uploadedFilename,
-            'uploadedFilename2x' => $this->uploadedFilename2x,
+    #[\Override]
+    protected function getCommand(DatabaseObjectBuilder $builder): callable
+    {
+        if ($this->formObject !== null) {
+            return new UpdateSmiley($builder);
+        }
+
+        return new CreateSmiley($builder);
+    }
+
+    #[\Override]
+    protected function createForm(): void
+    {
+        parent::createForm();
+
+        $this->form->appendChildren([
+            FormContainer::create('generalSection')
+                ->appendChildren([
+                    TitleFormField::create('smileyTitle')
+                        ->required()
+                        ->autoFocus()
+                        ->maximumLength(255)
+                        ->l10n()
+                        ->saveValueCallback(static function (SmileyBuilder $builder, TitleFormField $field) {
+                            $builder->setSmileyTitle($field->getL10nValues());
+                        })
+                        ->loadValueCallback(static function (Smiley $object, IFormField $field) {
+                            $field->value($object->getL10nValues('smileyTitle'));
+                        }),
+                    SelectFormField::create('categoryID')
+                        ->label('wcf.global.category')
+                        ->choices(\array_map(
+                            static fn(SmileyCategory $category) => $category->getTitle(),
+                            SmileyCache::getInstance()->getCategories()
+                        ))
+                        ->defaultValue(0)
+                        ->saveValueCallback(static function (SmileyBuilder $builder, IFormField $field) {
+                            $categoryID = (int)$field->getSaveValue();
+                            $builder->setCategoryID($categoryID !== 0 ? $categoryID : null);
+                        })
+                        ->loadValueCallback(static function (Smiley $object, IFormField $field) {
+                            $field->value($object->categoryID ?? 0);
+                        }),
+                    TextFormField::create('smileyCode')
+                        ->label('wcf.acp.smiley.smileyCode')
+                        ->required()
+                        ->maximumLength(191)
+                        ->addFieldClass('medium')
+                        ->addValidator(new FormFieldValidator('uniqueness', $this->validateSmileyCode(...)))
+                        ->saveValueCallback(static function (SmileyBuilder $builder, IFormField $field) {
+                            $builder->setSmileyCode($field->getSaveValue());
+                        })
+                        ->loadValueCallback(static function (Smiley $object, IFormField $field) {
+                            $field->value($object->smileyCode);
+                        }),
+                    MultilineTextFormField::create('aliases')
+                        ->label('wcf.acp.smiley.aliases')
+                        ->rows(10)
+                        ->addValidator(new FormFieldValidator('uniqueness', $this->validateAliases(...)))
+                        ->saveValueCallback(static function (SmileyBuilder $builder, MultilineTextFormField $field) {
+                            $builder->setAliases(self::getAliases($field));
+                        })
+                        ->loadValueCallback(static function (Smiley $object, IFormField $field) {
+                            $field->value($object->aliases);
+                        }),
+                    TextFormField::create('emoji')
+                        ->label('wcf.acp.smiley.emoji')
+                        ->description('wcf.acp.smiley.emoji.description')
+                        ->maximumLength(64)
+                        ->addFieldClass('short')
+                        ->saveValueCallback(static function (SmileyBuilder $builder, IFormField $field) {
+                            $builder->setEmoji($field->getSaveValue() ?? '');
+                        })
+                        ->loadValueCallback(static function (Smiley $object, IFormField $field) {
+                            $field->value($object->emoji);
+                        }),
+                    IntegerFormField::create('showOrder')
+                        ->label('wcf.global.showOrder')
+                        ->minimum(0)
+                        ->value(0)
+                        ->saveValueCallback(static function (SmileyBuilder $builder, IFormField $field) {
+                            $builder->setShowOrder((int)$field->getSaveValue());
+                        })
+                        ->loadValueCallback(static function (Smiley $object, IFormField $field) {
+                            $field->value($object->showOrder);
+                        }),
+                ]),
+            FormContainer::create('smileyFileSection')
+                ->label('wcf.acp.smiley.smileyFile')
+                ->appendChildren([
+                    $this->createUploadFormField('fileUpload')
+                        ->saveValueCallback(static function (SmileyBuilder $builder, UploadFormField $field) {
+                            $file = self::getUploadedFile($field);
+                            if ($file !== null) {
+                                $builder->setImageFile($file->getLocation(), $file->getFilenameExtension());
+                            }
+                        }),
+                    $this->createPathFormField('smileyPath')
+                        ->addValidator(new FormFieldValidator('requiredWithoutUpload', $this->validateSmileyPath(...)))
+                        ->saveValueCallback(static function (SmileyBuilder $builder, TextFormField $field) {
+                            $builder->setSmileyPath(self::getPath($field));
+                        })
+                        ->loadValueCallback(static function (Smiley $object, IFormField $field) {
+                            $field->value($object->smileyPath);
+                        }),
+                ]),
+            FormContainer::create('smileyFile2xSection')
+                ->label('wcf.acp.smiley.smileyFile2x')
+                ->description('wcf.acp.smiley.smileyFile2x.description')
+                ->appendChildren([
+                    $this->createUploadFormField('fileUpload2x')
+                        ->saveValueCallback(static function (SmileyBuilder $builder, UploadFormField $field) {
+                            $file = self::getUploadedFile($field);
+                            if ($file !== null) {
+                                $builder->setImageFile2x($file->getLocation(), $file->getFilenameExtension());
+                            }
+                        }),
+                    $this->createPathFormField('smileyPath2x')
+                        ->addValidator(new FormFieldValidator('fileExists', $this->validateSmileyPath2x(...)))
+                        ->saveValueCallback(static function (SmileyBuilder $builder, TextFormField $field) {
+                            $builder->setSmileyPath2x(self::getPath($field));
+                        })
+                        ->loadValueCallback(static function (Smiley $object, IFormField $field) {
+                            $field->value($object->smileyPath2x);
+                        }),
+                ]),
         ]);
     }
 
-    #[\Override]
-    public function readData()
+    private function createUploadFormField(string $id): UploadFormField
     {
-        parent::readData();
-
-        $this->categoryNodeTree = new CategoryNodeTree('com.woltlab.wcf.bbcode.smiley', 0, true);
+        return UploadFormField::create($id)
+            ->label('wcf.acp.smiley.fileUpload')
+            ->description('wcf.acp.smiley.fileUpload.description')
+            ->maximum(1)
+            ->imageOnly()
+            ->setAllowedFileExtensions(['gif', 'jpg', 'jpeg', 'png', 'webp'])
+            // The existing image is represented by the path only.
+            ->loadValueCallback(static function (Smiley $object, IFormField $field) {});
     }
 
-    #[\Override]
-    public function readParameters()
+    private function createPathFormField(string $id): TextFormField
     {
-        parent::readParameters();
-
-        I18nHandler::getInstance()->register('smileyTitle');
+        return TextFormField::create($id)
+            ->label('wcf.acp.smiley.smileyPath')
+            ->description('wcf.acp.smiley.smileyPath.description')
+            ->maximumLength(255);
     }
 
-    #[\Override]
-    public function readFormParameters()
+    private function validateSmileyCode(TextFormField $field): void
     {
-        parent::readFormParameters();
-
-        I18nHandler::getInstance()->readValues();
-
-        if (I18nHandler::getInstance()->isPlainValue('smileyTitle')) {
-            $this->smileyTitle = I18nHandler::getInstance()->getValue('smileyTitle');
-        }
-
-        if (isset($_POST['showOrder'])) {
-            $this->showOrder = \intval($_POST['showOrder']);
-        }
-        if (isset($_POST['categoryID'])) {
-            $this->categoryID = \intval($_POST['categoryID']);
-        }
-        if (isset($_POST['smileyCode'])) {
-            $this->smileyCode = StringUtil::trim($_POST['smileyCode']);
-        }
-        if (isset($_POST['aliases'])) {
-            $this->aliases = StringUtil::unifyNewlines(StringUtil::trim($_POST['aliases']));
-        }
-        if (isset($_POST['emoji'])) {
-            $this->emoji = StringUtil::trim($_POST['emoji']);
-        }
-        if (isset($_POST['smileyPath'])) {
-            $this->smileyPath = FileUtil::removeLeadingSlash(StringUtil::trim($_POST['smileyPath']));
-        }
-        if (isset($_POST['uploadedFilename'])) {
-            $this->uploadedFilename = StringUtil::trim($_POST['uploadedFilename']);
-        }
-        if (isset($_FILES['fileUpload'])) {
-            $this->fileUpload = $_FILES['fileUpload'];
-        }
-        if (isset($_POST['smileyPath2x'])) {
-            $this->smileyPath2x = FileUtil::removeLeadingSlash(StringUtil::trim($_POST['smileyPath2x']));
-        }
-        if (isset($_POST['uploadedFilename2x'])) {
-            $this->uploadedFilename2x = StringUtil::trim($_POST['uploadedFilename2x']);
-        }
-        if (isset($_FILES['fileUpload2x'])) {
-            $this->fileUpload2x = $_FILES['fileUpload2x'];
+        if (\in_array(\mb_strtolower($field->getValue()), $this->getExistingSmileyCodes(), true)) {
+            $field->addValidationError(new FormFieldValidationError(
+                'notUnique',
+                'wcf.acp.smiley.smileyCode.error.notUnique'
+            ));
         }
     }
 
-    #[\Override]
-    public function save()
+    private function validateAliases(MultilineTextFormField $field): void
     {
-        parent::save();
-
-        $this->objectAction = new SmileyAction([], 'create', [
-            'data' => \array_merge($this->additionalFields, [
-                'smileyTitle' => $this->smileyTitle,
-                'smileyCode' => $this->smileyCode,
-                'aliases' => $this->aliases,
-                'emoji' => $this->emoji,
-                'smileyPath' => $this->smileyPath,
-                'smileyPath2x' => $this->smileyPath2x,
-                'showOrder' => $this->showOrder,
-                'categoryID' => $this->categoryID ?: null,
-                'packageID' => 1,
-            ]),
-            'fileLocation' => $this->uploadedFilename !== '' ? \WCF_DIR . 'images/smilies/' . $this->uploadedFilename : '',
-            'fileLocation2x' => $this->uploadedFilename2x !== '' ? \WCF_DIR . 'images/smilies/' . $this->uploadedFilename2x : '',
-        ]);
-        $this->objectAction->executeAction();
-        $returnValues = $this->objectAction->getReturnValues();
-        $smileyEditor = new SmileyEditor($returnValues['returnValues']);
-        $smileyID = $returnValues['returnValues']->smileyID;
-
-        if (!I18nHandler::getInstance()->isPlainValue('smileyTitle')) {
-            I18nHandler::getInstance()->save('smileyTitle', 'wcf.smiley.title' . $smileyID, 'wcf.smiley', 1);
-
-            // update title
-            $smileyEditor->update([
-                'smileyTitle' => 'wcf.smiley.title' . $smileyID,
-            ]);
+        $aliases = \array_map(\mb_strtolower(...), self::getAliases($field));
+        if (\array_intersect($aliases, $this->getExistingSmileyCodes()) !== []) {
+            $field->addValidationError(new FormFieldValidationError(
+                'notUnique',
+                'wcf.acp.smiley.aliases.error.notUnique'
+            ));
         }
-
-        // reset values
-        $this->smileyCode = '';
-        $this->categoryID = 0;
-        $this->showOrder = 0;
-        $this->smileyPath = $this->smileyPath2x = '';
-        $this->aliases = '';
-        $this->emoji = '';
-        $this->uploadedFilename = $this->uploadedFilename2x = '';
-
-        I18nHandler::getInstance()->reset();
-
-        $this->saved();
-
-        // show success message
-        WCF::getTPL()->assign([
-            'success' => true,
-            'objectEditLink' => LinkHandler::getInstance()->getControllerLink(
-                SmileyEditForm::class,
-                ['id' => $smileyID]
-            ),
-        ]);
     }
 
-    #[\Override]
-    public function validate()
+    private function validateSmileyPath(TextFormField $field): void
     {
-        parent::validate();
+        if ($this->hasUploadedFile('fileUpload')) {
+            return;
+        }
 
-        if ($this->uploadedFilename !== '') {
-            if (!\file_exists(\WCF_DIR . 'images/smilies/' . $this->uploadedFilename)) {
-                $this->uploadedFilename = '';
-                throw new UserInputException('fileUpload', 'uploadFailed');
-            }
-        } elseif (!empty($this->fileUpload['name'])) {
-            if (!ImageUtil::isImage($this->fileUpload['tmp_name'], $this->fileUpload['name'])) {
-                $this->uploadedFilename = '';
-                throw new UserInputException('fileUpload', 'noImage');
-            }
+        if (self::getPath($field) === '') {
+            $field->addValidationError(new FormFieldValidationError('empty'));
 
-            do {
-                $this->uploadedFilename = StringUtil::getRandomID() . '.' . \mb_strtolower(\mb_substr(
-                    $this->fileUpload['name'],
-                    \mb_strrpos($this->fileUpload['name'], '.') + 1
-                ));
-            } while (\file_exists(\WCF_DIR . 'images/smilies/' . $this->uploadedFilename));
+            return;
+        }
 
-            if (
-                !@\move_uploaded_file(
-                    $this->fileUpload['tmp_name'],
-                    \WCF_DIR . 'images/smilies/' . $this->uploadedFilename
-                )
-            ) {
-                $this->uploadedFilename = '';
-                throw new UserInputException('fileUpload', 'uploadFailed');
-            }
-        } else {
-            if (empty($this->smileyPath)) {
-                throw new UserInputException('smileyPath');
-            }
+        $this->validatePath($field);
+    }
 
-            if (!\is_file(\WCF_DIR . $this->smileyPath)) {
-                throw new UserInputException('smileyPath', 'notFound');
+    private function validateSmileyPath2x(TextFormField $field): void
+    {
+        if ($this->hasUploadedFile('fileUpload2x') || self::getPath($field) === '') {
+            return;
+        }
+
+        $this->validatePath($field);
+    }
+
+    private function validatePath(TextFormField $field): void
+    {
+        if (!\is_file(\WCF_DIR . self::getPath($field))) {
+            $field->addValidationError(new FormFieldValidationError(
+                'notFound',
+                'wcf.acp.smiley.smileyPath.error.notFound'
+            ));
+        }
+    }
+
+    /**
+     * Returns the lowercased codes and aliases of all other smilies.
+     *
+     * @return list<string>
+     */
+    private function getExistingSmileyCodes(): array
+    {
+        $smileyList = new SmileyList();
+        if ($this->formObject !== null) {
+            $smileyList->getConditionBuilder()->add('smileyID <> ?', [$this->formObject->smileyID]);
+        }
+        $smileyList->readObjects();
+
+        $smileyCodes = [];
+        foreach ($smileyList as $smiley) {
+            $smileyCodes[] = \mb_strtolower($smiley->smileyCode);
+            foreach ($smiley->getAliases() as $alias) {
+                $smileyCodes[] = \mb_strtolower($alias);
             }
         }
 
-        if ($this->uploadedFilename2x !== '') {
-            if (!\file_exists(\WCF_DIR . 'images/smilies/' . $this->uploadedFilename2x)) {
-                $this->uploadedFilename2x = '';
-                throw new UserInputException('fileUpload2x', 'uploadFailed');
-            }
-        } elseif (!empty($this->fileUpload2x['name'])) {
-            if (!ImageUtil::isImage($this->fileUpload2x['tmp_name'], $this->fileUpload2x['name'])) {
-                $this->uploadedFilename2x = '';
-                throw new UserInputException('fileUpload2x', 'noImage');
-            }
+        return $smileyCodes;
+    }
 
-            do {
-                $this->uploadedFilename2x = StringUtil::getRandomID() . '.' . \mb_strtolower(\mb_substr(
-                    $this->fileUpload2x['name'],
-                    \mb_strrpos($this->fileUpload2x['name'], '.') + 1
-                ));
-            } while (\file_exists(\WCF_DIR . 'images/smilies/' . $this->uploadedFilename2x));
+    private function hasUploadedFile(string $fieldId): bool
+    {
+        $field = $this->form->getFormField($fieldId);
+        \assert($field instanceof UploadFormField);
 
-            if (
-                !@\move_uploaded_file(
-                    $this->fileUpload2x['tmp_name'],
-                    \WCF_DIR . 'images/smilies/' . $this->uploadedFilename2x
-                )
-            ) {
-                $this->uploadedFilename2x = '';
-                throw new UserInputException('fileUpload2x', 'uploadFailed');
-            }
-        } elseif ($this->smileyPath2x !== '' && !\is_file(\WCF_DIR . $this->smileyPath2x)) {
-            throw new UserInputException('smileyPath2x', 'notFound');
-        }
+        return self::getUploadedFile($field) !== null;
+    }
 
-        // validate title
-        if (!I18nHandler::getInstance()->validateValue('smileyTitle')) {
-            if (I18nHandler::getInstance()->isPlainValue('smileyTitle')) {
-                throw new UserInputException('smileyTitle');
-            } else {
-                throw new UserInputException('smileyTitle', 'multilingual');
-            }
-        }
+    private static function getUploadedFile(UploadFormField $field): ?UploadFile
+    {
+        return \array_values($field->getValue())[0] ?? null;
+    }
 
-        if ($this->categoryID !== 0) {
-            $category = new Category($this->categoryID);
-            if ($category->isNil()) {
-                throw new UserInputException('categoryID', 'invalid');
-            }
-        }
+    private static function getPath(TextFormField $field): string
+    {
+        return FileUtil::removeLeadingSlash($field->getValue() ?? '');
+    }
 
-        if (empty($this->smileyCode)) {
-            throw new UserInputException('smileyCode');
-        }
+    /**
+     * @return list<string>
+     */
+    private static function getAliases(MultilineTextFormField $field): array
+    {
+        $aliases = \array_map(
+            StringUtil::trim(...),
+            \explode("\n", StringUtil::unifyNewlines($field->getValue() ?? ''))
+        );
 
-        // validate smiley code and aliases against existing smilies
-        $conditionBuilder = new PreparedStatementConditionBuilder();
-        if (isset($this->smiley)) {
-            $conditionBuilder->add('smileyID <> ?', [$this->smiley->smileyID]);
-        }
-        $sql = "SELECT  smileyCode, aliases
-                FROM    wcf1_smiley
-                " . $conditionBuilder;
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute($conditionBuilder->getParameters());
-
-        $aliases = \explode("\n", $this->aliases);
-        $aliases = \array_map(\mb_strtolower(...), $aliases);
-        while ($row = $statement->fetchArray()) {
-            $known = [];
-            if (!empty($row['aliases'])) {
-                $known = \explode("\n", $row['aliases']);
-            }
-            $known[] = $row['smileyCode'];
-            $known = \array_map(\mb_strtolower(...), $known);
-
-            if (\in_array(\mb_strtolower($this->smileyCode), $known, true)) {
-                throw new UserInputException('smileyCode', 'notUnique');
-            } else {
-                $conflicts = \array_intersect($aliases, $known);
-                if ($conflicts !== []) {
-                    throw new UserInputException('aliases', 'notUnique');
-                }
-            }
-        }
+        return \array_values(\array_filter($aliases, static fn(string $alias) => $alias !== ''));
     }
 }

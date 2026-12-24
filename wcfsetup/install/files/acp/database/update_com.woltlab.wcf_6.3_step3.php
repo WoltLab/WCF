@@ -39,6 +39,12 @@ return [
                 ->defaultValue('')
                 ->drop(),
         ]),
+    PartialDatabaseTable::create('wcf1_smiley')
+        ->columns([
+            NotNullVarchar255DatabaseTableColumn::create('smileyTitle')
+                ->defaultValue('')
+                ->drop(),
+        ]),
     PartialDatabaseTable::create('wcf1_label_group')
         ->columns([
             VarcharDatabaseTableColumn::create('groupName')

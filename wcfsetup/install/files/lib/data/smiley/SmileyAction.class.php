@@ -2,6 +2,7 @@
 
 namespace wcf\data\smiley;
 
+use wcf\command\smiley\DeleteSmiley;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\ISortableAction;
 use wcf\system\exception\PermissionDeniedException;
@@ -16,6 +17,7 @@ use wcf\system\WCF;
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
  * @extends AbstractDatabaseObjectAction<Smiley, SmileyEditor>
+ * @deprecated 6.3 use `SmileyBuilder` with the `CreateSmiley` / `UpdateSmiley` commands instead.
  */
 class SmileyAction extends AbstractDatabaseObjectAction implements ISortableAction
 {
@@ -108,6 +110,23 @@ class SmileyAction extends AbstractDatabaseObjectAction implements ISortableActi
         parent::update();
     }
 
+    /**
+     * @deprecated 6.3 use the `DeleteSmiley` command instead.
+     */
+    #[\Override]
+    public function delete()
+    {
+        if ($this->objects === []) {
+            $this->readObjects();
+        }
+
+        foreach ($this->objects as $object) {
+            new DeleteSmiley($object->getDecoratedObject())();
+        }
+
+        return \count($this->objects);
+    }
+
     #[\Override]
     public function validateUpdatePosition()
     {
@@ -125,6 +144,9 @@ class SmileyAction extends AbstractDatabaseObjectAction implements ISortableActi
         $this->readInteger('offset', true, 'data');
     }
 
+    /**
+     * @deprecated 6.3 use the `SetSmileyShowOrder` command instead.
+     */
     #[\Override]
     public function updatePosition()
     {

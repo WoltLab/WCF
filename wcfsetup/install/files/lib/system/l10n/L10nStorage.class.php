@@ -342,6 +342,21 @@ final class L10nStorage
     }
 
     /**
+     * Removes all localized values of the given object, including the values
+     * modified by an administrator.
+     *
+     * Values are removed implicitly with their object. Use this method if the
+     * existing values must not be retained by a following `syncValues()`.
+     */
+    public function deleteValues(int $objectID): void
+    {
+        $sql = "DELETE FROM {$this->definition->l10nTableName}
+                WHERE       {$this->definition->objectColumnName} = ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([$objectID]);
+    }
+
+    /**
      * Resolves the effective value from a `languageID => value` map using the
      * deterministic fallback chain: monolingual value, requested language,
      * default language, lowest language id.
