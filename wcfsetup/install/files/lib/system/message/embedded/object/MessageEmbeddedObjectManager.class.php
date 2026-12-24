@@ -439,7 +439,7 @@ class MessageEmbeddedObjectManager extends SingletonFactory
      *
      * @return ?DatabaseObject
      */
-    public function getObject(string $embeddedObjectType, int $objectID)
+    public function getObject(string $embeddedObjectType, int|string $objectID)
     {
         // `$objectID` might contain non integer values containing a comment, such
         // as `123#This is a comment`. PHP <8.0 would silently truncate the value
