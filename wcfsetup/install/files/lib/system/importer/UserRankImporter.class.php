@@ -42,10 +42,16 @@ class UserRankImporter extends AbstractImporter
             $data['groupID'] = UserGroup::getGroupByType(UserGroup::USERS)->groupID;
         }
 
+        // Exporters of sources that store the image as a file provide its
+        // location, all others only know the filename.
+        $rankImageFileID = isset($additionalData['imageLocation'])
+            ? $this->createImageFile($additionalData['imageLocation'], $additionalData['imageFilename'])
+            : $this->importImage($data['rankImage'] ?? '');
+
         $rankTitle = (string)$data['rankTitle'];
         $builder = UserRankBuilder::forCreate()
             ->setGroupID($data['groupID'])
-            ->setRankImageFileID($this->importImage($data['rankImage'] ?? ''));
+            ->setRankImageFileID($rankImageFileID);
 
         // Exporters of WoltLab Suite pass the title of the default ranks as the
         // name of the language variable shipped with the package.
@@ -80,8 +86,8 @@ class UserRankImporter extends AbstractImporter
     }
 
     /**
-     * Exporters provide the filename of the image, which the administrator is
-     * expected to have copied to `images/rank/`.
+     * Imports an image by its filename, the administrator is expected to have
+     * copied the file to `images/rank/`.
      */
     private function importImage(string $rankImage): ?int
     {
@@ -101,10 +107,15 @@ class UserRankImporter extends AbstractImporter
             return null;
         }
 
+        return $this->createImageFile($pathname, \basename($pathname));
+    }
+
+    private function createImageFile(string $pathname, string $filename): ?int
+    {
         // Ranks of the source can share an image, but each rank owns its file.
         $file = new CreateFileFromExistingFile(
             $pathname,
-            \basename($pathname),
+            $filename,
             'com.woltlab.wcf.user.rank.image',
             copy: true,
         )();
