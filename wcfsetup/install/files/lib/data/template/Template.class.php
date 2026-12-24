@@ -4,6 +4,7 @@ namespace wcf\data\template;
 
 use wcf\data\DatabaseObject;
 use wcf\data\package\PackageCache;
+use wcf\data\template\group\TemplateGroup;
 use wcf\system\application\ApplicationHandler;
 use wcf\system\WCF;
 
@@ -20,7 +21,7 @@ use wcf\system\WCF;
  * @property-read   string  $application            abbreviation of the application to which the template belongs
  * @property-read   ?int    $templateGroupID        id of the template group to which the template belongs or `null` if the template belongs to no template group
  * @property-read   int     $lastModificationTime   timestamp at which the template has been edited the last time
- * @property-read   string  $templateGroupFolderName
+ * @property-read   ?string $templateGroupFolderName   folder of the template group, `null` for default templates or if the template group has not been joined
  */
 class Template extends DatabaseObject
 {
@@ -60,7 +61,43 @@ class Template extends DatabaseObject
      */
     public function getPath()
     {
-        return $this->getPackageDir() . '/templates/' . $this->templateGroupFolderName . $this->templateName . '.tpl';
+        return $this->getPackageDir() . '/templates/' . $this->getFolderName() . $this->templateName . '.tpl';
+    }
+
+    /**
+     * Returns the path to the file of a customized template, must be used
+     * whenever the file is written, moved or deleted. The files of default
+     * templates are managed by the package system only.
+     *
+     * @throws  \BadMethodCallException if the path is not inside the folder of a template group
+     * @since 6.3
+     */
+    public function getCustomizedPath(): string
+    {
+        if (
+            $this->templateGroupID === null
+            || !TemplateGroup::isCustomFolder($this->getFolderName())
+            || !self::isValidName($this->templateName)
+        ) {
+            throw new \BadMethodCallException(
+                "The template '{$this->templateName}' does not belong to the folder of a template group, its file must not be modified."
+            );
+        }
+
+        return $this->getPath();
+    }
+
+    private function getFolderName(): string
+    {
+        if ($this->templateGroupID === null) {
+            return '';
+        }
+
+        // Without the joined template group the path would silently point to
+        // the default template.
+        return $this->templateGroupFolderName
+            ?? new TemplateGroup($this->templateGroupID)->templateGroupFolderName
+            ?? '';
     }
 
     /**
@@ -85,6 +122,18 @@ class Template extends DatabaseObject
     public function getSource()
     {
         return @\file_get_contents($this->getPath());
+    }
+
+    /**
+     * Returns false if the name could be used to leave the folder of the template.
+     *
+     * @since 6.3
+     */
+    public static function isValidName(string $templateName): bool
+    {
+        return $templateName !== ''
+            && !\str_contains($templateName, '/')
+            && !\str_contains($templateName, '\\');
     }
 
     /**

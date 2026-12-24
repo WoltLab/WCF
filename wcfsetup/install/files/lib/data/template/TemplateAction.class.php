@@ -11,6 +11,7 @@ use wcf\system\language\LanguageFactory;
  * @author  Alexander Ebert
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated 6.3 Use `TemplateBuilder` and commands instead.
  *
  * @extends AbstractDatabaseObjectAction<Template, TemplateEditor>
  */
@@ -44,6 +45,11 @@ class TemplateAction extends AbstractDatabaseObjectAction
     #[\Override]
     public function create()
     {
+        if (isset($this->parameters['source'])) {
+            // Fails before the template is created if the file must not be written.
+            new Template(null, $this->parameters['data'])->getCustomizedPath();
+        }
+
         /** @var Template $template */
         $template = parent::create();
 
@@ -68,6 +74,27 @@ class TemplateAction extends AbstractDatabaseObjectAction
     #[\Override]
     public function update()
     {
+        if ($this->objects === []) {
+            $this->readObjects();
+        }
+
+        $data = \array_intersect_key(
+            $this->parameters['data'] ?? [],
+            ['templateName' => true, 'templateGroupID' => true]
+        );
+        if ($data !== [] || isset($this->parameters['source'])) {
+            // Fails before anything is changed if one of the files must not be modified.
+            foreach ($this->getObjects() as $template) {
+                $template->getCustomizedPath();
+
+                new Template(null, $data + [
+                    'application' => $template->application,
+                    'templateName' => $template->templateName,
+                    'templateGroupID' => $template->templateGroupID,
+                ])->getCustomizedPath();
+            }
+        }
+
         parent::update();
 
         foreach ($this->getObjects() as $template) {

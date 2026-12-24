@@ -5,8 +5,8 @@ namespace wcf\system\endpoint\controller\core\templates;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use wcf\command\template\DeleteTemplate as DeleteTemplateCommand;
 use wcf\data\template\Template;
-use wcf\data\template\TemplateAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
@@ -31,7 +31,7 @@ final class DeleteTemplate implements IController
 
         $this->assertTemplateCanBeDeleted($template);
 
-        new TemplateAction([$template], 'delete')->executeAction();
+        new DeleteTemplateCommand($template)();
 
         return new JsonResponse([]);
     }

@@ -5,6 +5,7 @@ namespace wcf\data\template\group;
 use wcf\data\DatabaseObject;
 use wcf\data\ITitledObject;
 use wcf\system\WCF;
+use wcf\util\FileUtil;
 use wcf\util\StringUtil;
 
 /**
@@ -45,6 +46,24 @@ class TemplateGroup extends DatabaseObject implements ITitledObject
     public function isImmutable()
     {
         return $this->templateGroupFolderName === '_wcf_email/' || $this->templateGroupFolderName === '_wcf_shared/';
+    }
+
+    /**
+     * Returns true if the folder is located below the folder of the default
+     * templates. Anything else, such as an empty name, would make the default
+     * templates part of the template group.
+     *
+     * @since 6.3
+     */
+    public static function isCustomFolder(string $folderName): bool
+    {
+        if (!\str_ends_with($folderName, '/')) {
+            return false;
+        }
+
+        $path = FileUtil::getRealPath('/templates/' . $folderName);
+
+        return $path !== '/templates/' && \str_starts_with($path, '/templates/');
     }
 
     /**

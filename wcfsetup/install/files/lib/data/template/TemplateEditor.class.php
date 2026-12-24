@@ -3,6 +3,7 @@
 namespace wcf\data\template;
 
 use wcf\data\DatabaseObjectEditor;
+use wcf\data\template\group\TemplateGroup;
 use wcf\system\Regex;
 use wcf\system\template\TemplateEngine;
 use wcf\system\WCF;
@@ -15,6 +16,7 @@ use wcf\util\FileUtil;
  * @author  Marcel Werk
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated 6.3 Use `TemplateBuilder` and commands instead.
  *
  * @mixin   Template
  * @extends DatabaseObjectEditor<Template>
@@ -44,7 +46,7 @@ class TemplateEditor extends DatabaseObjectEditor
      */
     public function setSource(string $source)
     {
-        $path = $this->getPath();
+        $path = $this->getCustomizedPath();
         // create dir
         $folder = \dirname($path);
         if (!\file_exists($folder)) {
@@ -64,18 +66,11 @@ class TemplateEditor extends DatabaseObjectEditor
     public function rename(string $name, int $templateGroupID = 0)
     {
         // get current path
-        $currentPath = $this->getPath();
+        $currentPath = $this->getCustomizedPath();
 
         // get new path
         if ($templateGroupID !== $this->templateGroupID) {
-            // get folder name
-            $sql = "SELECT  templateGroupFolderName
-                    FROM    wcf1_template_group
-                    WHERE   templateGroupID = ?";
-            $statement = WCF::getDB()->prepare($sql);
-            $statement->execute([$templateGroupID]);
-            $row = $statement->fetchArray();
-            $this->object->data['templateGroupFolderName'] = $row['templateGroupFolderName'];
+            $this->object->data['templateGroupFolderName'] = new TemplateGroup($templateGroupID)->templateGroupFolderName ?? '';
         }
 
         // delete compiled templates
@@ -83,7 +78,7 @@ class TemplateEditor extends DatabaseObjectEditor
 
         // rename
         $this->object->data['templateName'] = $name;
-        $newPath = $this->getPath();
+        $newPath = $this->getCustomizedPath();
 
         // move file
         @\rename($currentPath, $newPath);
@@ -113,7 +108,7 @@ class TemplateEditor extends DatabaseObjectEditor
     public function deleteFile()
     {
         // delete source
-        @\unlink($this->getPath());
+        @\unlink($this->getCustomizedPath());
 
         // delete compiled templates
         $this->deleteCompiledFiles();
@@ -125,6 +120,12 @@ class TemplateEditor extends DatabaseObjectEditor
         $list = new TemplateList();
         $list->setObjectIDs($objectIDs);
         $list->readObjects();
+
+        // Fails before anything is deleted if one of them is a default template.
+        foreach ($list as $template) {
+            $template->getCustomizedPath();
+        }
+
         foreach ($list as $template) {
             $editor = new self($template);
             $editor->deleteFile();

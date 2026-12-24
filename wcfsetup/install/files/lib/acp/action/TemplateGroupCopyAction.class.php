@@ -8,9 +8,10 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use wcf\acp\form\TemplateGroupAddForm;
 use wcf\acp\form\TemplateGroupEditForm;
+use wcf\command\template\CreateTemplate;
 use wcf\data\template\group\TemplateGroup;
 use wcf\data\template\group\TemplateGroupAction;
-use wcf\data\template\TemplateAction;
+use wcf\data\template\TemplateBuilder;
 use wcf\data\template\TemplateList;
 use wcf\http\Helper;
 use wcf\system\exception\PermissionDeniedException;
@@ -63,15 +64,14 @@ final class TemplateGroupCopyAction implements RequestHandlerInterface
             $templateList->readObjects();
 
             foreach ($templateList as $template) {
-                new TemplateAction([], 'create', [
-                    'data' => [
-                        'application' => $template->application,
-                        'templateName' => $template->templateName,
-                        'packageID' => $template->packageID,
-                        'templateGroupID' => $newTemplateGroup->templateGroupID,
-                    ],
-                    'source' => $template->getSource(),
-                ])->executeAction();
+                new CreateTemplate(
+                    TemplateBuilder::forCreate()
+                        ->setPackageID($template->packageID)
+                        ->setApplication($template->application)
+                        ->setTemplateName($template->templateName)
+                        ->setTemplateGroup($newTemplateGroup)
+                        ->setSource($template->getSource())
+                )();
             }
 
             return new JsonResponse([
