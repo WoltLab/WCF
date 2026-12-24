@@ -2,14 +2,17 @@
 
 namespace wcf\acp\form;
 
+use wcf\command\bbcode\media\provider\CreateBBCodeMediaProvider;
+use wcf\command\bbcode\media\provider\UpdateBBCodeMediaProvider;
 use wcf\data\bbcode\media\provider\BBCodeMediaProvider;
-use wcf\data\bbcode\media\provider\BBCodeMediaProviderAction;
-use wcf\data\bbcode\media\provider\BBCodeMediaProviderEditor;
-use wcf\form\AbstractFormBuilderForm;
+use wcf\data\bbcode\media\provider\BBCodeMediaProviderBuilder;
+use wcf\data\DatabaseObjectBuilder;
+use wcf\form\AbstractDatabaseObjectBuilderForm;
 use wcf\system\bbcode\media\provider\IBBCodeMediaProvider;
 use wcf\system\form\builder\container\FormContainer;
 use wcf\system\form\builder\field\BooleanFormField;
 use wcf\system\form\builder\field\ClassNameFormField;
+use wcf\system\form\builder\field\IFormField;
 use wcf\system\form\builder\field\MultilineTextFormField;
 use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\builder\field\validation\FormFieldValidationError;
@@ -21,12 +24,12 @@ use wcf\util\StringUtil;
  * Shows the BBCode media provider add form.
  *
  * @author      Olaf Braun, Tim Duesterhus
- * @copyright   2001-2024 WoltLab GmbH
+ * @copyright   2001-2026 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
- * @extends AbstractFormBuilderForm<BBCodeMediaProvider>
+ * @extends AbstractDatabaseObjectBuilderForm<BBCodeMediaProvider, BBCodeMediaProviderBuilder>
  */
-class BBCodeMediaProviderAddForm extends AbstractFormBuilderForm
+class BBCodeMediaProviderAddForm extends AbstractDatabaseObjectBuilderForm
 {
     /**
      * @inheritDoc
@@ -43,18 +46,31 @@ class BBCodeMediaProviderAddForm extends AbstractFormBuilderForm
      */
     public $templateName = 'bbcodeMediaProviderAdd';
 
-    /**
-     * @inheritDoc
-     */
-    public $objectActionClass = BBCodeMediaProviderAction::class;
-
-    /**
-     * @inheritDoc
-     */
-    public $objectEditLinkController = BBCodeMediaProviderEditForm::class;
+    public string $objectEditLinkController = BBCodeMediaProviderEditForm::class;
 
     #[\Override]
-    protected function createForm()
+    protected function getDatabaseObjectBuilder(): BBCodeMediaProviderBuilder
+    {
+        if ($this->formObject !== null) {
+            return BBCodeMediaProviderBuilder::forUpdate($this->formObject);
+        }
+
+        return BBCodeMediaProviderBuilder::forCreate()
+            ->setPackageID(\PACKAGE_ID);
+    }
+
+    #[\Override]
+    protected function getCommand(DatabaseObjectBuilder $builder): callable
+    {
+        if ($this->formObject !== null) {
+            return new UpdateBBCodeMediaProvider($builder);
+        }
+
+        return new CreateBBCodeMediaProvider($builder);
+    }
+
+    #[\Override]
+    protected function createForm(): void
     {
         parent::createForm();
 
@@ -63,13 +79,32 @@ class BBCodeMediaProviderAddForm extends AbstractFormBuilderForm
                 ->appendChildren([
                     TextFormField::create('title')
                         ->label('wcf.acp.bbcode.mediaProvider.title')
-                        ->required(),
+                        ->required()
+                        ->maximumLength(255)
+                        ->saveValueCallback(static function (BBCodeMediaProviderBuilder $builder, IFormField $field) {
+                            $builder->setTitle($field->getSaveValue());
+                        })
+                        ->loadValueCallback(static function (BBCodeMediaProvider $object, IFormField $field) {
+                            $field->value($object->title);
+                        }),
                     BooleanFormField::create('isDisabled')
-                        ->label('wcf.global.button.disable'),
+                        ->label('wcf.global.button.disable')
+                        ->saveValueCallback(static function (BBCodeMediaProviderBuilder $builder, IFormField $field) {
+                            $builder->setIsDisabled($field->getSaveValue() === 1);
+                        })
+                        ->loadValueCallback(static function (BBCodeMediaProvider $object, IFormField $field) {
+                            $field->value($object->isDisabled);
+                        }),
                     MultilineTextFormField::create('regex')
                         ->label('wcf.acp.bbcode.mediaProvider.regex')
                         ->description('wcf.acp.bbcode.mediaProvider.regex.description')
                         ->required()
+                        ->saveValueCallback(static function (BBCodeMediaProviderBuilder $builder, IFormField $field) {
+                            $builder->setRegex($field->getSaveValue());
+                        })
+                        ->loadValueCallback(static function (BBCodeMediaProvider $object, IFormField $field) {
+                            $field->value($object->regex);
+                        })
                         ->addValidator(
                             new FormFieldValidator('regexValidator', function (MultilineTextFormField $formField) {
                                 $lines = \explode("\n", StringUtil::unifyNewlines($formField->getValue()));
@@ -89,6 +124,12 @@ class BBCodeMediaProviderAddForm extends AbstractFormBuilderForm
                     MultilineTextFormField::create('html')
                         ->label('wcf.acp.bbcode.mediaProvider.html')
                         ->description('wcf.acp.bbcode.mediaProvider.html.description')
+                        ->saveValueCallback(static function (BBCodeMediaProviderBuilder $builder, IFormField $field) {
+                            $builder->setHtml($field->getSaveValue() ?? '');
+                        })
+                        ->loadValueCallback(static function (BBCodeMediaProvider $object, IFormField $field) {
+                            $field->value($object->html);
+                        })
                         ->addValidator(
                             new FormFieldValidator('emptyValidator', function (MultilineTextFormField $formField) {
                                 $classNameFormField = $formField->getDocument()->getFormField('className');
@@ -106,32 +147,13 @@ class BBCodeMediaProviderAddForm extends AbstractFormBuilderForm
                     ClassNameFormField::create('className')
                         ->label('wcf.acp.bbcode.mediaProvider.className')
                         ->implementedInterface(IBBCodeMediaProvider::class)
-                ])
+                        ->saveValueCallback(static function (BBCodeMediaProviderBuilder $builder, IFormField $field) {
+                            $builder->setClassName($field->getSaveValue() ?? '');
+                        })
+                        ->loadValueCallback(static function (BBCodeMediaProvider $object, IFormField $field) {
+                            $field->value($object->className);
+                        }),
+                ]),
         ]);
-    }
-
-    #[\Override]
-    public function save()
-    {
-        if ($this->formAction === "create") {
-            $this->additionalFields['packageID'] = \PACKAGE_ID;
-            $this->additionalFields['name'] = 'placeholder_' . StringUtil::getRandomID();
-        }
-
-        parent::save();
-    }
-
-    #[\Override]
-    public function saved()
-    {
-        if ($this->formAction === "create") {
-            /** @var BBCodeMediaProvider $provider */
-            $provider = $this->objectAction->getReturnValues()['returnValues'];
-            new BBCodeMediaProviderEditor($provider)->update([
-                'name' => 'com.woltlab.wcf.generic' . $provider->providerID,
-            ]);
-        }
-
-        parent::saved();
     }
 }

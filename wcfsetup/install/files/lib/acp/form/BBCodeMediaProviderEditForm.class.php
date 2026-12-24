@@ -29,10 +29,7 @@ class BBCodeMediaProviderEditForm extends BBCodeMediaProviderAddForm
      */
     public $neededPermissions = ['admin.content.bbcode.canManageBBCode'];
 
-    /**
-     * @inheritDoc
-     */
-    public $formAction = 'edit';
+    public string $formAction = 'edit';
 
     #[\Override]
     public function readParameters()

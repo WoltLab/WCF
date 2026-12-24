@@ -2,7 +2,8 @@
 
 namespace wcf\system\package\plugin;
 
-use wcf\data\bbcode\media\provider\BBCodeMediaProviderEditor;
+use wcf\data\bbcode\media\provider\BBCodeMediaProvider;
+use wcf\data\bbcode\media\provider\BBCodeMediaProviderBuilder;
 use wcf\system\bbcode\media\provider\IBBCodeMediaProvider;
 use wcf\system\cache\builder\BBCodeMediaProviderCacheBuilder;
 use wcf\system\devtools\pip\IDevtoolsPipEntryList;
@@ -32,12 +33,15 @@ class MediaProviderPackageInstallationPlugin extends AbstractXMLPackageInstallat
     IGuiPackageInstallationPlugin,
     IUniqueNameXMLPackageInstallationPlugin
 {
-    use TXmlGuiPackageInstallationPlugin;
+    use TXmlGuiPackageInstallationPlugin {
+        saveObject as private traitSaveObject;
+        deleteObject as private traitDeleteObject;
+    }
 
     /**
      * @inheritDoc
      */
-    public $className = BBCodeMediaProviderEditor::class;
+    public $tableName = 'bbcode_media_provider';
 
     /**
      * @inheritDoc
@@ -69,6 +73,36 @@ class MediaProviderPackageInstallationPlugin extends AbstractXMLPackageInstallat
             'title' => $data['elements']['title'],
             'regex' => StringUtil::unifyNewlines($data['elements']['regex']),
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
+    #[\Override]
+    protected function import(array $row, array $data): BBCodeMediaProvider
+    {
+        if ($row === []) {
+            $this->prepareCreate($data);
+
+            $builder = BBCodeMediaProviderBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $builder = BBCodeMediaProviderBuilder::forUpdate(new BBCodeMediaProvider(null, $row));
+        }
+
+        $builder
+            ->setName($data['name'])
+            ->setTitle($data['title'])
+            ->setRegex($data['regex'])
+            ->setHtml($data['html'])
+            ->setClassName($data['className']);
+
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        return $builder->create();
     }
 
     #[\Override]
@@ -295,5 +329,25 @@ class MediaProviderPackageInstallationPlugin extends AbstractXMLPackageInstallat
         );
 
         return $provider;
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveObject(\DOMElement $newElement, ?\DOMElement $oldElement = null)
+    {
+        $this->traitSaveObject($newElement, $oldElement);
+
+        BBCodeMediaProviderCacheBuilder::getInstance()->reset();
+    }
+
+    /**
+     * @return void
+     */
+    protected function deleteObject(\DOMElement $element)
+    {
+        $this->traitDeleteObject($element);
+
+        BBCodeMediaProviderCacheBuilder::getInstance()->reset();
     }
 }

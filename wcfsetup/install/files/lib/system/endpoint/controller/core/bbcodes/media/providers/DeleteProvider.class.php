@@ -5,8 +5,8 @@ namespace wcf\system\endpoint\controller\core\bbcodes\media\providers;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use wcf\command\bbcode\media\provider\DeleteBBCodeMediaProvider;
 use wcf\data\bbcode\media\provider\BBCodeMediaProvider;
-use wcf\data\bbcode\media\provider\BBCodeMediaProviderAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
@@ -30,7 +30,7 @@ final class DeleteProvider implements IController
 
         $this->assertMediaProviderCanBeDeleted();
 
-        new BBCodeMediaProviderAction([$provider], 'delete')->executeAction();
+        new DeleteBBCodeMediaProvider($provider)();
 
         return new JsonResponse([]);
     }

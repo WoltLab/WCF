@@ -3,8 +3,9 @@
 namespace wcf\command\bbcode\media\provider;
 
 use wcf\data\bbcode\media\provider\BBCodeMediaProvider;
-use wcf\data\bbcode\media\provider\BBCodeMediaProviderEditor;
+use wcf\data\bbcode\media\provider\BBCodeMediaProviderBuilder;
 use wcf\event\bbcode\media\provider\BBCodeMediaProviderEnabled;
+use wcf\system\cache\builder\BBCodeMediaProviderCacheBuilder;
 use wcf\system\event\EventHandler;
 
 /**
@@ -21,13 +22,13 @@ final class EnableBBCodeMediaProvider
 
     public function __invoke(): void
     {
-        new BBCodeMediaProviderEditor($this->mediaProvider)->update([
-            'isDisabled' => 0,
-        ]);
+        $mediaProvider = BBCodeMediaProviderBuilder::forUpdate($this->mediaProvider)
+            ->setIsDisabled(false)
+            ->update();
 
-        BBCodeMediaProviderEditor::resetCache();
+        BBCodeMediaProviderCacheBuilder::getInstance()->reset();
 
-        $event = new BBCodeMediaProviderEnabled($this->mediaProvider);
+        $event = new BBCodeMediaProviderEnabled($mediaProvider);
         EventHandler::getInstance()->fire($event);
     }
 }
