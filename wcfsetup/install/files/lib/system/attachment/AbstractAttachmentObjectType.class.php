@@ -90,8 +90,8 @@ abstract class AbstractAttachmentObjectType implements IAttachmentObjectType
     {
         foreach ($attachments as $attachment) {
             $attachment->setPermissions([
-                'canDownload' => $this->canDownload($attachment->objectID),
-                'canViewPreview' => $this->canViewPreview($attachment->objectID),
+                'canDownload' => $this->canDownload($attachment->objectID ?? 0),
+                'canViewPreview' => $this->canViewPreview($attachment->objectID ?? 0),
             ]);
         }
     }
