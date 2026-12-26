@@ -58,9 +58,9 @@ final class TextModuleGridView extends AbstractGridView
                             }
 
                             return \sprintf(
-                                '%s <span class="badge">%s</span>',
-                                $title,
-                                StringUtil::encodeHTML(WCF::getLanguage()->get('wcf.textModule.visibility.private'))
+                                '<span class="badge">%s</span> %s',
+                                StringUtil::encodeHTML(WCF::getLanguage()->get('wcf.textModule.visibility.private')),
+                                $title
                             );
                         }
                     }
