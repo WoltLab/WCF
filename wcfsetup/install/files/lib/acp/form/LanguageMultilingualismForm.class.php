@@ -2,23 +2,29 @@
 
 namespace wcf\acp\form;
 
-use wcf\data\language\Language;
 use wcf\data\language\LanguageEditor;
 use wcf\form\AbstractForm;
+use wcf\form\AbstractFormBuilderForm;
 use wcf\system\cache\eager\LanguageCache;
-use wcf\system\exception\UserInputException;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\BooleanFormField;
+use wcf\system\form\builder\field\dependency\NonEmptyFormFieldDependency;
+use wcf\system\form\builder\field\MultipleSelectionFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
+use wcf\system\form\builder\IFormDocument;
 use wcf\system\language\LanguageFactory;
-use wcf\system\WCF;
-use wcf\util\ArrayUtil;
 
 /**
  * Shows the language multilingualism form.
  *
- * @author  Jean-Marc Licht
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @extends AbstractFormBuilderForm<null>
  */
-class LanguageMultilingualismForm extends AbstractForm
+final class LanguageMultilingualismForm extends AbstractFormBuilderForm
 {
     /**
      * @inheritDoc
@@ -31,126 +37,96 @@ class LanguageMultilingualismForm extends AbstractForm
     public $neededPermissions = ['admin.language.canManageLanguage'];
 
     /**
-     * indicates if multilingualism is enabled
-     * @var int
-     */
-    public $enable = 0;
-
-    /**
-     * ids of selected available languages
-     * @var int[]
-     */
-    public $languageIDs = [];
-
-    /**
-     * list of available content languages
-     * @var Language[]
-     */
-    public $languages = [];
-
-    /**
      * indicates that this page is only accessible to owners in enterprise mode
      */
     const BLACKLISTED_IN_ENTERPRISE_MODE = true;
 
     #[\Override]
-    public function readParameters()
+    protected function createForm(): void
     {
-        parent::readParameters();
+        parent::createForm();
 
-        $this->languages = LanguageFactory::getInstance()->getLanguages();
+        $this->form->formMode(IFormDocument::FORM_MODE_UPDATE);
+
+        $contentLanguageIDs = LanguageFactory::getInstance()->getContentLanguageIDs();
+
+        $this->form->appendChild(
+            FormContainer::create('general')
+                ->appendChildren([
+                    BooleanFormField::create('enable')
+                        ->label('wcf.acp.language.multilingualism.enable')
+                        ->description('wcf.acp.language.multilingualism.enable.description')
+                        ->value(\count($contentLanguageIDs) > 1),
+                    MultipleSelectionFormField::create('languageIDs')
+                        ->label('wcf.acp.language.multilingualism.languages')
+                        ->choices(LanguageFactory::getInstance()->getLanguages())
+                        ->value($this->withDefaultLanguage($contentLanguageIDs))
+                        ->addDependency(
+                            NonEmptyFormFieldDependency::create('enable')
+                                ->fieldId('enable')
+                        )
+                        ->addValidator(new FormFieldValidator(
+                            'minimumLanguages',
+                            function (MultipleSelectionFormField $formField) {
+                                if (\count($this->getSelectedLanguageIDs($formField)) < 2) {
+                                    $formField->addValidationError(new FormFieldValidationError(
+                                        'empty',
+                                        'wcf.acp.language.multilingualism.languages.error.empty'
+                                    ));
+                                }
+                            }
+                        )),
+                ])
+        );
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function getSelectedLanguageIDs(MultipleSelectionFormField $formField): array
+    {
+        return $this->withDefaultLanguage(\array_map(\intval(...), $formField->getValue()));
+    }
+
+    /**
+     * @param int[] $languageIDs
+     * @return list<int>
+     */
+    private function withDefaultLanguage(array $languageIDs): array
+    {
+        return \array_values(\array_unique([
+            LanguageFactory::getInstance()->getDefaultLanguageID(),
+            ...$languageIDs,
+        ]));
     }
 
     #[\Override]
-    public function readFormParameters()
+    public function save(): void
     {
-        parent::readFormParameters();
+        AbstractForm::save();
 
-        if (isset($_POST['enable'])) {
-            $this->enable = \intval($_POST['enable']);
+        $languageIDs = [];
+        if ($this->form->getFormField('enable')?->getValue() === true) {
+            $formField = $this->form->getFormField('languageIDs');
+            \assert($formField instanceof MultipleSelectionFormField);
+
+            $languageIDs = $this->getSelectedLanguageIDs($formField);
+            $formField->value($languageIDs);
         }
-        if (isset($_POST['languageIDs']) && \is_array($_POST['languageIDs'])) {
-            $this->languageIDs = ArrayUtil::toIntegerArray($_POST['languageIDs']);
-        }
-    }
 
-    #[\Override]
-    public function validate()
-    {
-        parent::validate();
+        LanguageEditor::enableMultilingualism($languageIDs);
 
-        if ($this->enable === 1) {
-            // add default language
-            if (!\in_array(LanguageFactory::getInstance()->getDefaultLanguageID(), $this->languageIDs, true)) {
-                $this->languageIDs[] = LanguageFactory::getInstance()->getDefaultLanguageID();
-            }
-
-            // validate language ids
-            $contentLanguages = 0;
-            foreach ($this->languageIDs as $languageID) {
-                if (isset($this->languages[$languageID])) {
-                    $contentLanguages++;
-                }
-            }
-
-            if ($contentLanguages < 2) {
-                throw new UserInputException('languageIDs');
-            }
-        }
-    }
-
-    #[\Override]
-    public function save()
-    {
-        parent::save();
-
-        // save
-        LanguageEditor::enableMultilingualism(($this->enable === 1 ? $this->languageIDs : []));
-
-        // clear cache
         new LanguageCache()->rebuild();
+
         $this->saved();
-
-        // show success message
-        WCF::getTPL()->assign('success', true);
     }
 
     #[\Override]
-    public function readData()
+    public function saved(): void
     {
-        parent::readData();
+        AbstractForm::saved();
 
-        if ($_POST === []) {
-            // default values
-            $contentLanguages = 0;
-            foreach ($this->languages as $languageID => $language) {
-                if ($language->hasContent !== 0) {
-                    $contentLanguages++;
-                    $this->languageIDs[] = $languageID;
-                }
-            }
-
-            // add default language
-            if (!\in_array(LanguageFactory::getInstance()->getDefaultLanguageID(), $this->languageIDs, true)) {
-                $this->languageIDs[] = LanguageFactory::getInstance()->getDefaultLanguageID();
-            }
-
-            if ($contentLanguages > 1) {
-                $this->enable = 1;
-            }
-        }
-    }
-
-    #[\Override]
-    public function assignVariables()
-    {
-        parent::assignVariables();
-
-        WCF::getTPL()->assign([
-            'defaultLanguageID' => LanguageFactory::getInstance()->getDefaultLanguageID(),
-            'enable' => $this->enable,
-            'languageIDs' => $this->languageIDs,
-            'languages' => $this->languages,
-        ]);
+        // The form must not be rebuilt, `LanguageFactory` still returns the previous languages in this request.
+        $this->form->showSuccessMessage();
     }
 }
