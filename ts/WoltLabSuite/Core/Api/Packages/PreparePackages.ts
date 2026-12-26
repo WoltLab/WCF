@@ -14,18 +14,15 @@ import { ApiResult, apiResultFromError, apiResultFromValue } from "WoltLabSuite/
 
 export type Action = "install" | "update";
 
-export type AuthData =
-  | {
-      packageUpdateServerID: number;
-      password: string;
-      saveCredentials: boolean;
-      username: string;
-    }
-  | {
-      isStoreCode: true;
-      password: string;
-      username: string;
-    };
+export type AuthData = {
+  /** Limits the preparation to the official package servers. */
+  isStoreCode: boolean;
+  /** Defaults to the Plugin-Store for a StoreCode and is required otherwise. */
+  packageUpdateServerID?: number;
+  password: string;
+  saveCredentials: boolean;
+  username: string;
+};
 
 export type Response =
   | {

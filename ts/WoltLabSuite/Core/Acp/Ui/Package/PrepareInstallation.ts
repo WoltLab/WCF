@@ -10,17 +10,36 @@
 import { showErrorMessage } from "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage";
 import { startInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
 import { Action, AuthData, preparePackages, Response } from "WoltLabSuite/Core/Api/Packages/PreparePackages";
+import type { ApiResult } from "WoltLabSuite/Core/Api/Result";
 import { dialogFactory } from "WoltLabSuite/Core/Component/Dialog";
 import DomUtil from "WoltLabSuite/Core/Dom/Util";
 import type WoltlabCoreDialogElement from "WoltLabSuite/Core/Element/woltlab-core-dialog";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 
 type Credentials = {
-  authData: AuthData;
+  authData: Omit<AuthData, "isStoreCode">;
   dialog: WoltlabCoreDialogElement;
 };
 
 type RedirectLocation = "license";
+
+type StoreCode = {
+  package: string;
+  password: string;
+  username: string;
+};
+
+/**
+ * `aborted` includes conflicts and errors that have already been shown to the user.
+ */
+type Outcome =
+  | {
+      type: "aborted" | "nothingToDo" | "unknownPackage";
+    }
+  | {
+      queueId: number;
+      type: "queue";
+    };
 
 class AcpUiPackagePrepareInstallation {
   #pending = false;
@@ -37,75 +56,111 @@ class AcpUiPackagePrepareInstallation {
    * or there was nothing to install.
    */
   async startMultiple(packages: Record<string, string>, redirectLocation?: RedirectLocation): Promise<boolean> {
-    const queueId = await this.#prepare("install", packages);
-    if (queueId === undefined) {
+    const outcome = await this.#prepare("install", packages);
+    if (outcome.type !== "queue") {
       return false;
     }
 
-    void startInstallation(queueId, { redirectLocation });
+    void startInstallation(outcome.queueId, { redirectLocation });
 
     return true;
+  }
+
+  /**
+   * Prepares the installation of the package of a StoreCode from the official
+   * package servers and starts it. The caller is responsible for reporting
+   * `nothingToDo` and `unknownPackage`.
+   */
+  async startFromStoreCode(storeCode: StoreCode): Promise<Outcome["type"]> {
+    const outcome = await this.#prepare("install", { [storeCode.package]: "" }, storeCode);
+    if (outcome.type === "queue") {
+      void startInstallation(outcome.queueId);
+    }
+
+    return outcome.type;
   }
 
   /**
    * Prepares the update of installed packages and starts it, see `startMultiple()`.
    */
   async startUpdate(packages: Record<string, string>): Promise<boolean> {
-    const queueId = await this.#prepare("update", packages);
-    if (queueId === undefined) {
+    const outcome = await this.#prepare("update", packages);
+    if (outcome.type !== "queue") {
       return false;
     }
 
-    void startInstallation(queueId, { isUpdate: true });
+    void startInstallation(outcome.queueId, { isUpdate: true });
 
     return true;
   }
 
-  /**
-   * Resolves with the ID of the queue or with `undefined` if there is nothing
-   * to be started.
-   */
-  async #prepare(action: Action, packages: Record<string, string>): Promise<number | undefined> {
+  async #prepare(action: Action, packages: Record<string, string>, storeCode?: StoreCode): Promise<Outcome> {
     if (this.#pending) {
       throw new Error("There is already a pending installation.");
     }
 
     this.#pending = true;
 
+    const isStoreCode = storeCode !== undefined;
     let authData: AuthData | undefined = undefined;
+    if (isStoreCode) {
+      const { password, username } = storeCode;
+      authData = { isStoreCode, password, saveCredentials: false, username };
+    }
+
     let credentialsDialog: WoltlabCoreDialogElement | undefined = undefined;
     try {
       while (true) {
-        let response: Response | undefined;
+        let result: ApiResult<Response> | undefined;
         try {
-          response = await this.#request(action, packages, authData);
+          result = await preparePackages(action, packages, authData);
         } finally {
           credentialsDialog?.close();
           credentialsDialog = undefined;
         }
 
-        if (response === undefined) {
-          return undefined;
+        // The request was aborted by leaving the page.
+        if (result === undefined) {
+          return { type: "aborted" };
         }
+
+        if (!result.ok) {
+          if (result.error.param === "unknownPackage" && isStoreCode) {
+            return { type: "unknownPackage" };
+          }
+
+          if (result.error.param === "unknownPackage" || result.error.param === "preparation") {
+            showErrorMessage(result.error.code);
+
+            return { type: "aborted" };
+          }
+        }
+
+        const response = result.unwrap();
 
         switch (response.type) {
           case "authorizationRequired": {
             const credentials = await this.#promptCredentials(response.template);
             if (credentials === undefined) {
-              return undefined;
+              return { type: "aborted" };
             }
 
-            authData = credentials.authData;
+            // The retry must not fall back to unofficial package servers.
+            authData = { ...credentials.authData, isStoreCode };
             credentialsDialog = credentials.dialog;
             break;
           }
 
           case "conflict":
             await this.#showConflict(response.template);
-            return undefined;
+            return { type: "aborted" };
 
           case "queue":
-            return response.queueID ?? undefined;
+            if (response.queueID === null) {
+              return { type: "nothingToDo" };
+            }
+
+            return { queueId: response.queueID, type: "queue" };
 
           default:
             throw new Error("Unexpected response type");
@@ -114,29 +169,6 @@ class AcpUiPackagePrepareInstallation {
     } finally {
       this.#pending = false;
     }
-  }
-
-  /**
-   * Resolves with `undefined` if the request was aborted by leaving the page or
-   * failed with an error that has been shown to the user.
-   */
-  async #request(
-    action: Action,
-    packages: Record<string, string>,
-    authData: AuthData | undefined,
-  ): Promise<Response | undefined> {
-    const result = await preparePackages(action, packages, authData);
-    if (result === undefined) {
-      return undefined;
-    }
-
-    if (!result.ok && (result.error.param === "unknownPackage" || result.error.param === "preparation")) {
-      showErrorMessage(result.error.code);
-
-      return undefined;
-    }
-
-    return result.unwrap();
   }
 
   /**
@@ -167,7 +199,10 @@ class AcpUiPackagePrepareInstallation {
     });
   }
 
-  #getAuthData(dialog: WoltlabCoreDialogElement, packageUpdateServerID: number): AuthData | undefined {
+  #getAuthData(
+    dialog: WoltlabCoreDialogElement,
+    packageUpdateServerID: number,
+  ): Omit<AuthData, "isStoreCode"> | undefined {
     const usernameInput = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerUsername")!;
     const passwordInput = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerPassword")!;
     // The option is only available to users who can edit package servers.

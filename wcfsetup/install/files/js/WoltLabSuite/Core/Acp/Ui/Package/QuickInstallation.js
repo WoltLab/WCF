@@ -6,12 +6,13 @@
  * @copyright 2001-2022 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "../../../Ajax/Status", "../../../Core", "WoltLabSuite/Core/Language", "../../../Dom/Util", "../../../Ui/Dialog", "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage", "WoltLabSuite/Core/Acp/Component/Package/Installation", "WoltLabSuite/Core/Api/Packages/PreparePackages", "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase"], function (require, exports, tslib_1, AjaxStatus, Core_1, Language_1, Util_1, Dialog_1, ErrorMessage_1, Installation_1, PreparePackages_1, RefreshPackageDatabase_1) {
+define(["require", "exports", "tslib", "../../../Ajax/Status", "../../../Core", "WoltLabSuite/Core/Language", "../../../Dom/Util", "./PrepareInstallation", "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage", "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase"], function (require, exports, tslib_1, AjaxStatus, Core_1, Language_1, Util_1, PrepareInstallation_1, ErrorMessage_1, RefreshPackageDatabase_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
     AjaxStatus = tslib_1.__importStar(AjaxStatus);
-    Dialog_1 = tslib_1.__importDefault(Dialog_1);
+    PrepareInstallation_1 = tslib_1.__importDefault(PrepareInstallation_1);
+    const installation = new PrepareInstallation_1.default();
     let codeInput;
     function detectCode(versionNumber) {
         const value = codeInput.value.trim();
@@ -73,47 +74,15 @@ define(["require", "exports", "tslib", "../../../Ajax/Status", "../../../Core", 
             return;
         }
         refreshResult.unwrap();
-        const result = await (0, PreparePackages_1.preparePackages)("install", { [data.package]: "" }, {
-            isStoreCode: true,
-            password: data.password,
-            username: data.username,
-        });
-        if (result === undefined) {
-            return;
-        }
-        if (!result.ok) {
-            if (result.error.param === "unknownPackage") {
-                codeInput.value = "";
-                (0, Util_1.innerError)(codeInput, (0, Language_1.getPhrase)("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }));
-                return;
-            }
-            if (result.error.param === "preparation") {
-                (0, ErrorMessage_1.showErrorMessage)(result.error.code);
-                return;
-            }
-        }
-        const response = result.unwrap();
-        if (response.type === "queue") {
-            if (response.queueID === null) {
+        switch (await installation.startFromStoreCode(data)) {
+            case "nothingToDo":
                 codeInput.value = "";
                 (0, Util_1.innerError)(codeInput, (0, Language_1.getPhrase)("wcf.acp.package.error.uniqueAlreadyInstalled"));
-            }
-            else {
-                void (0, Installation_1.startInstallation)(response.queueID);
-            }
-        }
-        else {
-            Dialog_1.default.open({
-                _dialogSetup() {
-                    return {
-                        id: "quickInstallationError",
-                        options: {
-                            title: (0, Language_1.getPhrase)("wcf.global.error.title"),
-                        },
-                        source: null,
-                    };
-                },
-            }, response.template);
+                break;
+            case "unknownPackage":
+                codeInput.value = "";
+                (0, Util_1.innerError)(codeInput, (0, Language_1.getPhrase)("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }));
+                break;
         }
     }
     function setup(versionNumber) {

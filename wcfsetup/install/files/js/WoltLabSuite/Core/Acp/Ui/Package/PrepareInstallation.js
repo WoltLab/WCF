@@ -22,63 +22,91 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Acp/Component/Package/
          * or there was nothing to install.
          */
         async startMultiple(packages, redirectLocation) {
-            const queueId = await this.#prepare("install", packages);
-            if (queueId === undefined) {
+            const outcome = await this.#prepare("install", packages);
+            if (outcome.type !== "queue") {
                 return false;
             }
-            void (0, Installation_1.startInstallation)(queueId, { redirectLocation });
+            void (0, Installation_1.startInstallation)(outcome.queueId, { redirectLocation });
             return true;
+        }
+        /**
+         * Prepares the installation of the package of a StoreCode from the official
+         * package servers and starts it. The caller is responsible for reporting
+         * `nothingToDo` and `unknownPackage`.
+         */
+        async startFromStoreCode(storeCode) {
+            const outcome = await this.#prepare("install", { [storeCode.package]: "" }, storeCode);
+            if (outcome.type === "queue") {
+                void (0, Installation_1.startInstallation)(outcome.queueId);
+            }
+            return outcome.type;
         }
         /**
          * Prepares the update of installed packages and starts it, see `startMultiple()`.
          */
         async startUpdate(packages) {
-            const queueId = await this.#prepare("update", packages);
-            if (queueId === undefined) {
+            const outcome = await this.#prepare("update", packages);
+            if (outcome.type !== "queue") {
                 return false;
             }
-            void (0, Installation_1.startInstallation)(queueId, { isUpdate: true });
+            void (0, Installation_1.startInstallation)(outcome.queueId, { isUpdate: true });
             return true;
         }
-        /**
-         * Resolves with the ID of the queue or with `undefined` if there is nothing
-         * to be started.
-         */
-        async #prepare(action, packages) {
+        async #prepare(action, packages, storeCode) {
             if (this.#pending) {
                 throw new Error("There is already a pending installation.");
             }
             this.#pending = true;
+            const isStoreCode = storeCode !== undefined;
             let authData = undefined;
+            if (isStoreCode) {
+                const { password, username } = storeCode;
+                authData = { isStoreCode, password, saveCredentials: false, username };
+            }
             let credentialsDialog = undefined;
             try {
                 while (true) {
-                    let response;
+                    let result;
                     try {
-                        response = await this.#request(action, packages, authData);
+                        result = await (0, PreparePackages_1.preparePackages)(action, packages, authData);
                     }
                     finally {
                         credentialsDialog?.close();
                         credentialsDialog = undefined;
                     }
-                    if (response === undefined) {
-                        return undefined;
+                    // The request was aborted by leaving the page.
+                    if (result === undefined) {
+                        return { type: "aborted" };
                     }
+                    if (!result.ok) {
+                        if (result.error.param === "unknownPackage" && isStoreCode) {
+                            return { type: "unknownPackage" };
+                        }
+                        if (result.error.param === "unknownPackage" || result.error.param === "preparation") {
+                            (0, ErrorMessage_1.showErrorMessage)(result.error.code);
+                            return { type: "aborted" };
+                        }
+                    }
+                    const response = result.unwrap();
                     switch (response.type) {
                         case "authorizationRequired": {
                             const credentials = await this.#promptCredentials(response.template);
                             if (credentials === undefined) {
-                                return undefined;
+                                return { type: "aborted" };
                             }
-                            authData = credentials.authData;
+                            // The retry must not fall back to unofficial package servers.
+                            authData = { ...credentials.authData, isStoreCode };
                             credentialsDialog = credentials.dialog;
                             break;
                         }
                         case "conflict":
                             await this.#showConflict(response.template);
-                            return undefined;
+                            return { type: "aborted" };
                         case "queue":
-                            return response.queueID ?? undefined;
+                            if (response.queueID === null) {
+                                return { type: "nothingToDo" };
+                            }
+                            return { queueId: response.queueID, type: "queue" };
                         default:
                             throw new Error("Unexpected response type");
                     }
@@ -87,21 +115,6 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Acp/Component/Package/
             finally {
                 this.#pending = false;
             }
-        }
-        /**
-         * Resolves with `undefined` if the request was aborted by leaving the page or
-         * failed with an error that has been shown to the user.
-         */
-        async #request(action, packages, authData) {
-            const result = await (0, PreparePackages_1.preparePackages)(action, packages, authData);
-            if (result === undefined) {
-                return undefined;
-            }
-            if (!result.ok && (result.error.param === "unknownPackage" || result.error.param === "preparation")) {
-                (0, ErrorMessage_1.showErrorMessage)(result.error.code);
-                return undefined;
-            }
-            return result.unwrap();
         }
         /**
          * Resolves with the submitted credentials and their dialog, which stays open

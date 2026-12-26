@@ -11,13 +11,12 @@ import * as AjaxStatus from "../../../Ajax/Status";
 import { isPlainObject } from "../../../Core";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import { innerError } from "../../../Dom/Util";
-import UiDialog from "../../../Ui/Dialog";
+import AcpUiPackagePrepareInstallation from "./PrepareInstallation";
 import { showErrorMessage } from "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage";
-import { startInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
-import { preparePackages } from "WoltLabSuite/Core/Api/Packages/PreparePackages";
 import { refreshPackageDatabase as apiRefreshPackageDatabase } from "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase";
 import type { ApiResult } from "WoltLabSuite/Core/Api/Result";
 
+const installation = new AcpUiPackagePrepareInstallation();
 let codeInput: HTMLInputElement;
 
 type InstallationCode = {
@@ -94,58 +93,16 @@ async function prepareInstallation(data: InstallationCode, versionNumber: string
 
   refreshResult.unwrap();
 
-  const result = await preparePackages(
-    "install",
-    { [data.package]: "" },
-    {
-      isStoreCode: true,
-      password: data.password,
-      username: data.username,
-    },
-  );
-  if (result === undefined) {
-    return;
-  }
+  switch (await installation.startFromStoreCode(data)) {
+    case "nothingToDo":
+      codeInput.value = "";
+      innerError(codeInput, getPhrase("wcf.acp.package.error.uniqueAlreadyInstalled"));
+      break;
 
-  if (!result.ok) {
-    if (result.error.param === "unknownPackage") {
+    case "unknownPackage":
       codeInput.value = "";
       innerError(codeInput, getPhrase("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }));
-
-      return;
-    }
-
-    if (result.error.param === "preparation") {
-      showErrorMessage(result.error.code);
-
-      return;
-    }
-  }
-
-  const response = result.unwrap();
-  if (response.type === "queue") {
-    if (response.queueID === null) {
-      codeInput.value = "";
-
-      innerError(codeInput, getPhrase("wcf.acp.package.error.uniqueAlreadyInstalled"));
-    } else {
-      void startInstallation(response.queueID);
-    }
-  } else {
-    UiDialog.open(
-      {
-        _dialogSetup() {
-          return {
-            id: "quickInstallationError",
-            options: {
-              title: getPhrase("wcf.global.error.title"),
-            },
-            source: null,
-          };
-        },
-      },
-      response.template,
-    );
+      break;
   }
 }
 

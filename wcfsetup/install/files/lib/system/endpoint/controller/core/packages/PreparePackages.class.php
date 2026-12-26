@@ -176,8 +176,10 @@ final class PreparePackages implements IController
             throw new PermissionDeniedException();
         }
 
+        // A StoreCode belongs to the Plugin-Store, but a rejection can prompt for the
+        // credentials of any other official package server.
         $isStoreCode = $authData['isStoreCode'] ?? false;
-        if ($isStoreCode) {
+        if ($isStoreCode && !isset($authData['packageUpdateServerID'])) {
             $server = PackageUpdateServer::getPluginStoreServer();
         } else {
             $server = new PackageUpdateServer($authData['packageUpdateServerID'] ?? 0);
