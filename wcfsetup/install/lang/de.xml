@@ -74,6 +74,7 @@
 		<item name="wcf.acp.application.management.cookieDomain"><![CDATA[Cookie-Domain]]></item>
 		<item name="wcf.acp.application.management.cookieDomain.description"><![CDATA[Die Cookie-Domain muss zur eingegebenen Domain passen, die Eingabe erfolgt ohne Protokoll und Pfad. {if LANGUAGE_USE_INFORMAL_VARIANT}Solltest du dir{else}Sollten Sie sich{/if} unsicher sein, {if LANGUAGE_USE_INFORMAL_VARIANT}trage{else}tragen Sie{/if} hier bitte den identischen Wert wie für „Domain“ ein.]]></item>
 		<item name="wcf.acp.application.management.cookieDomain.error.containsPath"><![CDATA[Bitte geben Sie nur die Domain ohne Protokoll und Pfad an.]]></item>
+		<item name="wcf.acp.application.management.cookieDomain.error.invalid"><![CDATA[Die Cookie-Domain passt nicht zur eingegebenen Domain.]]></item>
 	</category>
 	<category name="wcf.acp.article">
 		<item name="wcf.acp.article.add"><![CDATA[Artikel hinzufügen]]></item>

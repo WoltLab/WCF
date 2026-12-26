@@ -74,6 +74,7 @@
 		<item name="wcf.acp.application.management.cookieDomain"><![CDATA[Cookie Domain]]></item>
 		<item name="wcf.acp.application.management.cookieDomain.description"><![CDATA[The cookie domain must match the provided domain. When in doubt simply provide the same value that you have entered for “Domain”.]]></item>
 		<item name="wcf.acp.application.management.cookieDomain.error.containsPath"><![CDATA[Please only provide the domain without protocol or path.]]></item>
+		<item name="wcf.acp.application.management.cookieDomain.error.invalid"><![CDATA[The cookie domain does not match the provided domain.]]></item>
 	</category>
 	<category name="wcf.acp.article">
 		<item name="wcf.acp.article.add"><![CDATA[Add Article]]></item>
