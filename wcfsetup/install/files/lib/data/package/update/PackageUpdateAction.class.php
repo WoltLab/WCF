@@ -6,7 +6,6 @@ use wcf\command\package\installation\queue\CreatePackageInstallationQueues;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\package\Package;
 use wcf\data\package\update\server\PackageUpdateServer;
-use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\NamedUserException;
 use wcf\system\exception\SystemException;
 use wcf\system\exception\UserInputException;
@@ -64,45 +63,18 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
      * Returns a result list of a search for installable packages.
      *
      * @return mixed[]
+     * @deprecated 6.3 Use `InstallablePackageResolver::search()` or the `GET /core/packages/search` endpoint instead.
      */
     public function search()
     {
-        $availableUpdateServers = PackageUpdateServer::getActiveUpdateServers();
-
-        $packageUpdates = [];
-        if ($availableUpdateServers !== []) {
-            $conditions = new PreparedStatementConditionBuilder();
-            $conditions->add("package_update.packageUpdateServerID IN (?)", [\array_keys($availableUpdateServers)]);
-            $searchString = '%' . WCF::getDB()->escapeLikeValue($this->parameters['searchString']) . '%';
-            $conditions->add(
-                "(package_update.package LIKE ? OR package_update.packageDescription LIKE ? OR package_update.packageName LIKE ?)",
-                [$searchString, $searchString, $searchString]
-            );
-            $conditions->add("package.packageID IS NULL");
-
-            // find matching packages
-            $sql = "SELECT      package_update.packageUpdateID
-                    FROM        wcf1_package_update package_update
-                    LEFT JOIN   wcf1_package package
-                    ON          package.package = package_update.package
-                    " . $conditions . "
-                    ORDER BY    package_update.packageName ASC";
-            $statement = WCF::getDB()->prepare($sql, 1000);
-            $statement->execute($conditions->getParameters());
-            $packageUpdateIDs = [];
-            while ($row = $statement->fetchArray()) {
-                $packageUpdateIDs[] = $row['packageUpdateID'];
-            }
-
-            $packageUpdates = new InstallablePackageResolver()->resolve($packageUpdateIDs);
-        }
+        $packageUpdates = new InstallablePackageResolver()->search($this->parameters['searchString']);
 
         // no matches found
         if ($packageUpdates === []) {
             return [
                 'count' => 0,
                 'pageCount' => 0,
-                'template' => WCF::getTPL()->render('wcf', 'packageSearchResultList', [
+                'template' => WCF::getTPL()->render('wcf', 'shared_packageSearchResultList', [
                     'officialPackages' => [],
                     'thirdPartySources' => [],
                     'trustedSources' => [],
@@ -194,7 +166,7 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
 
         return [
             'count' => \count($officialPackages) + \count($thirdPartySources) + \count($trustedSources),
-            'template' => WCF::getTPL()->render('wcf', 'packageSearchResultList', [
+            'template' => WCF::getTPL()->render('wcf', 'shared_packageSearchResultList', [
                 'officialPackages' => $officialPackages,
                 'thirdPartySources' => $thirdPartySources,
                 'trustedSources' => $trustedSources,
@@ -322,6 +294,7 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
 
     /**
      * @return void
+     * @deprecated 6.3 Use `PackageUpdateDispatcher::refreshPackageDatabase()` or the `POST /core/packages/refresh` endpoint instead.
      */
     public function refreshDatabase()
     {

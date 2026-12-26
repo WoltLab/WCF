@@ -6,7 +6,7 @@
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.3
  */
-define(["require", "exports", "WoltLabSuite/Core/Api/Packages/Updates/SearchForUpdates", "WoltLabSuite/Core/Component/Dialog", "WoltLabSuite/Core/Helper/PromiseMutex", "WoltLabSuite/Core/Language"], function (require, exports, SearchForUpdates_1, Dialog_1, PromiseMutex_1, Language_1) {
+define(["require", "exports", "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage", "WoltLabSuite/Core/Api/Packages/Updates/SearchForUpdates", "WoltLabSuite/Core/Component/Dialog", "WoltLabSuite/Core/Helper/PromiseMutex", "WoltLabSuite/Core/Language"], function (require, exports, ErrorMessage_1, SearchForUpdates_1, Dialog_1, PromiseMutex_1, Language_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
@@ -18,9 +18,7 @@ define(["require", "exports", "WoltLabSuite/Core/Api/Packages/Updates/SearchForU
         }
         const result = await (0, SearchForUpdates_1.searchForUpdates)();
         if (!result.ok && result.error.param === "benchmark") {
-            const message = document.createElement("p");
-            message.textContent = result.error.code;
-            (0, Dialog_1.dialogFactory)().fromElement(message).asAlert().show((0, Language_1.getPhrase)("wcf.global.error.title"));
+            (0, ErrorMessage_1.showErrorMessage)(result.error.code);
             return;
         }
         const response = result.unwrap();

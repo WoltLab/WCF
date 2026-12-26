@@ -6,7 +6,7 @@
  * @copyright 2001-2022 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "../../../Ajax", "../../../Ajax/Status", "../../../Core", "WoltLabSuite/Core/Language", "../../../Dom/Util", "../../../Ui/Dialog", "WoltLabSuite/Core/Ajax/Error", "WoltLabSuite/Core/Acp/Component/Package/Installation"], function (require, exports, tslib_1, Ajax_1, AjaxStatus, Core_1, Language_1, Util_1, Dialog_1, Error_1, Installation_1) {
+define(["require", "exports", "tslib", "../../../Ajax", "../../../Ajax/Status", "../../../Core", "WoltLabSuite/Core/Language", "../../../Dom/Util", "../../../Ui/Dialog", "WoltLabSuite/Core/Ajax/Error", "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage", "WoltLabSuite/Core/Acp/Component/Package/Installation", "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase"], function (require, exports, tslib_1, Ajax_1, AjaxStatus, Core_1, Language_1, Util_1, Dialog_1, Error_1, ErrorMessage_1, Installation_1, RefreshPackageDatabase_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
@@ -45,22 +45,34 @@ define(["require", "exports", "tslib", "../../../Ajax", "../../../Ajax/Status", 
         }
     }
     let refreshedPackageDatabase = undefined;
-    function refreshPackageDatabase() {
-        if (refreshedPackageDatabase === undefined) {
-            refreshedPackageDatabase = (0, Ajax_1.dboAction)("refreshDatabase", "wcf\\data\\package\\update\\PackageUpdateAction")
-                .disableLoadingIndicator()
-                .dispatch();
+    async function refreshPackageDatabase() {
+        let isRefreshed = false;
+        try {
+            refreshedPackageDatabase ??= (0, RefreshPackageDatabase_1.refreshPackageDatabase)();
+            const result = await refreshedPackageDatabase;
+            isRefreshed = result.ok;
+            return result;
         }
-        return refreshedPackageDatabase;
+        finally {
+            if (!isRefreshed) {
+                refreshedPackageDatabase = undefined;
+            }
+        }
     }
     async function prepareInstallation(data, versionNumber) {
+        let refreshResult;
         try {
             AjaxStatus.show();
-            await refreshPackageDatabase();
+            refreshResult = await refreshPackageDatabase();
         }
         finally {
             AjaxStatus.hide();
         }
+        if (!refreshResult.ok && refreshResult.error.param === "benchmark") {
+            (0, ErrorMessage_1.showErrorMessage)(refreshResult.error.code);
+            return;
+        }
+        refreshResult.unwrap();
         let response;
         try {
             response = (await (0, Ajax_1.dboAction)("prepareInstallation", "wcf\\data\\package\\update\\PackageUpdateAction")
@@ -125,7 +137,9 @@ define(["require", "exports", "tslib", "../../../Ajax", "../../../Ajax/Status", 
             // Refresh the package database when focusing the input to hide the latency of the package
             // server querying from the user, because the refresh runs, while the user is busy with
             // pasting the StoreCode into the input.
-            void refreshPackageDatabase();
+            refreshPackageDatabase().catch(() => {
+                // Errors are reported once a StoreCode has been entered, which repeats the request.
+            });
         });
         codeInput.addEventListener("input", () => {
             detectCode(versionNumber);

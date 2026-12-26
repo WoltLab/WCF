@@ -7,32 +7,26 @@
  */
 
 import AcpUiPackagePrepareInstallation from "./PrepareInstallation";
-import * as Ajax from "../../../Ajax";
-import AjaxRequest from "../../../Ajax/Request";
-import { AjaxCallbackObject, AjaxCallbackSetup } from "../../../Ajax/Data";
+import { showErrorMessage } from "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage";
+import { refreshPackageDatabase } from "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase";
+import { searchPackages } from "WoltLabSuite/Core/Api/Packages/SearchPackages";
 import { promiseMutex } from "WoltLabSuite/Core/Helper/PromiseMutex";
 
-interface AjaxResponse {
-  actionName: string;
-  returnValues: {
-    count: number;
-    template: string;
-  };
-}
+type Status = "idle" | "loading" | "noResults" | "refreshDatabase" | "showResults";
 
 interface SearchOptions {
   delay: number;
   minLength: number;
 }
 
-class AcpUiPackageSearch implements AjaxCallbackObject {
+class AcpUiPackageSearch {
+  private abortController?: AbortController = undefined;
   private readonly input: HTMLInputElement;
   private readonly installation: AcpUiPackagePrepareInstallation;
   private isBusy = false;
   private isFirstRequest = true;
   private lastValue = "";
   private options: SearchOptions;
-  private request?: AjaxRequest = undefined;
   private readonly resultList: HTMLElement;
   private readonly resultListContainer: HTMLElement;
   private readonly resultCounter: HTMLElement;
@@ -60,94 +54,106 @@ class AcpUiPackageSearch implements AjaxCallbackObject {
 
     this.lastValue = value;
 
+    window.clearTimeout(this.timerDelay);
+    this.abortController?.abort();
+
     if (value.length < this.options.minLength) {
       this.setStatus("idle");
       return;
     }
 
     if (this.isFirstRequest) {
+      this.setStatus("refreshDatabase");
+
       if (!this.isBusy) {
-        this.isBusy = true;
-
-        this.setStatus("refreshDatabase");
-
-        Ajax.api(this, {
-          actionName: "refreshDatabase",
-        });
+        void this.refreshDatabase();
       }
 
       return;
     }
 
-    if (this.timerDelay !== null) {
-      window.clearTimeout(this.timerDelay);
-    }
-
     this.timerDelay = window.setTimeout(() => {
       this.setStatus("loading");
-      this.search(value);
+      void this.search(value);
     }, this.options.delay);
   }
 
-  private search(value: string): void {
-    if (this.request) {
-      this.request.abortPrevious();
+  private async refreshDatabase(): Promise<void> {
+    this.isBusy = true;
+
+    try {
+      const result = await refreshPackageDatabase();
+      if (!result.ok && result.error.param === "benchmark") {
+        showErrorMessage(result.error.code);
+      } else {
+        result.unwrap();
+
+        this.isFirstRequest = false;
+      }
+    } finally {
+      this.isBusy = false;
+
+      // Forces the next input to be processed, even if the value remains the same.
+      this.lastValue = "";
+
+      if (this.isFirstRequest) {
+        this.setStatus("idle");
+      }
     }
 
-    this.request = Ajax.api(this, {
-      parameters: {
-        searchString: value,
-      },
+    if (!this.isFirstRequest) {
+      this.keyup();
+    }
+  }
+
+  private async search(value: string): Promise<void> {
+    const abortController = new AbortController();
+    this.abortController = abortController;
+
+    try {
+      const result = await searchPackages(value, abortController.signal);
+      if (result === undefined || abortController.signal.aborted) {
+        return;
+      }
+
+      this.showResults(result.unwrap());
+    } catch (e) {
+      if (!abortController.signal.aborted) {
+        this.lastValue = "";
+        this.setStatus("idle");
+      }
+
+      throw e;
+    }
+  }
+
+  private showResults({ count, template }: { count: number; template: string }): void {
+    if (count === 0) {
+      this.setStatus("noResults");
+      return;
+    }
+
+    this.resultList.innerHTML = template;
+    this.resultCounter.textContent = count.toString();
+
+    this.setStatus("showResults");
+
+    const callback = promiseMutex((button: HTMLAnchorElement) => {
+      return this.installation.start(button.dataset.package!, button.dataset.packageVersion!);
+    });
+    this.resultList.querySelectorAll<HTMLAnchorElement>(".jsInstallPackage").forEach((button) => {
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+
+        if (callback(button)) {
+          button.blur();
+        }
+      });
     });
   }
 
-  private setStatus(status: string): void {
+  private setStatus(status: Status): void {
     this.resultListContainer.dataset.status = status;
-  }
-
-  _ajaxSuccess(data: AjaxResponse): void {
-    switch (data.actionName) {
-      case "refreshDatabase":
-        this.isFirstRequest = false;
-
-        this.lastValue = "";
-        this.keyup();
-        break;
-
-      case "search":
-        if (data.returnValues.count > 0) {
-          this.resultList.innerHTML = data.returnValues.template;
-          this.resultCounter.textContent = data.returnValues.count.toString();
-
-          this.setStatus("showResults");
-
-          const callback = promiseMutex((button: HTMLAnchorElement) => {
-            return this.installation.start(button.dataset.package!, button.dataset.packageVersion!);
-          });
-          this.resultList.querySelectorAll(".jsInstallPackage").forEach((button: HTMLAnchorElement) => {
-            button.addEventListener("click", (event) => {
-              event.preventDefault();
-
-              if (callback(button)) {
-                button.blur();
-              }
-            });
-          });
-        } else {
-          this.setStatus("noResults");
-        }
-        break;
-    }
-  }
-
-  _ajaxSetup(): ReturnType<AjaxCallbackSetup> {
-    return {
-      data: {
-        actionName: "search",
-        className: "wcf\\data\\package\\update\\PackageUpdateAction",
-      },
-      silent: true,
-    };
   }
 }
 

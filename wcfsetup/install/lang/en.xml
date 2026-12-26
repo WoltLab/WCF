@@ -1852,7 +1852,6 @@ The database is carefully maintained, but there will be always be a margin of er
 		<item name="wcf.acp.package.installation.step.update"><![CDATA[Updating “{$packageName}” …]]></item>
 		<item name="wcf.acp.package.installation.step.update.success"><![CDATA[Update completed]]></item>
 		<item name="wcf.acp.package.installedVersion"><![CDATA[Installed Version]]></item>
-		<item name="wcf.acp.package.install.confirmMessage"><![CDATA[Do you really want to install the package <span class="confirmationObject">{@$package->getName()}</span>?]]></item>
 		<item name="wcf.acp.package.install.error.excludedPackages"><![CDATA[This package cannot be installed because the following packages are already installed:]]></item>
 		<item name="wcf.acp.package.install.error.excludedPackages.excludedPackage"><![CDATA[“{$excludedPackage}” ({$excludedPackage->package}){if $excludedPackage->excludedPackageVersion} (excluded version: {$excludedPackage->excludedPackageVersion}, installed version: {$excludedPackage->packageVersion}){/if}.]]></item>
 		<item name="wcf.acp.package.install.error.excludingPackages"><![CDATA[The following packages that are currently installed prevent installing this package:]]></item>
@@ -6052,5 +6051,6 @@ Allowed extensions: {', '|implode:$allowedFileExtensions}]]></item>
 	<item name="wcf.acl.access.invertPermissions"/>
 	<item name="wcf.acl.access.invertPermissions.description"/>
 	<item name="wcf.acl.allowAll"/>
+	<item name="wcf.acp.package.install.confirmMessage"/>
 </delete>
 </language>
