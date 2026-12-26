@@ -51,12 +51,6 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 3
-			path: wcfsetup/install/files/lib/acp/form/BBCodeAddForm.class.php
-
-		-
-			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
-			identifier: empty.notAllowed
 			count: 16
 			path: wcfsetup/install/files/lib/acp/form/BoxAddForm.class.php
 
@@ -1443,12 +1437,6 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 2
-			path: wcfsetup/install/files/lib/system/form/builder/field/bbcode/BBCodeAttributesFormField.class.php
-
-		-
-			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
-			identifier: empty.notAllowed
 			count: 1
 			path: wcfsetup/install/files/lib/system/form/builder/field/dependency/EmptyFormFieldDependency.class.php
 
@@ -2145,7 +2133,7 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 17
+			count: 11
 			path: wcfsetup/install/files/lib/system/package/plugin/BBCodePackageInstallationPlugin.class.php
 
 		-

@@ -17,6 +17,7 @@ use wcf\system\WCF;
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
  * @extends AbstractDatabaseObjectAction<BBCode, BBCodeEditor>
+ * @deprecated 6.3 use `BBCodeBuilder` with the `CreateBBCode` / `UpdateBBCode` / `DeleteBBCode` commands instead.
  */
 class BBCodeAction extends AbstractDatabaseObjectAction
 {

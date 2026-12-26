@@ -2,21 +2,20 @@
 
 namespace wcf\acp\form;
 
-use wcf\data\bbcode\attribute\BBCodeAttribute;
-use wcf\data\bbcode\attribute\BBCodeAttributeBuilder;
+use wcf\acp\page\BBCodeListPage;
 use wcf\data\bbcode\BBCode;
-use wcf\data\bbcode\BBCodeAction;
-use wcf\form\AbstractForm;
 use wcf\http\Helper;
-use wcf\system\language\I18nHandler;
+use wcf\system\interaction\admin\BBCodeInteractions;
+use wcf\system\interaction\StandaloneInteractionContextMenuComponent;
+use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 
 /**
  * Shows the bbcode edit form.
  *
- * @author  Tim Duesterhus
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Tim Duesterhus, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 class BBCodeEditForm extends BBCodeAddForm
 {
@@ -28,13 +27,7 @@ class BBCodeEditForm extends BBCodeAddForm
     /**
      * @inheritDoc
      */
-    public $neededPermissions = ['admin.content.bbcode.canManageBBCode'];
-
-    /**
-     * bbcode object
-     * @var ?BBCode
-     */
-    public $bbcode;
+    public string $formAction = 'edit';
 
     /**
      * list of native bbcodes
@@ -59,124 +52,35 @@ class BBCodeEditForm extends BBCodeAddForm
     ];
 
     #[\Override]
-    public function readParameters()
+    public function readParameters(): void
     {
-        AbstractForm::readParameters();
+        parent::readParameters();
 
-        $this->bbcode = Helper::fetchObjectFromQueryParameter(BBCode::class);
-
-        if (!\in_array($this->bbcode->bbcodeTag, self::$nativeBBCodes, true)) {
-            I18nHandler::getInstance()->register('buttonLabel');
-        }
+        $this->formObject = Helper::fetchObjectFromQueryParameter(BBCode::class);
     }
 
     #[\Override]
-    protected function readButtonLabelFormParameter()
+    protected function getButtonFormFields(): array
     {
-        if (!\in_array($this->bbcode->bbcodeTag, self::$nativeBBCodes, true)) {
-            parent::readButtonLabelFormParameter();
+        // The buttons of native bbcodes are provided by the editor itself.
+        if (\in_array($this->formObject->bbcodeTag, self::$nativeBBCodes, true)) {
+            return [];
         }
+
+        return parent::getButtonFormFields();
     }
 
     #[\Override]
-    protected function validateBBCodeTagUsage()
-    {
-        if ($this->bbcodeTag !== $this->bbcode->bbcodeTag) {
-            parent::validateBBCodeTagUsage();
-        }
-    }
-
-    #[\Override]
-    public function save()
-    {
-        AbstractForm::save();
-
-        if ($this->showButton) {
-            $this->buttonLabel = 'wcf.editor.button.button' . $this->bbcode->bbcodeID;
-            if (I18nHandler::getInstance()->isPlainValue('buttonLabel')) {
-                I18nHandler::getInstance()->remove($this->buttonLabel);
-                $this->buttonLabel = I18nHandler::getInstance()->getValue('buttonLabel');
-            } else {
-                I18nHandler::getInstance()->save('buttonLabel', $this->buttonLabel, 'wcf.editor', 1);
-            }
-        }
-
-        // update bbcode
-        $this->objectAction = new BBCodeAction([$this->bbcode], 'update', [
-            'data' => \array_merge($this->additionalFields, [
-                'bbcodeTag' => $this->bbcodeTag,
-                'buttonLabel' => $this->buttonLabel,
-                'className' => $this->className,
-                'htmlClose' => $this->htmlClose,
-                'htmlOpen' => $this->htmlOpen,
-                'isBlockElement' => $this->isBlockElement ? 1 : 0,
-                'isSourceCode' => $this->isSourceCode ? 1 : 0,
-                'showButton' => $this->showButton ? 1 : 0,
-                'wysiwygIcon' => $this->wysiwygIcon,
-            ]),
-        ]);
-        $this->objectAction->executeAction();
-
-        // clear existing attributes
-        $sql = "DELETE FROM wcf1_bbcode_attribute
-                WHERE       bbcodeID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute([$this->bbcode->bbcodeID]);
-
-        foreach ($this->attributes as $attribute) {
-            BBCodeAttributeBuilder::forCreate()
-                ->setBBCode($this->bbcode)
-                ->setAttributeNo($attribute->attributeNo)
-                ->setAttributeHtml($attribute->attributeHtml)
-                ->setValidationPattern($attribute->validationPattern)
-                ->setRequired((bool)$attribute->required)
-                ->setUseText((bool)$attribute->useText)
-                ->create();
-        }
-
-        $this->saved();
-
-        // show success message
-        WCF::getTPL()->assign('success', true);
-    }
-
-    #[\Override]
-    public function readData()
-    {
-        parent::readData();
-
-        if ($_POST === []) {
-            I18nHandler::getInstance()->setOptions(
-                'buttonLabel',
-                1,
-                $this->bbcode->buttonLabel,
-                'wcf.editor.button.button\d+'
-            );
-            $this->buttonLabel = $this->bbcode->buttonLabel;
-
-            $this->attributes = BBCodeAttribute::getAttributesByBBCode($this->bbcode);
-            $this->bbcodeTag = $this->bbcode->bbcodeTag;
-            $this->htmlOpen = $this->bbcode->htmlOpen;
-            $this->htmlClose = $this->bbcode->htmlClose;
-            $this->isBlockElement = $this->bbcode->isBlockElement !== 0;
-            $this->isSourceCode = $this->bbcode->isSourceCode !== 0;
-            $this->className = $this->bbcode->className;
-            $this->showButton = $this->bbcode->showButton !== 0;
-            $this->wysiwygIcon = $this->bbcode->wysiwygIcon;
-        }
-    }
-
-    #[\Override]
-    public function assignVariables()
+    public function assignVariables(): void
     {
         parent::assignVariables();
 
-        I18nHandler::getInstance()->assignVariables($_POST !== []);
-
         WCF::getTPL()->assign([
-            'bbcode' => $this->bbcode,
-            'action' => 'edit',
-            'nativeBBCode' => \in_array($this->bbcode->bbcodeTag, self::$nativeBBCodes, true),
+            'interactionContextMenu' => StandaloneInteractionContextMenuComponent::forContentHeaderButton(
+                new BBCodeInteractions(),
+                $this->formObject,
+                LinkHandler::getInstance()->getControllerLink(BBCodeListPage::class)
+            ),
         ]);
     }
 }

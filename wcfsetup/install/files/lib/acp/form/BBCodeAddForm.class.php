@@ -2,79 +2,42 @@
 
 namespace wcf\acp\form;
 
-use wcf\data\bbcode\attribute\BBCodeAttributeBuilder;
+use wcf\command\bbcode\CreateBBCode;
+use wcf\command\bbcode\UpdateBBCode;
+use wcf\data\bbcode\attribute\BBCodeAttribute;
 use wcf\data\bbcode\BBCode;
-use wcf\data\bbcode\BBCodeAction;
-use wcf\data\bbcode\BBCodeEditor;
-use wcf\form\AbstractForm;
-use wcf\system\exception\UserInputException;
-use wcf\system\language\I18nHandler;
-use wcf\system\Regex;
-use wcf\system\request\LinkHandler;
-use wcf\system\WCF;
-use wcf\util\StringUtil;
+use wcf\data\bbcode\BBCodeBuilder;
+use wcf\data\DatabaseObjectBuilder;
+use wcf\form\AbstractDatabaseObjectBuilderForm;
+use wcf\system\bbcode\IBBCode;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\bbcode\BBCodeAttributesFormField;
+use wcf\system\form\builder\field\BooleanFormField;
+use wcf\system\form\builder\field\ClassNameFormField;
+use wcf\system\form\builder\field\dependency\NonEmptyFormFieldDependency;
+use wcf\system\form\builder\field\dependency\ValueFormFieldDependency;
+use wcf\system\form\builder\field\IconFormField;
+use wcf\system\form\builder\field\IFormField;
+use wcf\system\form\builder\field\RadioButtonFormField;
+use wcf\system\form\builder\field\TextFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
 
 /**
  * Shows the bbcode add form.
  *
- * @author  Tim Duesterhus
- * @copyright   2001-2019 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Tim Duesterhus, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @extends AbstractDatabaseObjectBuilderForm<BBCode, BBCodeBuilder>
  */
-class BBCodeAddForm extends AbstractForm
+class BBCodeAddForm extends AbstractDatabaseObjectBuilderForm
 {
     /**
      * @inheritDoc
      */
     public $activeMenuItem = 'wcf.acp.menu.link.bbcode.add';
-
-    /**
-     * list of attributes
-     * @var object[]
-     */
-    public $attributes = [];
-
-    /**
-     * tag name
-     * @var string
-     */
-    public $bbcodeTag = '';
-
-    /**
-     * editor button label
-     * @var string
-     */
-    public $buttonLabel = '';
-
-    /**
-     * class name
-     * @var string
-     */
-    public $className = '';
-
-    /**
-     * closing html tag
-     * @var string
-     */
-    public $htmlClose = '';
-
-    /**
-     * opening html tag
-     * @var string
-     */
-    public $htmlOpen = '';
-
-    /**
-     * true if bbcode is a block element
-     * @var bool
-     */
-    public $isBlockElement = false;
-
-    /**
-     * true, if bbcode contains source code
-     * @var bool
-     */
-    public $isSourceCode = false;
 
     /**
      * @inheritDoc
@@ -87,232 +50,226 @@ class BBCodeAddForm extends AbstractForm
     public $templateName = 'bbcodeAdd';
 
     /**
-     * show editor button
-     * @var bool
+     * @inheritDoc
      */
-    public $showButton = false;
-
-    /**
-     * wysiwyg editor icon
-     * @var string
-     */
-    public $wysiwygIcon = '';
+    public string $objectEditLinkController = BBCodeEditForm::class;
 
     #[\Override]
-    public function readParameters()
+    protected function getDatabaseObjectBuilder(): BBCodeBuilder
     {
-        parent::readParameters();
+        if ($this->formObject !== null) {
+            return BBCodeBuilder::forUpdate($this->formObject);
+        }
 
-        I18nHandler::getInstance()->register('buttonLabel');
+        return BBCodeBuilder::forCreate()
+            ->setPackageID(1);
     }
 
     #[\Override]
-    public function readFormParameters()
+    protected function getCommand(DatabaseObjectBuilder $builder): callable
     {
-        parent::readFormParameters();
-
-        if (isset($_POST['attributes']) && \is_array($_POST['attributes'])) {
-            $attributeNo = 0;
-            $this->attributes = \array_map(static function (array $attribute) use (&$attributeNo): object {
-                $attribute['attributeNo'] = $attributeNo++;
-                $attribute['required'] = (int)isset($attribute['required']);
-                $attribute['useText'] = (int)isset($attribute['useText']);
-
-                return (object)$attribute;
-            }, $_POST['attributes']);
-        }
-        if (isset($_POST['bbcodeTag'])) {
-            $this->bbcodeTag = \mb_strtolower(StringUtil::trim($_POST['bbcodeTag']));
-        }
-        if (isset($_POST['className'])) {
-            $this->className = StringUtil::trim($_POST['className']);
-        }
-        if (isset($_POST['htmlClose'])) {
-            $this->htmlClose = StringUtil::trim($_POST['htmlClose']);
-        }
-        if (isset($_POST['htmlOpen'])) {
-            $this->htmlOpen = StringUtil::trim($_POST['htmlOpen']);
-        }
-        if (isset($_POST['isBlockElement'])) {
-            $this->isBlockElement = true;
-        }
-        if (isset($_POST['isSourceCode'])) {
-            $this->isSourceCode = true;
-        }
-        if (isset($_POST['showButton'])) {
-            $this->showButton = true;
-        }
-        if (isset($_POST['wysiwygIcon'])) {
-            $this->wysiwygIcon = StringUtil::trim($_POST['wysiwygIcon']);
+        if ($this->formObject !== null) {
+            return new UpdateBBCode($builder);
         }
 
-        I18nHandler::getInstance()->readValues();
-        $this->readButtonLabelFormParameter();
+        return new CreateBBCode($builder);
+    }
+
+    #[\Override]
+    protected function createForm(): void
+    {
+        parent::createForm();
+
+        $this->form->appendChildren([
+            FormContainer::create('general')
+                ->appendChildren([
+                    TextFormField::create('bbcodeTag')
+                        ->label('wcf.acp.bbcode.bbcodeTag')
+                        ->required()
+                        ->autoFocus()
+                        ->maximumLength(191)
+                        ->addFieldClass('medium')
+                        ->addValidator(new FormFieldValidator('tag', $this->validateBBCodeTag(...)))
+                        ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                            $builder->setBbcodeTag(\mb_strtolower($field->getSaveValue()));
+                        }),
+                    TextFormField::create('htmlOpen')
+                        ->label('wcf.acp.bbcode.htmlOpen')
+                        ->maximumLength(255)
+                        ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                            $builder->setHtmlOpen($field->getSaveValue() ?? '');
+                        }),
+                    TextFormField::create('htmlClose')
+                        ->label('wcf.acp.bbcode.htmlClose')
+                        ->maximumLength(255)
+                        ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                            $builder->setHtmlClose($field->getSaveValue() ?? '');
+                        }),
+                    BooleanFormField::create('isBlockElement')
+                        ->label('wcf.acp.bbcode.isBlockElement')
+                        ->description('wcf.acp.bbcode.isBlockElement.description')
+                        ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                            $builder->setIsBlockElement($field->getSaveValue() === 1);
+                        }),
+                    BooleanFormField::create('isSourceCode')
+                        ->label('wcf.acp.bbcode.isSourceCode')
+                        ->description('wcf.acp.bbcode.isSourceCode.description')
+                        ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                            $builder->setIsSourceCode($field->getSaveValue() === 1);
+                        }),
+                    ClassNameFormField::create()
+                        ->label('wcf.acp.bbcode.className')
+                        ->implementedInterface(IBBCode::class)
+                        ->maximumLength(255)
+                        ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                            $builder->setClassName($field->getSaveValue() ?? '');
+                        }),
+                    ...$this->getButtonFormFields(),
+                ]),
+            FormContainer::create('attributesContainer')
+                ->label('wcf.acp.bbcode.attributes')
+                ->appendChildren([
+                    BBCodeAttributesFormField::create()
+                        ->saveValueCallback(
+                            static function (BBCodeBuilder $builder, BBCodeAttributesFormField $field) {
+                                $builder->setAttributes(\array_map(
+                                    static fn(array $attribute) => [
+                                        'attributeHtml' => $attribute['attributeHtml'],
+                                        'validationPattern' => $attribute['validationPattern'],
+                                        'required' => $attribute['required'] === 1,
+                                        'useText' => $attribute['useText'] === 1,
+                                    ],
+                                    $field->getValue()
+                                ));
+                            }
+                        )
+                        ->loadValueCallback(static function (BBCode $object, IFormField $field) {
+                            $field->value(BBCodeAttribute::getAttributesByBBCode($object));
+                        }),
+                ]),
+        ]);
     }
 
     /**
-     * Reads the form parameter for the button label.
+     * Returns the form fields for the button in the editor toolbar.
      *
-     * @return void
-     */
-    protected function readButtonLabelFormParameter()
-    {
-        if (I18nHandler::getInstance()->isPlainValue('buttonLabel')) {
-            $this->buttonLabel = I18nHandler::getInstance()->getValue('buttonLabel');
-        }
-    }
-
-    #[\Override]
-    public function validate()
-    {
-        parent::validate();
-
-        // tag name must not be empty
-        if (empty($this->bbcodeTag)) {
-            throw new UserInputException('bbcodeTag');
-        }
-
-        // tag may only contain alphanumeric chars
-        if (Regex::compile('^[a-z0-9]+$', Regex::CASE_INSENSITIVE)->match($this->bbcodeTag) === 0) {
-            throw new UserInputException('bbcodeTag', 'invalid');
-        }
-
-        // disallow the Pseudo-BBCodes all and none
-        if ($this->bbcodeTag === 'all' || $this->bbcodeTag === 'none') {
-            throw new UserInputException('bbcodeTag', 'invalid');
-        }
-
-        // check whether the tag is in use
-        $this->validateBBCodeTagUsage();
-
-        // validate class
-        if (!empty($this->className) && !\class_exists($this->className)) {
-            throw new UserInputException('className', 'notFound');
-        }
-
-        // validate attributes
-        foreach ($this->attributes as $attribute) {
-            // Check whether the pattern is a valid regex
-            if (!Regex::compile($attribute->validationPattern)->isValid()) {
-                throw new UserInputException('attributeValidationPattern' . $attribute->attributeNo, 'invalid');
-            }
-        }
-
-        // button
-        if ($this->showButton) {
-            // validate label
-            if (!I18nHandler::getInstance()->validateValue('buttonLabel')) {
-                if (I18nHandler::getInstance()->isPlainValue('buttonLabel')) {
-                    throw new UserInputException('buttonLabel');
-                } else {
-                    throw new UserInputException('buttonLabel', 'multilingual');
-                }
-            }
-
-            // validate image path
-            if (empty($this->wysiwygIcon)) {
-                throw new UserInputException('wysiwygIcon');
-            }
-        } else {
-            $this->buttonLabel = '';
-        }
-    }
-
-    /**
-     * Validates the bbcode tag usage.
+     * The values of the label and the icon are skipped by their dependencies
+     * while the button is disabled, which preserves the previous values.
      *
-     * @return void
-     * @throws UserInputException
+     * @return list<IFormField>
      */
-    protected function validateBBCodeTagUsage()
+    protected function getButtonFormFields(): array
     {
-        $bbcode = BBCode::getBBCodeByTag($this->bbcodeTag);
-        if (!$bbcode->isNil()) {
-            throw new UserInputException('bbcodeTag', 'inUse');
-        }
+        return [
+            BooleanFormField::create('showButton')
+                ->label('wcf.acp.bbcode.showButton')
+                ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                    $builder->setShowButton($field->getSaveValue() === 1);
+                }),
+            TextFormField::create('buttonLabel')
+                ->label('wcf.acp.bbcode.buttonLabel')
+                ->required()
+                ->maximumLength(255)
+                ->l10n()
+                ->addDependency(
+                    NonEmptyFormFieldDependency::create('showButton')
+                        ->fieldId('showButton')
+                )
+                ->saveValueCallback(static function (BBCodeBuilder $builder, TextFormField $field) {
+                    $builder->setButtonLabel($field->getL10nValues());
+                })
+                ->loadValueCallback(static function (BBCode $object, IFormField $field) {
+                    $field->value($object->getL10nValues('buttonLabel'));
+                }),
+            RadioButtonFormField::create('iconType')
+                ->label('wcf.acp.pip.bbcode.iconType')
+                ->addClass('floated')
+                ->phraseChoices([
+                    'filePath' => 'wcf.acp.pip.bbcode.iconType.filePath',
+                    'fontAwesome' => 'wcf.acp.pip.bbcode.iconType.fontAwesome',
+                ])
+                ->required()
+                ->value('fontAwesome')
+                ->addDependency(
+                    NonEmptyFormFieldDependency::create('showButton')
+                        ->fieldId('showButton')
+                )
+                ->loadValueCallback(static function (BBCode $object, IFormField $field) {
+                    $field->value(self::usesIconPath($object) ? 'filePath' : 'fontAwesome');
+                }),
+            TextFormField::create('iconPath')
+                ->label('wcf.acp.pip.bbcode.iconPath')
+                ->description('wcf.acp.pip.bbcode.iconPath.description', ['path' => \WCF_DIR . 'icon/'])
+                ->required()
+                ->maximumLength(255)
+                ->addValidator(new FormFieldValidator('fileExists', static function (TextFormField $field) {
+                    if (!\is_file(\WCF_DIR . 'icon/' . $field->getValue())) {
+                        $field->addValidationError(new FormFieldValidationError(
+                            'fileDoesNotExist',
+                            'wcf.acp.pip.bbcode.iconPath.error.fileDoesNotExist'
+                        ));
+                    }
+                }))
+                ->addDependency(
+                    ValueFormFieldDependency::create('iconType')
+                        ->fieldId('iconType')
+                        ->values(['filePath'])
+                )
+                ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                    $builder->setWysiwygIcon($field->getSaveValue());
+                })
+                ->loadValueCallback(static function (BBCode $object, IFormField $field) {
+                    $field->value(self::usesIconPath($object) ? $object->wysiwygIcon : '');
+                }),
+            IconFormField::create('fontAwesomeIcon')
+                ->label('wcf.acp.pip.bbcode.wysiwygIcon')
+                ->required()
+                ->addDependency(
+                    ValueFormFieldDependency::create('iconType')
+                        ->fieldId('iconType')
+                        ->values(['fontAwesome'])
+                )
+                ->saveValueCallback(static function (BBCodeBuilder $builder, IFormField $field) {
+                    $builder->setWysiwygIcon($field->getSaveValue());
+                })
+                ->loadValueCallback(static function (BBCode $object, IFormField $field) {
+                    $field->value(self::usesIconPath($object) ? '' : $object->wysiwygIcon);
+                }),
+        ];
     }
 
-    #[\Override]
-    public function save()
+    private static function usesIconPath(BBCode $bbcode): bool
     {
-        parent::save();
-
-        // save bbcode
-        $this->objectAction = new BBCodeAction([], 'create', [
-            'data' => \array_merge($this->additionalFields, [
-                'bbcodeTag' => $this->bbcodeTag,
-                'buttonLabel' => $this->buttonLabel,
-                'className' => $this->className,
-                'htmlOpen' => $this->htmlOpen,
-                'htmlClose' => $this->htmlClose,
-                'isBlockElement' => $this->isBlockElement ? 1 : 0,
-                'isSourceCode' => $this->isSourceCode ? 1 : 0,
-                'packageID' => 1,
-                'showButton' => $this->showButton ? 1 : 0,
-                'wysiwygIcon' => $this->wysiwygIcon,
-            ]),
-        ]);
-        $returnValues = $this->objectAction->executeAction();
-        foreach ($this->attributes as $attribute) {
-            BBCodeAttributeBuilder::forCreate()
-                ->setBBCodeID($returnValues['returnValues']->bbcodeID)
-                ->setAttributeNo($attribute->attributeNo)
-                ->setAttributeHtml($attribute->attributeHtml)
-                ->setValidationPattern($attribute->validationPattern)
-                ->setRequired((bool)$attribute->required)
-                ->setUseText((bool)$attribute->useText)
-                ->create();
-        }
-
-        if ($this->showButton && !I18nHandler::getInstance()->isPlainValue('buttonLabel')) {
-            $bbcodeID = $returnValues['returnValues']->bbcodeID;
-            I18nHandler::getInstance()->save('buttonLabel', 'wcf.editor.button.button' . $bbcodeID, 'wcf.editor', 1);
-
-            // update button label
-            $bbcodeEditor = new BBCodeEditor($returnValues['returnValues']);
-            $bbcodeEditor->update([
-                'buttonLabel' => 'wcf.editor.button.button' . $bbcodeID,
-            ]);
-        }
-
-        $this->saved();
-
-        // reset values
-        $this->bbcodeTag = $this->htmlOpen = $this->htmlClose = $this->className = $this->buttonLabel = $this->wysiwygIcon = '';
-        $this->attributes = [];
-        $this->isBlockElement = $this->isSourceCode = $this->showButton = false;
-
-        I18nHandler::getInstance()->reset();
-
-        // show success message
-        WCF::getTPL()->assign([
-            'success' => true,
-            'objectEditLink' => LinkHandler::getInstance()->getControllerLink(
-                BBCodeEditForm::class,
-                ['id' => $returnValues['returnValues']->bbcodeID]
-            ),
-        ]);
+        return $bbcode->wysiwygIcon !== '' && !\str_contains($bbcode->wysiwygIcon, ';');
     }
 
-    #[\Override]
-    public function assignVariables()
+    private function validateBBCodeTag(TextFormField $field): void
     {
-        parent::assignVariables();
+        $bbcodeTag = \mb_strtolower($field->getValue());
 
-        I18nHandler::getInstance()->assignVariables();
+        // `all` and `none` have a special meaning in the user group options.
+        if (
+            \preg_match('~^[a-z0-9]+$~D', $bbcodeTag) !== 1
+            || $bbcodeTag === 'all'
+            || $bbcodeTag === 'none'
+        ) {
+            $field->addValidationError(new FormFieldValidationError(
+                'invalid',
+                'wcf.acp.bbcode.bbcodeTag.error.invalid'
+            ));
 
-        WCF::getTPL()->assign([
-            'action' => 'add',
-            'attributes' => $this->attributes,
-            'bbcodeTag' => $this->bbcodeTag,
-            'buttonLabel' => $this->buttonLabel,
-            'className' => $this->className,
-            'htmlOpen' => $this->htmlOpen,
-            'htmlClose' => $this->htmlClose,
-            'isBlockElement' => $this->isBlockElement,
-            'isSourceCode' => $this->isSourceCode,
-            'showButton' => $this->showButton,
-            'wysiwygIcon' => $this->wysiwygIcon,
-        ]);
+            return;
+        }
+
+        if ($bbcodeTag === $this->formObject?->bbcodeTag) {
+            return;
+        }
+
+        if (!BBCode::getBBCodeByTag($bbcodeTag)->isNil()) {
+            $field->addValidationError(new FormFieldValidationError(
+                'inUse',
+                'wcf.acp.bbcode.bbcodeTag.error.inUse'
+            ));
+        }
     }
 }

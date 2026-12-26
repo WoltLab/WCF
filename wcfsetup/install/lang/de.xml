@@ -128,7 +128,6 @@
 	<category name="wcf.acp.bbcode">
 		<item name="wcf.acp.bbcode.add"><![CDATA[BBCode hinzufügen]]></item>
 		<item name="wcf.acp.bbcode.add.userGroupOptionInfo"><![CDATA[{if LANGUAGE_USE_INFORMAL_VARIANT}Beachte{else}Beachten Sie{/if}, dass der neu erstellte BBCode standardmäßig überall verwendet werden kann. Soll das nicht der Fall sein, {if LANGUAGE_USE_INFORMAL_VARIANT}bearbeite{else}bearbeiten Sie{/if} nach der Erstellung des BBCodes die entsprechenden Benutzergruppenrechte.]]></item>
-		<item name="wcf.acp.bbcode.attribute"><![CDATA[Attribut]]></item>
 		<item name="wcf.acp.bbcode.attribute.attributeHtml"><![CDATA[HTML-Code des Attributs]]></item>
 		<item name="wcf.acp.bbcode.attribute.validationPattern"><![CDATA[Regulärer Ausdruck zur Validierung]]></item>
 		<item name="wcf.acp.bbcode.attribute.validationPattern.error.invalid"><![CDATA[Dies ist kein gültiger regulärer Ausdruck.]]></item>
@@ -141,7 +140,6 @@
 		<item name="wcf.acp.bbcode.bbcodeTag.error.invalid"><![CDATA[Dieser BBCode ist ungültig.]]></item>
 		<item name="wcf.acp.bbcode.buttonLabel"><![CDATA[Button-Beschriftung]]></item>
 		<item name="wcf.acp.bbcode.className"><![CDATA[Klassen-Name]]></item>
-		<item name="wcf.acp.bbcode.className.error.notFound"><![CDATA[Diese Klasse wurde nicht gefunden.]]></item>
 		<item name="wcf.acp.bbcode.edit"><![CDATA[BBCode bearbeiten]]></item>
 		<item name="wcf.acp.bbcode.htmlClose"><![CDATA[Schließendes HTML-Tag]]></item>
 		<item name="wcf.acp.bbcode.htmlOpen"><![CDATA[Öffnendes HTML-Tag]]></item>
@@ -168,8 +166,6 @@
 		<item name="wcf.acp.bbcode.mediaProvider.regex.error.invalid"><![CDATA[Dies ist kein gültiger regulärer Ausdruck.]]></item>
 		<item name="wcf.acp.bbcode.mediaProvider.title"><![CDATA[Medienanbieter]]></item>
 		<item name="wcf.acp.bbcode.showButton"><![CDATA[Button im WYSIWYG-Editor anzeigen]]></item>
-		<item name="wcf.acp.bbcode.wysiwygIcon"><![CDATA[Button-Grafik]]></item>
-		<item name="wcf.acp.bbcode.wysiwygIcon.description"><![CDATA[Die Grafik muss sich im Verzeichnis <kbd>wcf/icon/</kbd> befinden, alternativ kann ein <a href="https://fontawesome.com/icons">FontAwesome</a>-Icon genutzt werden.]]></item>
 		<item name="wcf.acp.bbcode.numberedAttribute"><![CDATA[Attribut {#$attributeNumber}]]></item>
 	</category>
 	<category name="wcf.acp.box">
@@ -5649,6 +5645,10 @@ Erlaubte Dateiendungen: {', '|implode:$allowedFileExtensions}]]></item>
 	</category>
 </import>
 <delete>
+	<item name="wcf.acp.bbcode.attribute"/>
+	<item name="wcf.acp.bbcode.className.error.notFound"/>
+	<item name="wcf.acp.bbcode.wysiwygIcon"/>
+	<item name="wcf.acp.bbcode.wysiwygIcon.description"/>
 	<item name="wcf.acp.email.log.statusMessage.title"/>
 	<item name="wcf.acp.group.copy.confirmMessage"/>
 	<item name="wcf.acp.group.option.admin.configuration.package.canUninstallPackage"/>

@@ -427,7 +427,7 @@ class BBCodeParser extends SingletonFactory
 
                     // validate tag attributes again
                     if ($this->isValidTag($openingTag)) {
-                        if ($this->bbcodes[$tag['name']]->getProcessor()) {
+                        if ($this->bbcodes[$tag['name']]->getProcessor() !== null) {
                             // build tag
                             $parsedTag = $this->bbcodes[$tag['name']]->getProcessor()->getParsedTag(
                                 $openingTag,

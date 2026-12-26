@@ -176,6 +176,45 @@ html[data-color-scheme="dark"] .formField__error {
 	row-gap: 5px;
 }
 
+/* attributes of a bbcode, see `BBCodeAttributesFormField` */
+.bbcodeAttributeList {
+	display: flex;
+	flex-direction: column;
+	row-gap: 20px;
+}
+
+.bbcodeAttributeList:not(:empty) {
+	margin-bottom: 20px;
+}
+
+.bbcodeAttributeList__item {
+	border: 1px solid var(--wcfContentBorderInner);
+	border-radius: var(--wcfBorderRadiusContainer);
+	display: flex;
+	flex-direction: column;
+	padding: 20px;
+	row-gap: 20px;
+}
+
+.bbcodeAttributeList__header {
+	align-items: center;
+	display: flex;
+	justify-content: space-between;
+}
+
+.bbcodeAttributeList__title {
+	font-weight: 600;
+}
+
+/* `.formError` is also set on the surrounding field, only the affected inputs should be highlighted */
+.bbcodeAttributeList__item .formField:not(.formError) {
+	--color-error: var(--wcfInputBorder);
+}
+
+.bbcodeAttributeList__item .formField:not(.formError):focus-within {
+	--color-error: var(--wcfInputBorderActive);
+}
+
 /* the tab menu of a `WysiwygFormContainer` is attached to the editor, offsets the `row-gap` of `.formSection` */
 .formSection > .formField + .messageTabMenu {
 	margin-top: -20px;

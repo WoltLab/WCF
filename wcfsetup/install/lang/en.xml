@@ -128,7 +128,6 @@
 	<category name="wcf.acp.bbcode">
 		<item name="wcf.acp.bbcode.add"><![CDATA[Add BBCode]]></item>
 		<item name="wcf.acp.bbcode.add.userGroupOptionInfo"><![CDATA[Newly created BBCodes will be accessible for everyone. You can restrict usage by editing the specific user group permissions.]]></item>
-		<item name="wcf.acp.bbcode.attribute"><![CDATA[Attribute]]></item>
 		<item name="wcf.acp.bbcode.numberedAttribute"><![CDATA[Attribute {#$attributeNumber}]]></item>
 		<item name="wcf.acp.bbcode.attribute.attributeHtml"><![CDATA[Attribute HTML code]]></item>
 		<item name="wcf.acp.bbcode.attribute.validationPattern"><![CDATA[Regular Expression for Validation]]></item>
@@ -142,7 +141,6 @@
 		<item name="wcf.acp.bbcode.bbcodeTag.error.invalid"><![CDATA[The BBCode is invalid.]]></item>
 		<item name="wcf.acp.bbcode.buttonLabel"><![CDATA[Button Label]]></item>
 		<item name="wcf.acp.bbcode.className"><![CDATA[PHP Class Name]]></item>
-		<item name="wcf.acp.bbcode.className.error.notFound"><![CDATA[Unable to find specified class.]]></item>
 		<item name="wcf.acp.bbcode.edit"><![CDATA[Edit BBCode]]></item>
 		<item name="wcf.acp.bbcode.htmlClose"><![CDATA[Closing HTML tag]]></item>
 		<item name="wcf.acp.bbcode.htmlOpen"><![CDATA[Opening HTML tag]]></item>
@@ -168,8 +166,6 @@
 		<item name="wcf.acp.bbcode.mediaProvider.regex.error.invalid"><![CDATA[The regular expression failed to validate.]]></item>
 		<item name="wcf.acp.bbcode.mediaProvider.title"><![CDATA[Media Provider]]></item>
 		<item name="wcf.acp.bbcode.showButton"><![CDATA[Display button in WYSIWYG editor]]></item>
-		<item name="wcf.acp.bbcode.wysiwygIcon"><![CDATA[Button Image]]></item>
-		<item name="wcf.acp.bbcode.wysiwygIcon.description"><![CDATA[The image must be placed inside the directory <kbd>wcf/icon/</kbd> or use a <a href="https://fontawesome.com/icons">FontAwesome</a> icon.]]></item>
 	</category>
 	<category name="wcf.acp.box">
 		<item name="wcf.acp.box.add"><![CDATA[Add Box]]></item>
@@ -5644,6 +5640,10 @@ Allowed extensions: {', '|implode:$allowedFileExtensions}]]></item>
 	</category>
 </import>
 <delete>
+	<item name="wcf.acp.bbcode.attribute"/>
+	<item name="wcf.acp.bbcode.className.error.notFound"/>
+	<item name="wcf.acp.bbcode.wysiwygIcon"/>
+	<item name="wcf.acp.bbcode.wysiwygIcon.description"/>
 	<item name="wcf.acp.email.log.statusMessage.title"/>
 	<item name="wcf.acp.group.copy.confirmMessage"/>
 	<item name="wcf.acp.group.option.admin.configuration.package.canUninstallPackage"/>

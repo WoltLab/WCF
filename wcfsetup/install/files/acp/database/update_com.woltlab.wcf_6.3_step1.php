@@ -327,6 +327,39 @@ return [
                 ->onDelete('CASCADE')
                 ->onUpdate('NO ACTION'),
         ]),
+    PartialDatabaseTable::create('wcf1_bbcode')
+        ->columns([
+            VarcharDatabaseTableColumn::create('l10nIdentifier')
+                ->length(255),
+        ]),
+    DatabaseTable::create('wcf1_bbcode_l10n')
+        ->columns([
+            NotNullInt10DatabaseTableColumn::create('bbcodeID'),
+            IntDatabaseTableColumn::create('languageID'),
+            VarcharDatabaseTableColumn::create('buttonLabel')
+                ->length(255),
+            TinyintDatabaseTableColumn::create('isPristine')
+                ->notNull()
+                ->defaultValue(1),
+        ])
+        ->indices([
+            DatabaseTableIndex::create('bbcodeID')
+                ->columns(['bbcodeID', 'languageID']),
+        ])
+        ->foreignKeys([
+            DatabaseTableForeignKey::create()
+                ->columns(['bbcodeID'])
+                ->referencedTable('wcf1_bbcode')
+                ->referencedColumns(['bbcodeID'])
+                ->onDelete('CASCADE')
+                ->onUpdate('NO ACTION'),
+            DatabaseTableForeignKey::create()
+                ->columns(['languageID'])
+                ->referencedTable('wcf1_language')
+                ->referencedColumns(['languageID'])
+                ->onDelete('CASCADE')
+                ->onUpdate('NO ACTION'),
+        ]),
     PartialDatabaseTable::create('wcf1_smiley')
         ->columns([
             NotNullVarchar255DatabaseTableColumn::create('emoji')

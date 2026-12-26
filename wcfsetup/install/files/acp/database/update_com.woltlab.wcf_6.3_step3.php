@@ -39,6 +39,12 @@ return [
                 ->defaultValue('')
                 ->drop(),
         ]),
+    PartialDatabaseTable::create('wcf1_bbcode')
+        ->columns([
+            NotNullVarchar255DatabaseTableColumn::create('buttonLabel')
+                ->defaultValue('')
+                ->drop(),
+        ]),
     PartialDatabaseTable::create('wcf1_smiley')
         ->columns([
             NotNullVarchar255DatabaseTableColumn::create('smileyTitle')

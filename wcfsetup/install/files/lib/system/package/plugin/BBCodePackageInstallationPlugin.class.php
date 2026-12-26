@@ -2,13 +2,12 @@
 
 namespace wcf\system\package\plugin;
 
-use wcf\data\bbcode\attribute\BBCodeAttributeBuilder;
 use wcf\data\bbcode\BBCode;
-use wcf\data\bbcode\BBCodeEditor;
+use wcf\data\bbcode\BBCodeBuilder;
 use wcf\data\bbcode\BBCodeList;
 use wcf\data\package\PackageCache;
 use wcf\system\bbcode\IBBCode;
-use wcf\system\database\util\PreparedStatementConditionBuilder;
+use wcf\system\cache\builder\BBCodeCacheBuilder;
 use wcf\system\devtools\pip\IDevtoolsPipEntryList;
 use wcf\system\devtools\pip\IGuiPackageInstallationPlugin;
 use wcf\system\devtools\pip\TXmlGuiPackageInstallationPlugin;
@@ -27,6 +26,8 @@ use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\form\builder\field\validation\FormFieldValidatorUtil;
 use wcf\system\form\builder\IFormDocument;
+use wcf\system\l10n\L10nLanguageItemSync;
+use wcf\system\l10n\L10nStorage;
 use wcf\system\WCF;
 use wcf\util\StringUtil;
 
@@ -46,11 +47,6 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
     /**
      * @inheritDoc
      */
-    public $className = BBCodeEditor::class;
-
-    /**
-     * @inheritDoc
-     */
     public $tableName = 'bbcode';
 
     /**
@@ -58,24 +54,22 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
      */
     public $tagName = 'bbcode';
 
-    /**
-     * list of attributes per bbcode id
-     * @var mixed[][]
-     */
-    protected $attributes = [];
+    private bool $hasLanguageItems = false;
 
     #[\Override]
     protected function handleDelete(array $items)
     {
-        $sql = "DELETE FROM wcf1_" . $this->tableName . "
-                WHERE       bbcodeTag = ?
-                        AND packageID = ?";
-        $statement = WCF::getDB()->prepare($sql);
-        foreach ($items as $item) {
-            $statement->execute([
-                $item['attributes']['name'],
-                $this->installation->getPackageID(),
-            ]);
+        $bbcodeList = new BBCodeList();
+        $bbcodeList->getConditionBuilder()->add(
+            'bbcodeTag IN (?)',
+            [\array_map(static fn(array $item) => $item['attributes']['name'], $items)]
+        );
+        $bbcodeList->getConditionBuilder()->add('packageID = ?', [$this->installation->getPackageID()]);
+        $bbcodeList->readObjectIDs();
+
+        if ($bbcodeList->getObjectIDs() !== []) {
+            BBCodeBuilder::deleteAll($bbcodeList->getObjectIDs());
+            BBCodeCacheBuilder::getInstance()->reset();
         }
     }
 
@@ -100,16 +94,34 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
                     $nodeValue[$attributeNo][$attributeValue->tagName] = $attributeValue->nodeValue;
                 }
             }
-        } elseif ($element->tagName === 'wysiwygicon' && !\str_contains($element->nodeValue, '.')) {
-            $solid = $element->getAttribute('solid');
-            $nodeValue = \sprintf(
-                "%s;%s",
-                $element->nodeValue,
-                $solid === 'true' ? 'true' : 'false'
-            );
+        } elseif ($element->tagName === 'wysiwygicon') {
+            $nodeValue = $this->getIconValue($element);
         }
 
         $elements[$element->tagName] = $nodeValue;
+    }
+
+    /**
+     * Returns the path of the image or the string representation of the
+     * Font Awesome icon.
+     */
+    private function getIconValue(\DOMElement $element): string
+    {
+        $icon = $element->nodeValue;
+        if ($icon === '' || $this->isIconPath($icon)) {
+            return $icon;
+        }
+
+        return \sprintf(
+            '%s;%s',
+            $icon,
+            $element->getAttribute('solid') === 'true' ? 'true' : 'false'
+        );
+    }
+
+    private function isIconPath(string $icon): bool
+    {
+        return \str_contains($icon, '.');
     }
 
     #[\Override]
@@ -172,62 +184,93 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
     #[\Override]
-    protected function import(array $row, array $data): BBCode|BBCodeEditor
+    protected function import(array $row, array $data): BBCode
     {
-        // extract attributes
-        $attributes = $data['attributes'];
-        unset($data['attributes']);
+        $languageItem = null;
+        if ($row === []) {
+            $this->prepareCreate($data);
 
-        if ($row !== []) {
-            // allow updating of all values except for those controlling the editor button
-            unset($data['wysiwygIcon']);
-            unset($data['buttonLabel']);
-            unset($data['showButton']);
+            $builder = BBCodeBuilder::forCreate()
+                ->setPackageID($data['packageID'])
+                ->setWysiwygIcon($data['wysiwygIcon'])
+                ->setShowButton((bool)($data['showButton'] ?? false));
+
+            if ($this->isLanguageItem($data['buttonLabel'])) {
+                $languageItem = $data['buttonLabel'];
+                $builder->setL10nIdentifier($languageItem);
+            } elseif ($data['buttonLabel'] !== '') {
+                $builder->setButtonLabel([
+                    L10nStorage::MONOLINGUAL => BBCode::getL10nDefinition()->truncateValue(
+                        'buttonLabel',
+                        $data['buttonLabel']
+                    ),
+                ]);
+            }
+        } else {
+            // The values controlling the editor button may have been changed
+            // by the administrator and are never updated.
+            $builder = BBCodeBuilder::forUpdate(new BBCode(null, $row));
         }
 
-        /** @var BBCode|BBCodeEditor $bbcode */
-        $bbcode = parent::import($row, $data);
+        $builder
+            ->setBbcodeTag($data['bbcodeTag'])
+            ->setHtmlOpen($data['htmlOpen'])
+            ->setHtmlClose($data['htmlClose'])
+            ->setClassName($data['className'])
+            ->setIsBlockElement((bool)$data['isBlockElement'])
+            ->setIsSourceCode((bool)$data['isSourceCode'])
+            ->setOriginIsSystem(true)
+            ->setAttributes(\array_map(
+                static fn(array $attribute) => [
+                    'attributeHtml' => $attribute['html'] ?? '',
+                    'validationPattern' => $attribute['validationpattern'] ?? '',
+                    'required' => (bool)($attribute['required'] ?? false),
+                    'useText' => (bool)($attribute['usetext'] ?? false),
+                ],
+                $data['attributes']
+            ));
 
-        // store attributes for later import
-        $this->attributes[$bbcode->bbcodeID] = $attributes;
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        $bbcode = $builder->create();
+
+        if ($languageItem !== null) {
+            $this->hasLanguageItems = true;
+
+            // The phrase may be missing until the `language` PIP has been
+            // executed. The pristine value is replaced once the phrase exists.
+            new L10nStorage(BBCode::getL10nDefinition())->syncValues($bbcode->bbcodeID, [
+                'buttonLabel' => [L10nStorage::MONOLINGUAL => $languageItem],
+            ]);
+        }
 
         return $bbcode;
+    }
+
+    /**
+     * Returns `true` if the label is the name of a language variable, which
+     * consists of at least three segments that are separated by dots.
+     */
+    private function isLanguageItem(string $label): bool
+    {
+        return \preg_match('~^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+){2,}$~D', $label) === 1;
     }
 
     #[\Override]
     protected function postImport()
     {
-        $condition = new PreparedStatementConditionBuilder();
-        $condition->add('bbcodeID IN (?)', [\array_keys($this->attributes)]);
-
-        // clear attributes
-        $sql = "DELETE FROM wcf1_bbcode_attribute
-                {$condition}";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute($condition->getParameters());
-
-        if ($this->attributes !== []) {
-            foreach ($this->attributes as $bbcodeID => $bbcodeAttributes) {
-                // @phpstan-ignore notEqual.notAllowed
-                if ($bbcodeID != \intval($bbcodeID)) {
-                    $bbcodeID = BBCode::getBBCodeByTag($bbcodeID)->bbcodeID;
-                }
-
-                foreach ($bbcodeAttributes as $attributeNo => $attribute) {
-                    BBCodeAttributeBuilder::forCreate()
-                        ->setBBCodeID((int)$bbcodeID)
-                        ->setAttributeNo((int)$attributeNo)
-                        ->setAttributeHtml(!empty($attribute['html']) ? $attribute['html'] : '')
-                        ->setValidationPattern(
-                            !empty($attribute['validationpattern']) ? $attribute['validationpattern'] : ''
-                        )
-                        ->setRequired(!empty($attribute['required']))
-                        ->setUseText(!empty($attribute['usetext']))
-                        ->create();
-                }
-            }
+        if ($this->hasLanguageItems) {
+            L10nLanguageItemSync::sync(BBCode::getL10nDefinition());
         }
+
+        BBCodeCacheBuilder::getInstance()->reset();
     }
 
     #[\Override]
@@ -262,7 +305,6 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
             'htmlOpen' => 'htmlopen',
             'isBlockElement' => 'isBlockElement',
             'isSourceCode' => 'sourcecode',
-            'wysiwygicon' => 'wysiwygicon',
         ];
         foreach ($optionalElements as $arrayKey => $elementName) {
             $child = $element->getElementsByTagName($elementName)->item(0);
@@ -277,7 +319,23 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
             }
         }
 
-        if (!empty($data['wysiwygicon']) && !empty($data['buttonLabel'])) {
+        $iconElement = $element->getElementsByTagName('wysiwygicon')->item(0);
+        $icon = $iconElement !== null ? $this->getIconValue($iconElement) : '';
+        if ($saveData) {
+            $data['wysiwygIcon'] = $icon;
+        } elseif ($icon !== '') {
+            // Both icon fields share the same object property, the value must
+            // only be assigned to the field that matches the type of the icon.
+            if ($this->isIconPath($icon)) {
+                $data['iconType'] = 'filePath';
+                $data['iconPath'] = $icon;
+            } else {
+                $data['iconType'] = 'fontAwesome';
+                $data['fontAwesomeIcon'] = $icon;
+            }
+        }
+
+        if ($icon !== '' && ($data['buttonLabel'] ?? '') !== '') {
             $data['showButton'] = 1;
         } elseif ($saveData) {
             $data['showButton'] = 0;
@@ -287,7 +345,7 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
         $attributes = $element->getElementsByTagName('attributes')->item(0);
         if ($attributes !== null) {
             $optionalAttributeElements = [
-                'html' => 'attributeHtml',
+                'html' => $saveData ? 'html' : 'attributeHtml',
                 'required' => 'required',
                 'usetext' => $saveData ? 'usetext' : 'useText',
                 'validationpattern' => $saveData ? 'validationpattern' : 'validationPattern',
@@ -561,6 +619,16 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
             ],
             $form
         );
+
+        $icon = $bbcode->getElementsByTagName('wysiwygicon')->item(0);
+        if ($icon !== null && !$this->isIconPath($icon->textContent)) {
+            [$name, $solid] = \explode(';', $icon->textContent, 2);
+            if ($solid === 'true') {
+                $icon->setAttribute('solid', 'true');
+            }
+
+            $icon->textContent = $name;
+        }
 
         if (!empty($data['attributes'])) {
             $attributes = $document->createElement('attributes');

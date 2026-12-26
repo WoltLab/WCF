@@ -16,6 +16,7 @@ use wcf\system\cache\builder\BBCodeCacheBuilder;
  * @mixin       BBCode
  * @extends DatabaseObjectEditor<BBCode>
  * @implements IEditableCachedObject<BBCode>
+ * @deprecated 6.3 use `BBCodeBuilder` instead.
  */
 class BBCodeEditor extends DatabaseObjectEditor implements IEditableCachedObject
 {

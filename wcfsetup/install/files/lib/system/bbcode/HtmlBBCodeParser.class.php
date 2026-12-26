@@ -340,7 +340,7 @@ class HtmlBBCodeParser extends BBCodeParser
             $openingTag = ['attributes' => $attributes, 'name' => $name];
             $closingTag = ['name' => $name, '__parents' => DOMUtil::getReadonlyParentTree($element)];
 
-            if ($bbcode->getProcessor()) {
+            if ($bbcode->getProcessor() !== null) {
                 /** @var IBBCode $processor */
                 $processor = $bbcode->getProcessor();
 

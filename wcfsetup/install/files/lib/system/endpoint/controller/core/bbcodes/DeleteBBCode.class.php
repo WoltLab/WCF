@@ -6,7 +6,6 @@ use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use wcf\data\bbcode\BBCode;
-use wcf\data\bbcode\BBCodeAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
@@ -31,7 +30,7 @@ final class DeleteBBCode implements IController
 
         $this->assertBBCodeCanBeDeleted($bbCode);
 
-        new BBCodeAction([$bbCode], 'delete')->executeAction();
+        new \wcf\command\bbcode\DeleteBBCode($bbCode)();
 
         return new JsonResponse([]);
     }

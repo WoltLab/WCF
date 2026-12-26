@@ -96,6 +96,7 @@ return new class {
                 $event->register(\wcf\data\user\rank\UserRank::getL10nDefinition());
                 $event->register(\wcf\data\contact\recipient\ContactRecipient::getL10nDefinition());
                 $event->register(\wcf\data\smiley\Smiley::getL10nDefinition());
+                $event->register(\wcf\data\bbcode\BBCode::getL10nDefinition());
             }
         );
         $eventHandler->register(
