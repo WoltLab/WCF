@@ -16,60 +16,6 @@
 	{/hascontent}
 </header>
 
-{include file='shared_formError'}
-
-{if $success|isset}
-	<woltlab-core-notice type="success">{lang}wcf.global.success.add{/lang}</woltlab-core-notice>
-{/if}
-
-<form enctype="multipart/form-data" method="post" action="{link controller='LanguageImport'}{/link}">
-	<div class="section">
-		<dl{if $errorField == 'languageUpload'} class="formError"{/if}>
-			<dt><label for="languageUpload">{lang}wcf.acp.language.import.source.upload{/lang}</label></dt>
-			<dd>
-				<input type="file" id="languageUpload" name="languageUpload">
-				{if $errorField == 'languageUpload'}
-					<small class="innerError">
-						{if $errorType == 'empty'}
-							{lang}wcf.global.form.error.empty{/lang}
-						{else}
-							{lang}wcf.acp.language.import.error{/lang} {$errorType}
-						{/if}
-					</small>
-				{/if}
-			</dd>
-		</dl>
-		
-		<dl{if $errorField == 'sourceLanguageID'} class="formError"{/if}>
-			<dt><label for="sourceLanguageID">{lang}wcf.acp.language.add.source{/lang}</label></dt>
-			<dd>
-				<select id="sourceLanguageID" name="sourceLanguageID">
-					{foreach from=$languages item=language}
-						<option value="{$language->languageID}"{if $language->languageID == $sourceLanguageID} selected{/if}>{$language->languageName} ({$language->languageCode})</option>
-					{/foreach}
-				</select>
-				{if $errorField == 'sourceLanguageID'}
-					<small class="innerError">
-						{if $errorType == 'empty'}
-							{lang}wcf.global.form.error.empty{/lang}
-						{else}
-							{lang}wcf.acp.language.add.source.error.{$errorType}{/lang}
-						{/if}
-					</small>
-				{/if}
-				<small>{lang}wcf.acp.language.add.source.description{/lang}</small>
-			</dd>
-		</dl>
-		
-		{event name='fields'}
-	</div>
-	
-	{event name='sections'}
-	
-	<div class="formSubmit">
-		<input type="submit" value="{lang}wcf.global.button.submit{/lang}" accesskey="s">
-		{csrfToken}
-	</div>
-</form>
+{unsafe:$form->getHtml()}
 
 {include file='footer'}

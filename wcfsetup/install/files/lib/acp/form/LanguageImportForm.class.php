@@ -6,22 +6,28 @@ use wcf\data\language\Language;
 use wcf\data\language\LanguageEditor;
 use wcf\event\language\LanguageImported;
 use wcf\form\AbstractForm;
+use wcf\form\AbstractFormBuilderForm;
 use wcf\system\cache\CacheHandler;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\SystemException;
 use wcf\system\exception\UserInputException;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\SelectFormField;
+use wcf\system\form\builder\field\UploadFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\language\LanguageFactory;
-use wcf\system\WCF;
 use wcf\util\XML;
 
 /**
  * Shows the language import form.
  *
- * @author  Marcel Werk
- * @copyright   2001-2021 WoltLab GmbH
- * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @author      Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
+ * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @extends AbstractFormBuilderForm<null>
  */
-class LanguageImportForm extends AbstractForm
+final class LanguageImportForm extends AbstractFormBuilderForm
 {
     /**
      * @inheritDoc
@@ -33,101 +39,72 @@ class LanguageImportForm extends AbstractForm
      */
     public $neededPermissions = ['admin.language.canManageLanguage'];
 
-    /**
-     * file name
-     * @var string
-     */
-    public $filename = '';
-
-    /**
-     * language object
-     * @var ?Language
-     */
-    public $language;
-
-    /**
-     * list of available languages
-     * @var Language[]
-     */
-    public $languages = [];
-
-    /**
-     * source language object
-     * @var ?Language
-     */
-    public $sourceLanguage;
-
-    /**
-     * source language id
-     * @var int
-     */
-    public $sourceLanguageID = 0;
+    public ?LanguageEditor $language = null;
 
     #[\Override]
-    public function readParameters()
+    protected function createForm(): void
     {
-        parent::readParameters();
+        parent::createForm();
 
-        $this->languages = LanguageFactory::getInstance()->getLanguages();
+        $this->form->appendChild(
+            FormContainer::create('general')
+                ->appendChildren([
+                    UploadFormField::create('languageUpload')
+                        ->label('wcf.acp.language.import.source.upload')
+                        ->required()
+                        ->maximum(1)
+                        ->setAcceptableFiles(['.xml'])
+                        ->setAllowedFileExtensions(['xml']),
+                    SelectFormField::create('sourceLanguageID')
+                        ->label('wcf.acp.language.add.source')
+                        ->description('wcf.acp.language.add.source.description')
+                        ->choices(\array_map(
+                            static fn(Language $language) => \sprintf(
+                                '%s (%s)',
+                                $language->languageName,
+                                $language->languageCode
+                            ),
+                            LanguageFactory::getInstance()->getLanguages()
+                        ))
+                        ->value(LanguageFactory::getInstance()->getDefaultLanguageID())
+                        ->required(),
+                ])
+        );
     }
 
     #[\Override]
-    public function readFormParameters()
+    public function save(): void
     {
-        parent::readFormParameters();
+        AbstractForm::save();
 
-        if (isset($_FILES['languageUpload']) && !empty($_FILES['languageUpload']['tmp_name'])) {
-            $this->filename = $_FILES['languageUpload']['tmp_name'];
-        }
-        if (isset($_POST['sourceLanguageID'])) {
-            $this->sourceLanguageID = \intval($_POST['sourceLanguageID']);
-        }
-    }
+        $uploadField = $this->form->getFormField('languageUpload');
+        \assert($uploadField instanceof UploadFormField);
+        $file = \array_values($uploadField->getValue())[0];
 
-    #[\Override]
-    public function validate()
-    {
-        parent::validate();
+        $sourceLanguage = LanguageFactory::getInstance()->getLanguage(
+            (int)$this->form->getFormField('sourceLanguageID')->getValue()
+        );
+        \assert($sourceLanguage !== null);
 
-        // check file
-        if (!\file_exists($this->filename)) {
-            throw new UserInputException('languageUpload');
-        }
-
-        if (empty($this->sourceLanguageID)) {
-            throw new UserInputException('sourceLanguageID');
-        }
-
-        // get language
-        $this->sourceLanguage = LanguageFactory::getInstance()->getLanguage($this->sourceLanguageID);
-        if ($this->sourceLanguage === null) {
-            throw new UserInputException('sourceLanguageID');
-        }
-
-        // try to import
         try {
-            // open xml document
             $xml = new XML();
-            $xml->load($this->filename);
+            $xml->load($file->getLocation());
 
-            // import xml document
-            $this->language = LanguageEditor::importLocalization($xml, $this->sourceLanguage);
+            $this->language = LanguageEditor::importLocalization($xml, $sourceLanguage);
 
-            // copy content
-            if (!isset($this->languages[$this->language->languageID])) {
-                LanguageEditor::copyLanguageContent($this->sourceLanguage->languageID, $this->language->languageID);
+            // `LanguageFactory` does not know a language that was created by the import.
+            if (LanguageFactory::getInstance()->getLanguage($this->language->languageID) === null) {
+                LanguageEditor::copyLanguageContent($sourceLanguage->languageID, $this->language->languageID);
             }
-        } catch (SystemException $e) {
-            throw new UserInputException('languageUpload', $e->getMessage());
-        } catch (\InvalidArgumentException $e) {
-            throw new UserInputException('languageUpload', $e->getMessage());
-        }
-    }
+        } catch (SystemException | \InvalidArgumentException $e) {
+            $uploadField->addValidationError(new FormFieldValidationError(
+                'importFailed',
+                'wcf.acp.language.import.error',
+                ['message' => $e->getMessage()]
+            ));
 
-    #[\Override]
-    public function save()
-    {
-        parent::save();
+            throw new UserInputException('languageUpload', 'importFailed');
+        }
 
         LanguageFactory::getInstance()->clearCache();
         LanguageFactory::getInstance()->deleteLanguageCache();
@@ -137,23 +114,8 @@ class LanguageImportForm extends AbstractForm
         // The localized values synchronized for the language are part of cached objects.
         CacheHandler::getInstance()->flushAll();
 
+        @\unlink($file->getLocation());
+
         $this->saved();
-
-        // reset fields
-        $this->sourceLanguageID = 0;
-
-        // show success message
-        WCF::getTPL()->assign('success', true);
-    }
-
-    #[\Override]
-    public function assignVariables()
-    {
-        parent::assignVariables();
-
-        WCF::getTPL()->assign([
-            'languages' => $this->languages,
-            'sourceLanguageID' => $this->sourceLanguageID,
-        ]);
     }
 }

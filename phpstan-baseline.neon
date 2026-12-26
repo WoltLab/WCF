@@ -81,18 +81,6 @@ parameters:
 		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
-			count: 2
-			path: wcfsetup/install/files/lib/acp/form/LanguageImportForm.class.php
-
-		-
-			message: '#^Property wcf\\acp\\form\\LanguageImportForm\:\:\$language \(wcf\\data\\language\\Language\|null\) does not accept wcf\\data\\language\\LanguageEditor\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: wcfsetup/install/files/lib/acp/form/LanguageImportForm.class.php
-
-		-
-			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
-			identifier: empty.notAllowed
 			count: 1
 			path: wcfsetup/install/files/lib/acp/form/NotificationPresetSettingsForm.class.php
 
