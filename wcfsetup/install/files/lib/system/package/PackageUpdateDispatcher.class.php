@@ -17,6 +17,7 @@ use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\SystemException;
 use wcf\system\io\HttpFactory;
+use wcf\system\package\exception\UnknownPackage;
 use wcf\system\package\validation\PackageValidationException;
 use wcf\system\SingletonFactory;
 use wcf\system\WCF;
@@ -922,7 +923,7 @@ final class PackageUpdateDispatcher extends SingletonFactory
      * Returns package update versions of the specified package.
      *
      * @return mixed[]
-     * @throws  SystemException
+     * @throws  UnknownPackage
      */
     public function getPackageUpdateVersions(string $package, string $version = ''): array
     {
@@ -937,7 +938,7 @@ final class PackageUpdateDispatcher extends SingletonFactory
         }
 
         if ($version === null) {
-            throw new SystemException("Cannot find the package '" . $package . "'");
+            throw new UnknownPackage($package);
         }
 
         // get versions
@@ -959,7 +960,7 @@ final class PackageUpdateDispatcher extends SingletonFactory
         $versions = $statement->fetchAll(\PDO::FETCH_ASSOC);
 
         if ($versions === []) {
-            throw new SystemException("Cannot find the package '" . $package . "' in version '" . $version . "'");
+            throw new UnknownPackage($package, $version);
         }
 
         return $versions;

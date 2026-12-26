@@ -7,6 +7,7 @@ use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\package\Package;
 use wcf\data\package\update\server\PackageUpdateServer;
 use wcf\system\exception\NamedUserException;
+use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\SystemException;
 use wcf\system\exception\UserInputException;
 use wcf\system\package\InstallablePackageResolver;
@@ -22,6 +23,7 @@ use wcf\util\HtmlString;
  * @author  Alexander Ebert
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated 6.3 Use `PackageUpdateBuilder` instead.
  *
  * @phpstan-type QueueEntry array{
  *  template: string,
@@ -216,6 +218,7 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
             $this->readString('password', false, 'authData');
             $this->readString('username', false, 'authData');
             $this->readBoolean('saveCredentials', true, 'authData');
+            $this->validateSaveCredentials();
             $this->parameters['authData']['isStoreCode'] = false;
         }
     }
@@ -224,6 +227,7 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
      * Prepares a system update.
      *
      * @return QueueEntry
+     * @deprecated 6.3 Use the `POST /core/packages/prepare` endpoint instead.
      */
     public function prepareUpdate()
     {
@@ -262,6 +266,7 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
             $this->readString('password', false, 'authData');
             $this->readString('username', false, 'authData');
             $this->readBoolean('saveCredentials', true, 'authData');
+            $this->validateSaveCredentials();
             $this->readBoolean('isStoreCode', true, 'authData');
         }
     }
@@ -270,6 +275,7 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
      * Prepares a package installation.
      *
      * @return QueueEntry
+     * @deprecated 6.3 Use the `POST /core/packages/prepare` endpoint instead.
      */
     public function prepareInstallation()
     {
@@ -301,9 +307,20 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
         PackageUpdateDispatcher::getInstance()->refreshPackageDatabase();
     }
 
+    private function validateSaveCredentials(): void
+    {
+        if (
+            $this->parameters['authData']['saveCredentials'] === true
+            && !WCF::getSession()->hasPermission('admin.configuration.package.canEditServer')
+        ) {
+            throw new PermissionDeniedException();
+        }
+    }
+
     /**
      * @return QueueEntry
      * @throws SystemException
+     * @deprecated 6.3 Use the `POST /core/packages/prepare` endpoint instead.
      */
     protected function createQueue(string $queueType)
     {
@@ -338,7 +355,7 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
             return [
                 'template' => WCF::getTPL()->render(
                     'wcf',
-                    'packageUpdateExcludedPackages',
+                    'shared_packageUpdateExcludedPackages',
                     ['excludedPackages' => $excludedPackages]
                 ),
                 'type' => 'conflict',

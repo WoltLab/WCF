@@ -2047,18 +2047,6 @@ parameters:
 			path: wcfsetup/install/files/lib/system/package/PackageInstallationScheduler.class.php
 
 		-
-			message: '#^Dead catch \- wcf\\system\\package\\exception\\IncoherentUpdatePath is never thrown in the try block\.$#'
-			identifier: catch.neverThrown
-			count: 2
-			path: wcfsetup/install/files/lib/system/package/PackageInstallationScheduler.class.php
-
-		-
-			message: '#^Dead catch \- wcf\\system\\package\\exception\\UnknownUpdatePath is never thrown in the try block\.$#'
-			identifier: catch.neverThrown
-			count: 1
-			path: wcfsetup/install/files/lib/system/package/PackageInstallationScheduler.class.php
-
-		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
 			count: 2

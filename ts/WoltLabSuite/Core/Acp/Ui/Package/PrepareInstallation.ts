@@ -1,5 +1,5 @@
 /**
- * Prepares the installation of a package and starts it. Prompts for the
+ * Prepares the installation or update of packages and starts it. Prompts for the
  * authentication credentials on rejection and reports conflicting packages.
  *
  * @author      Alexander Ebert
@@ -7,39 +7,13 @@
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 
-import { dboAction } from "WoltLabSuite/Core/Ajax";
+import { showErrorMessage } from "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage";
+import { startInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
+import { Action, AuthData, preparePackages, Response } from "WoltLabSuite/Core/Api/Packages/PreparePackages";
 import { dialogFactory } from "WoltLabSuite/Core/Component/Dialog";
 import DomUtil from "WoltLabSuite/Core/Dom/Util";
 import type WoltlabCoreDialogElement from "WoltLabSuite/Core/Element/woltlab-core-dialog";
 import { getPhrase } from "WoltLabSuite/Core/Language";
-import { startInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
-
-const enum ResponseType {
-  AuthorizationRequired = "authorizationRequired",
-  Conflict = "conflict",
-  Queue = "queue",
-}
-
-type ResponsePrepareInstallation =
-  | {
-      template: string;
-      type: ResponseType.AuthorizationRequired;
-    }
-  | {
-      template: string;
-      type: ResponseType.Conflict;
-    }
-  | {
-      queueID: number | null;
-      type: ResponseType.Queue;
-    };
-
-type AuthData = {
-  packageUpdateServerID: number;
-  password: string;
-  saveCredentials: boolean;
-  username: string;
-};
 
 type Credentials = {
   authData: AuthData;
@@ -63,6 +37,35 @@ class AcpUiPackagePrepareInstallation {
    * or there was nothing to install.
    */
   async startMultiple(packages: Record<string, string>, redirectLocation?: RedirectLocation): Promise<boolean> {
+    const queueId = await this.#prepare("install", packages);
+    if (queueId === undefined) {
+      return false;
+    }
+
+    void startInstallation(queueId, { redirectLocation });
+
+    return true;
+  }
+
+  /**
+   * Prepares the update of installed packages and starts it, see `startMultiple()`.
+   */
+  async startUpdate(packages: Record<string, string>): Promise<boolean> {
+    const queueId = await this.#prepare("update", packages);
+    if (queueId === undefined) {
+      return false;
+    }
+
+    void startInstallation(queueId, { isUpdate: true });
+
+    return true;
+  }
+
+  /**
+   * Resolves with the ID of the queue or with `undefined` if there is nothing
+   * to be started.
+   */
+  async #prepare(action: Action, packages: Record<string, string>): Promise<number | undefined> {
     if (this.#pending) {
       throw new Error("There is already a pending installation.");
     }
@@ -73,24 +76,23 @@ class AcpUiPackagePrepareInstallation {
     let credentialsDialog: WoltlabCoreDialogElement | undefined = undefined;
     try {
       while (true) {
-        let response: ResponsePrepareInstallation | undefined;
+        let response: Response | undefined;
         try {
-          response = await this.#prepare(packages, authData);
+          response = await this.#request(action, packages, authData);
         } finally {
           credentialsDialog?.close();
           credentialsDialog = undefined;
         }
 
-        // The request was aborted by leaving the page.
         if (response === undefined) {
-          return false;
+          return undefined;
         }
 
         switch (response.type) {
-          case ResponseType.AuthorizationRequired: {
+          case "authorizationRequired": {
             const credentials = await this.#promptCredentials(response.template);
             if (credentials === undefined) {
-              return false;
+              return undefined;
             }
 
             authData = credentials.authData;
@@ -98,17 +100,12 @@ class AcpUiPackagePrepareInstallation {
             break;
           }
 
-          case ResponseType.Conflict:
+          case "conflict":
             await this.#showConflict(response.template);
-            return false;
+            return undefined;
 
-          case ResponseType.Queue:
-            if (response.queueID === null) {
-              return false;
-            }
-
-            void startInstallation(response.queueID, { redirectLocation });
-            return true;
+          case "queue":
+            return response.queueID ?? undefined;
 
           default:
             throw new Error("Unexpected response type");
@@ -119,18 +116,27 @@ class AcpUiPackagePrepareInstallation {
     }
   }
 
-  async #prepare(
+  /**
+   * Resolves with `undefined` if the request was aborted by leaving the page or
+   * failed with an error that has been shown to the user.
+   */
+  async #request(
+    action: Action,
     packages: Record<string, string>,
     authData: AuthData | undefined,
-  ): Promise<ResponsePrepareInstallation | undefined> {
-    const payload: Record<string, unknown> = { packages };
-    if (authData !== undefined) {
-      payload.authData = authData;
+  ): Promise<Response | undefined> {
+    const result = await preparePackages(action, packages, authData);
+    if (result === undefined) {
+      return undefined;
     }
 
-    return (await dboAction("prepareInstallation", "wcf\\data\\package\\update\\PackageUpdateAction")
-      .payload(payload)
-      .dispatch()) as ResponsePrepareInstallation | undefined;
+    if (!result.ok && (result.error.param === "unknownPackage" || result.error.param === "preparation")) {
+      showErrorMessage(result.error.code);
+
+      return undefined;
+    }
+
+    return result.unwrap();
   }
 
   /**
@@ -164,7 +170,8 @@ class AcpUiPackagePrepareInstallation {
   #getAuthData(dialog: WoltlabCoreDialogElement, packageUpdateServerID: number): AuthData | undefined {
     const usernameInput = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerUsername")!;
     const passwordInput = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerPassword")!;
-    const saveCredentials = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerSaveCredentials")!;
+    // The option is only available to users who can edit package servers.
+    const saveCredentials = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerSaveCredentials");
 
     DomUtil.innerError(usernameInput, false);
     DomUtil.innerError(passwordInput, false);
@@ -184,7 +191,7 @@ class AcpUiPackagePrepareInstallation {
     return {
       packageUpdateServerID,
       password,
-      saveCredentials: saveCredentials.checked,
+      saveCredentials: saveCredentials?.checked ?? false,
       username,
     };
   }

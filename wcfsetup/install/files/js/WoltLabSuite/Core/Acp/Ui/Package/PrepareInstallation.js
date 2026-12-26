@@ -1,12 +1,12 @@
 /**
- * Prepares the installation of a package and starts it. Prompts for the
+ * Prepares the installation or update of packages and starts it. Prompts for the
  * authentication credentials on rejection and reports conflicting packages.
  *
  * @author      Alexander Ebert
  * @copyright   2001-2026 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/Core/Component/Dialog", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/Acp/Component/Package/Installation"], function (require, exports, tslib_1, Ajax_1, Dialog_1, Util_1, Language_1, Installation_1) {
+define(["require", "exports", "tslib", "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage", "WoltLabSuite/Core/Acp/Component/Package/Installation", "WoltLabSuite/Core/Api/Packages/PreparePackages", "WoltLabSuite/Core/Component/Dialog", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/Language"], function (require, exports, tslib_1, ErrorMessage_1, Installation_1, PreparePackages_1, Dialog_1, Util_1, Language_1) {
     "use strict";
     Util_1 = tslib_1.__importDefault(Util_1);
     class AcpUiPackagePrepareInstallation {
@@ -22,6 +22,29 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
          * or there was nothing to install.
          */
         async startMultiple(packages, redirectLocation) {
+            const queueId = await this.#prepare("install", packages);
+            if (queueId === undefined) {
+                return false;
+            }
+            void (0, Installation_1.startInstallation)(queueId, { redirectLocation });
+            return true;
+        }
+        /**
+         * Prepares the update of installed packages and starts it, see `startMultiple()`.
+         */
+        async startUpdate(packages) {
+            const queueId = await this.#prepare("update", packages);
+            if (queueId === undefined) {
+                return false;
+            }
+            void (0, Installation_1.startInstallation)(queueId, { isUpdate: true });
+            return true;
+        }
+        /**
+         * Resolves with the ID of the queue or with `undefined` if there is nothing
+         * to be started.
+         */
+        async #prepare(action, packages) {
             if (this.#pending) {
                 throw new Error("There is already a pending installation.");
             }
@@ -32,35 +55,30 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
                 while (true) {
                     let response;
                     try {
-                        response = await this.#prepare(packages, authData);
+                        response = await this.#request(action, packages, authData);
                     }
                     finally {
                         credentialsDialog?.close();
                         credentialsDialog = undefined;
                     }
-                    // The request was aborted by leaving the page.
                     if (response === undefined) {
-                        return false;
+                        return undefined;
                     }
                     switch (response.type) {
-                        case "authorizationRequired" /* ResponseType.AuthorizationRequired */: {
+                        case "authorizationRequired": {
                             const credentials = await this.#promptCredentials(response.template);
                             if (credentials === undefined) {
-                                return false;
+                                return undefined;
                             }
                             authData = credentials.authData;
                             credentialsDialog = credentials.dialog;
                             break;
                         }
-                        case "conflict" /* ResponseType.Conflict */:
+                        case "conflict":
                             await this.#showConflict(response.template);
-                            return false;
-                        case "queue" /* ResponseType.Queue */:
-                            if (response.queueID === null) {
-                                return false;
-                            }
-                            void (0, Installation_1.startInstallation)(response.queueID, { redirectLocation });
-                            return true;
+                            return undefined;
+                        case "queue":
+                            return response.queueID ?? undefined;
                         default:
                             throw new Error("Unexpected response type");
                     }
@@ -70,14 +88,20 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
                 this.#pending = false;
             }
         }
-        async #prepare(packages, authData) {
-            const payload = { packages };
-            if (authData !== undefined) {
-                payload.authData = authData;
+        /**
+         * Resolves with `undefined` if the request was aborted by leaving the page or
+         * failed with an error that has been shown to the user.
+         */
+        async #request(action, packages, authData) {
+            const result = await (0, PreparePackages_1.preparePackages)(action, packages, authData);
+            if (result === undefined) {
+                return undefined;
             }
-            return (await (0, Ajax_1.dboAction)("prepareInstallation", "wcf\\data\\package\\update\\PackageUpdateAction")
-                .payload(payload)
-                .dispatch());
+            if (!result.ok && (result.error.param === "unknownPackage" || result.error.param === "preparation")) {
+                (0, ErrorMessage_1.showErrorMessage)(result.error.code);
+                return undefined;
+            }
+            return result.unwrap();
         }
         /**
          * Resolves with the submitted credentials and their dialog, which stays open
@@ -104,6 +128,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
         #getAuthData(dialog, packageUpdateServerID) {
             const usernameInput = dialog.content.querySelector("#packageUpdateServerUsername");
             const passwordInput = dialog.content.querySelector("#packageUpdateServerPassword");
+            // The option is only available to users who can edit package servers.
             const saveCredentials = dialog.content.querySelector("#packageUpdateServerSaveCredentials");
             Util_1.default.innerError(usernameInput, false);
             Util_1.default.innerError(passwordInput, false);
@@ -120,7 +145,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
             return {
                 packageUpdateServerID,
                 password,
-                saveCredentials: saveCredentials.checked,
+                saveCredentials: saveCredentials?.checked ?? false,
                 username,
             };
         }
