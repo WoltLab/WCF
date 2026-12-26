@@ -10,6 +10,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use wcf\acp\page\PackageListPage;
 use wcf\command\application\MarkApplicationAsTainted;
+use wcf\command\package\installation\queue\CreatePackageInstallationQueue;
 use wcf\data\package\installation\queue\PackageInstallationQueue;
 use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 use wcf\data\package\Package;
@@ -80,13 +81,14 @@ final class UninstallPackageAction implements RequestHandlerInterface
         $processNo = PackageInstallationQueue::getNewProcessNo();
 
         // create queue
-        $queue = PackageInstallationQueueBuilder::forCreate()
-            ->setProcessNo($processNo)
-            ->setUserID(WCF::getUser()->userID)
-            ->setPackageName($package->getName())
-            ->setPackageID($package->packageID)
-            ->setAction('uninstall')
-            ->create();
+        $queue = new CreatePackageInstallationQueue(
+            PackageInstallationQueueBuilder::forCreate()
+                ->setProcessNo($processNo)
+                ->setUserID(WCF::getUser()->userID)
+                ->setPackageName($package->getName())
+                ->setPackageID($package->packageID)
+                ->setAction('uninstall')
+        )();
 
         // initialize uninstallation
         $installation = new PackageUninstallationDispatcher($queue);

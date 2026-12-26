@@ -14,7 +14,10 @@ import { getPhrase } from "WoltLabSuite/Core/Language";
 import { innerError } from "../../../Dom/Util";
 import UiDialog from "../../../Ui/Dialog";
 import { StatusNotOk } from "WoltLabSuite/Core/Ajax/Error";
+import { showErrorMessage } from "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage";
 import { startInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
+import { refreshPackageDatabase as apiRefreshPackageDatabase } from "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase";
+import type { ApiResult } from "WoltLabSuite/Core/Api/Result";
 
 let codeInput: HTMLInputElement;
 
@@ -69,24 +72,38 @@ function detectCode(versionNumber: string): void {
   }
 }
 
-let refreshedPackageDatabase: Promise<unknown> | undefined = undefined;
-function refreshPackageDatabase() {
-  if (refreshedPackageDatabase === undefined) {
-    refreshedPackageDatabase = dboAction("refreshDatabase", "wcf\\data\\package\\update\\PackageUpdateAction")
-      .disableLoadingIndicator()
-      .dispatch();
-  }
+let refreshedPackageDatabase: Promise<ApiResult<[]>> | undefined = undefined;
+async function refreshPackageDatabase(): Promise<ApiResult<[]>> {
+  let isRefreshed = false;
+  try {
+    refreshedPackageDatabase ??= apiRefreshPackageDatabase();
 
-  return refreshedPackageDatabase;
+    const result = await refreshedPackageDatabase;
+    isRefreshed = result.ok;
+
+    return result;
+  } finally {
+    if (!isRefreshed) {
+      refreshedPackageDatabase = undefined;
+    }
+  }
 }
 
 async function prepareInstallation(data: InstallationCode, versionNumber: string): Promise<void> {
+  let refreshResult: ApiResult<[]>;
   try {
     AjaxStatus.show();
-    await refreshPackageDatabase();
+    refreshResult = await refreshPackageDatabase();
   } finally {
     AjaxStatus.hide();
   }
+
+  if (!refreshResult.ok && refreshResult.error.param === "benchmark") {
+    showErrorMessage(refreshResult.error.code);
+    return;
+  }
+
+  refreshResult.unwrap();
 
   let response: Response;
   try {
@@ -109,10 +126,7 @@ async function prepareInstallation(data: InstallationCode, versionNumber: string
         const json = await e.response.clone().json();
         if (typeof json.message === "string" && json.message.startsWith("Cannot find the package '")) {
           codeInput.value = "";
-          innerError(
-            codeInput,
-            getPhrase("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }),
-          );
+          innerError(codeInput, getPhrase("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }));
 
           return;
         }
@@ -159,7 +173,9 @@ export function setup(versionNumber: string): void {
     // Refresh the package database when focusing the input to hide the latency of the package
     // server querying from the user, because the refresh runs, while the user is busy with
     // pasting the StoreCode into the input.
-    void refreshPackageDatabase();
+    refreshPackageDatabase().catch(() => {
+      // Errors are reported once a StoreCode has been entered, which repeats the request.
+    });
   });
 
   codeInput.addEventListener("input", () => {

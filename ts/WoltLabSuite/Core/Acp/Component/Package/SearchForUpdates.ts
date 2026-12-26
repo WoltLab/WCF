@@ -7,6 +7,7 @@
  * @since 6.3
  */
 
+import { showErrorMessage } from "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage";
 import {
   Response as ResponseSearchForUpdates,
   searchForUpdates as apiSearchForUpdates,
@@ -33,9 +34,7 @@ async function searchForUpdates(): Promise<void> {
 
   const result = await apiSearchForUpdates();
   if (!result.ok && result.error.param === "benchmark") {
-    const message = document.createElement("p");
-    message.textContent = result.error.code;
-    dialogFactory().fromElement(message).asAlert().show(getPhrase("wcf.global.error.title"));
+    showErrorMessage(result.error.code);
     return;
   }
 

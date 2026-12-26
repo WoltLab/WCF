@@ -35,6 +35,41 @@ final class InstallablePackageResolver
     }
 
     /**
+     * Returns the installable packages whose identifier, name or description contains the
+     * given string, see `resolve()`.
+     *
+     * @return array<int, ViewablePackageUpdate>
+     */
+    public function search(string $query): array
+    {
+        $updateServers = PackageUpdateServer::getActiveUpdateServers();
+        if ($updateServers === []) {
+            return [];
+        }
+
+        $searchString = '%' . WCF::getDB()->escapeLikeValue($query) . '%';
+
+        $conditions = new PreparedStatementConditionBuilder();
+        $conditions->add("package_update.packageUpdateServerID IN (?)", [\array_keys($updateServers)]);
+        $conditions->add(
+            "(package_update.package LIKE ? OR package_update.packageDescription LIKE ? OR package_update.packageName LIKE ?)",
+            [$searchString, $searchString, $searchString]
+        );
+        $conditions->add("package.packageID IS NULL");
+
+        $sql = "SELECT      package_update.packageUpdateID
+                FROM        wcf1_package_update package_update
+                LEFT JOIN   wcf1_package package
+                ON          package.package = package_update.package
+                {$conditions}
+                ORDER BY    package_update.packageName ASC";
+        $statement = WCF::getDB()->prepare($sql, 1000);
+        $statement->execute($conditions->getParameters());
+
+        return $this->resolve($statement->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
+    /**
      * Returns the installable packages among the given package identifiers, see `resolve()`.
      *
      * @param list<string> $identifiers
