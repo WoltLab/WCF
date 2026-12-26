@@ -8,34 +8,9 @@
  */
 
 import { promiseMutex } from "WoltLabSuite/Core/Helper/PromiseMutex";
-import { dboAction } from "WoltLabSuite/Core/Ajax";
 import { listenToCkeditor } from "WoltLabSuite/Core/Component/Ckeditor/Event";
-import { dialogFactory } from "WoltLabSuite/Core/Component/Dialog";
-import { getPhrase } from "WoltLabSuite/Core/Language";
-import { setEmptyMessageError } from "WoltLabSuite/Core/Component/Message/Preview";
+import { showPreview } from "WoltLabSuite/Core/Component/Message/Preview";
 import { CKEditor } from "WoltLabSuite/Core/Component/Ckeditor";
-
-type ResponseGetMessagePreview = {
-  message: string;
-  raw: string;
-};
-
-async function loadPreview(message: string, objectType: string, objectId: number): Promise<void> {
-  const response = (await dboAction("getMessagePreview", "wcf\\data\\bbcode\\MessagePreviewAction")
-    .payload({
-      data: {
-        message,
-      },
-      messageObjectType: objectType,
-      messageObjectID: objectId,
-    })
-    .dispatch()) as ResponseGetMessagePreview;
-
-  const dialog = dialogFactory()
-    .fromHtml('<div class="htmlContent">' + response.message + "</div>")
-    .withoutControls();
-  dialog.show(getPhrase("wcf.global.preview"));
-}
 
 function getEditorMap(messageFieldIds: string[]): Map<string, CKEditor> {
   const map = new Map<string, CKEditor>();
@@ -71,14 +46,8 @@ export function setup(messageFieldIds: string[], previewButtonId: string, object
       }
 
       const [messageFieldId, activeEditor] = active;
-      if (activeEditor.getHtml() === "") {
-        setEmptyMessageError(messageFieldId, activeEditor, true);
-        return Promise.resolve();
-      } else {
-        setEmptyMessageError(messageFieldId, activeEditor, false);
-      }
 
-      return loadPreview(activeEditor.getHtml(), objectType, objectId);
+      return showPreview(messageFieldId, activeEditor, objectType, objectId);
     }),
   );
 }
