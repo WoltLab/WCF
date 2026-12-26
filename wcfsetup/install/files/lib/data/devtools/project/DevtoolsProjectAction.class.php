@@ -2,6 +2,7 @@
 
 namespace wcf\data\devtools\project;
 
+use wcf\command\package\installation\queue\CreatePackageInstallationQueue;
 use wcf\data\AbstractDatabaseObjectAction;
 use wcf\data\package\installation\queue\PackageInstallationQueue;
 use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
@@ -208,14 +209,15 @@ class DevtoolsProjectAction extends AbstractDatabaseObjectAction
         $packageArchive = $this->getSingleObject()->getPackageArchive();
         $packageArchive->openArchive();
 
-        $this->queue = PackageInstallationQueueBuilder::forCreate()
-            ->setProcessNo(PackageInstallationQueue::getNewProcessNo())
-            ->setUserID(WCF::getUser()->userID)
-            ->setPackage($packageArchive->getPackageInfo('name'))
-            ->setPackageName($packageArchive->getLocalizedPackageInfo('packageName'))
-            ->setAction('install')
-            ->setIsApplication($packageArchive->getPackageInfo('isApplication') === 1)
-            ->create();
+        $this->queue = new CreatePackageInstallationQueue(
+            PackageInstallationQueueBuilder::forCreate()
+                ->setProcessNo(PackageInstallationQueue::getNewProcessNo())
+                ->setUserID(WCF::getUser()->userID)
+                ->setPackage($packageArchive->getPackageInfo('name'))
+                ->setPackageName($packageArchive->getLocalizedPackageInfo('packageName'))
+                ->setAction('install')
+                ->setIsApplication($packageArchive->getPackageInfo('isApplication') === 1)
+        )();
 
         return [
             'isApplication' => $this->queue->isApplication,

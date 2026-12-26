@@ -4,6 +4,7 @@ namespace wcf\acp\form;
 
 use Laminas\Diactoros\Response\RedirectResponse;
 use wcf\acp\page\PackageInstallationConfirmPage;
+use wcf\command\package\installation\queue\CreatePackageInstallationQueue;
 use wcf\data\package\installation\queue\PackageInstallationQueue;
 use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 use wcf\data\package\Package;
@@ -203,16 +204,17 @@ class PackageStartInstallForm extends AbstractForm
 
         // insert queue
         $isApplication = PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getPackageInfo('isApplication');
-        $this->queue = PackageInstallationQueueBuilder::forCreate()
-            ->setProcessNo($processNo)
-            ->setUserID(WCF::getUser()->userID)
-            ->setPackage(PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getPackageInfo('name'))
-            ->setPackageName(PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getLocalizedPackageInfo('packageName'))
-            ->setPackageID($packageID)
-            ->setArchive($archive)
-            ->setAction($this->package !== null ? 'update' : 'install')
-            ->setIsApplication($isApplication === 1)
-            ->create();
+        $this->queue = new CreatePackageInstallationQueue(
+            PackageInstallationQueueBuilder::forCreate()
+                ->setProcessNo($processNo)
+                ->setUserID(WCF::getUser()->userID)
+                ->setPackage(PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getPackageInfo('name'))
+                ->setPackageName(PackageValidationManager::getInstance()->getPackageValidationArchive()->getArchive()->getLocalizedPackageInfo('packageName'))
+                ->setPackageID($packageID)
+                ->setArchive($archive)
+                ->setAction($this->package !== null ? 'update' : 'install')
+                ->setIsApplication($isApplication === 1)
+        )();
 
         $this->saved();
 

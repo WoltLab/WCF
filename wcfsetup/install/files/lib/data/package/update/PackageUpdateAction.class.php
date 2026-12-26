@@ -2,9 +2,8 @@
 
 namespace wcf\data\package\update;
 
+use wcf\command\package\installation\queue\CreatePackageInstallationQueues;
 use wcf\data\AbstractDatabaseObjectAction;
-use wcf\data\package\installation\queue\PackageInstallationQueue;
-use wcf\data\package\installation\queue\PackageInstallationQueueBuilder;
 use wcf\data\package\Package;
 use wcf\data\package\update\server\PackageUpdateServer;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
@@ -399,28 +398,7 @@ class PackageUpdateAction extends AbstractDatabaseObjectAction
 
         $queueID = null;
         if ($stack !== []) {
-            $queue = null;
-            foreach ($stack as $package) {
-                $builder = PackageInstallationQueueBuilder::forCreate();
-                if ($queue === null) {
-                    $builder->setProcessNo(PackageInstallationQueue::getNewProcessNo());
-                } else {
-                    $builder->setParentQueue($queue);
-                }
-
-                $queue = $builder
-                    ->setUserID(WCF::getUser()->userID)
-                    ->setPackage($package['package'])
-                    ->setPackageName($package['packageName'])
-                    ->setPackageID($package['packageID'] ?: null)
-                    ->setArchive($package['archive'])
-                    ->setAction($package['action'])
-                    ->create();
-
-                if ($queueID === null) {
-                    $queueID = $queue->queueID;
-                }
-            }
+            $queueID = new CreatePackageInstallationQueues(WCF::getUser()->userID, $stack)()->queueID;
         }
 
         return [
