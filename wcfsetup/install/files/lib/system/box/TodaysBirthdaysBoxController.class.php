@@ -47,6 +47,16 @@ class TodaysBirthdaysBoxController extends AbstractDatabaseObjectListBoxControll
     /**
      * @inheritDoc
      */
+    public $defaultSortField = 'username';
+
+    /**
+     * @inheritDoc
+     */
+    public $defaultSortOrder = 'ASC';
+
+    /**
+     * @inheritDoc
+     */
     protected $sortFieldLanguageItemPrefix = 'wcf.user.sortField';
 
     /**
