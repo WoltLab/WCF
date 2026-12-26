@@ -2,9 +2,13 @@
 
 namespace wcf\form;
 
+use Laminas\Diactoros\Response\EmptyResponse;
 use wcf\data\user\notification\event\UserNotificationEvent;
 use wcf\data\user\User;
 use wcf\system\exception\IllegalLinkException;
+use wcf\system\form\builder\container\FormContainer;
+use wcf\system\form\builder\field\RadioButtonFormField;
+use wcf\system\form\builder\NoticeFormNode;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
 use wcf\util\HeaderUtil;
@@ -17,40 +21,24 @@ use wcf\util\StringUtil;
  * @copyright   2001-2020 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since   5.3
+ *
+ * @extends AbstractFormBuilderForm<null>
  */
-class NotificationUnsubscribeForm extends AbstractForm
+class NotificationUnsubscribeForm extends AbstractFormBuilderForm
 {
-    /**
-     * @var ?User
-     */
-    public $user;
+    public User $user;
 
     /**
      * user provided verification token
-     * @var string
      */
-    public $token = '';
+    public string $token = '';
+
+    public bool $isOneClick = false;
 
     /**
-     * @var bool
+     * notification event the link was created for, `null` if it covers all events
      */
-    public $isOneClick = false;
-
-    /**
-     * notification event to unsubscribe
-     * @var ?UserNotificationEvent
-     */
-    public $event;
-
-    /**
-     * Disable security token validation.
-     */
-    #[\Override]
-    protected function validateSecurityToken()
-    {
-        // Do not validate the security token, the request is authenticated by
-        // the mail token.
-    }
+    public ?UserNotificationEvent $event = null;
 
     #[\Override]
     public function readParameters()
@@ -58,7 +46,7 @@ class NotificationUnsubscribeForm extends AbstractForm
         parent::readParameters();
 
         if (isset($_REQUEST['userID'])) {
-            $this->user = new User(\intval($_REQUEST['userID']));
+            $this->user = new User((int)$_REQUEST['userID']);
             if ($this->user->isGuest()) {
                 throw new IllegalLinkException();
             }
@@ -72,8 +60,10 @@ class NotificationUnsubscribeForm extends AbstractForm
             throw new IllegalLinkException();
         }
 
-        if (!empty($_REQUEST['eventID'])) {
-            $this->event = new UserNotificationEvent(\intval($_REQUEST['eventID']));
+        // The form field has the same name, only the event of the link is relevant here.
+        $eventID = (int)($_GET['eventID'] ?? 0);
+        if ($eventID !== 0) {
+            $this->event = new UserNotificationEvent($eventID);
             if ($this->event->isNil()) {
                 throw new IllegalLinkException();
             }
@@ -89,15 +79,73 @@ class NotificationUnsubscribeForm extends AbstractForm
             throw new IllegalLinkException();
         }
 
+        // The request is authenticated by the mail token. One-Click requests are sent
+        // by the recipient's MUA and are unable to provide a security token.
+        $_REQUEST['t'] = WCF::getSession()->getSecurityToken();
+
         $this->isOneClick = (isset($_POST['List-Unsubscribe']) && $_POST['List-Unsubscribe'] === 'One-Click');
+    }
+
+    #[\Override]
+    protected function createForm()
+    {
+        parent::createForm();
+
+        $choices = [];
+        if ($this->event !== null) {
+            $choices[$this->event->eventID] = \sprintf(
+                'wcf.user.notification.%s.%s',
+                $this->event->getObjectType()->objectType,
+                $this->event->eventName
+            );
+        }
+        $choices[0] = 'wcf.user.notification.mail.unsubscribe.event.all';
+
+        $this->form->markRequiredFields(false);
+        $this->form->appendChildren([
+            NoticeFormNode::create('description')
+                ->languageItem('wcf.user.notification.mail.unsubscribe.description'),
+            FormContainer::create('data')
+                ->appendChildren([
+                    // One-Click requests do not contain this field and rely on the preset value.
+                    RadioButtonFormField::create('eventID')
+                        ->label('wcf.user.notification.mail.unsubscribe.event')
+                        ->required()
+                        ->phraseChoices($choices)
+                        ->value($this->event->eventID ?? 0),
+                ]),
+        ]);
+    }
+
+    #[\Override]
+    protected function finalizeForm()
+    {
+        parent::finalizeForm();
+
+        $this->form->getButton('submitButton')->label('wcf.user.notification.mail.unsubscribe.confirm');
+    }
+
+    #[\Override]
+    protected function setFormAction()
+    {
+        $parameters = [
+            'userID' => $this->user->userID,
+            'token' => $this->token,
+        ];
+        if ($this->event !== null) {
+            $parameters['eventID'] = $this->event->eventID;
+        }
+
+        $this->form->action(LinkHandler::getInstance()->getControllerLink(static::class, $parameters));
     }
 
     #[\Override]
     public function save()
     {
-        parent::save();
+        AbstractForm::save();
 
-        if ($this->event !== null) {
+        $eventID = (int)$this->form->getFormField('eventID')->getValue();
+        if ($eventID !== 0) {
             $sql = "UPDATE  wcf1_user_notification_event_to_user
                     SET     mailNotificationType = ?
                     WHERE   userID = ?
@@ -106,7 +154,7 @@ class NotificationUnsubscribeForm extends AbstractForm
             $statement->execute([
                 'none',
                 $this->user->userID,
-                $this->event->eventID,
+                $eventID,
             ]);
         } else {
             $sql = "UPDATE  wcf1_user_notification_event_to_user
@@ -125,9 +173,7 @@ class NotificationUnsubscribeForm extends AbstractForm
             // One-Click unsubscriptions are sent by the recipient's MUA upon clicking a button.
             // No additional information except the URI are available and specifically no user interaction can happen.
             // Just send a lightweight 204 No Content response, instead of kilobytes of HTML to save on resources.
-            \header('HTTP/1.0 204 No Content');
-
-            exit;
+            $this->setPsr7Response(new EmptyResponse());
         } else {
             // redirect to url
             HeaderUtil::delayedRedirect(
@@ -137,17 +183,5 @@ class NotificationUnsubscribeForm extends AbstractForm
 
             exit;
         }
-    }
-
-    #[\Override]
-    public function assignVariables()
-    {
-        parent::assignVariables();
-
-        WCF::getTPL()->assign([
-            'user' => $this->user,
-            'token' => $this->token,
-            'event' => $this->event,
-        ]);
     }
 }
