@@ -7,18 +7,16 @@
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 
-import { dboAction } from "../../../Ajax";
 import * as AjaxStatus from "../../../Ajax/Status";
 import { isPlainObject } from "../../../Core";
 import { getPhrase } from "WoltLabSuite/Core/Language";
 import { innerError } from "../../../Dom/Util";
-import UiDialog from "../../../Ui/Dialog";
-import { StatusNotOk } from "WoltLabSuite/Core/Ajax/Error";
+import AcpUiPackagePrepareInstallation from "./PrepareInstallation";
 import { showErrorMessage } from "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage";
-import { startInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
 import { refreshPackageDatabase as apiRefreshPackageDatabase } from "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase";
 import type { ApiResult } from "WoltLabSuite/Core/Api/Result";
 
+const installation = new AcpUiPackagePrepareInstallation();
 let codeInput: HTMLInputElement;
 
 type InstallationCode = {
@@ -26,16 +24,6 @@ type InstallationCode = {
   password: string;
   username: string;
 };
-
-type Response =
-  | {
-      queueID: number | null;
-      type: "queue";
-    }
-  | {
-      template: string;
-      type: string;
-    };
 
 function detectCode(versionNumber: string): void {
   const value = codeInput.value.trim();
@@ -105,64 +93,16 @@ async function prepareInstallation(data: InstallationCode, versionNumber: string
 
   refreshResult.unwrap();
 
-  let response: Response;
-  try {
-    response = (await dboAction("prepareInstallation", "wcf\\data\\package\\update\\PackageUpdateAction")
-      .payload({
-        packages: {
-          [data.package]: "",
-        },
-        authData: {
-          username: data.username,
-          password: data.password,
-          saveCredentials: false,
-          isStoreCode: true,
-        },
-      })
-      .dispatch()) as Response;
-  } catch (e) {
-    if (e instanceof StatusNotOk) {
-      try {
-        const json = await e.response.clone().json();
-        if (typeof json.message === "string" && json.message.startsWith("Cannot find the package '")) {
-          codeInput.value = "";
-          innerError(codeInput, getPhrase("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }));
-
-          return;
-        }
-      } catch {
-        throw e;
-      }
-    }
-
-    throw e;
-  }
-
-  if ("queueID" in response) {
-    if (response.queueID === null) {
+  switch (await installation.startFromStoreCode(data)) {
+    case "nothingToDo":
       codeInput.value = "";
-
       innerError(codeInput, getPhrase("wcf.acp.package.error.uniqueAlreadyInstalled"));
-    } else {
-      void startInstallation(response.queueID);
-    }
-  } else if ("template" in response) {
-    UiDialog.open(
-      {
-        _dialogSetup() {
-          return {
-            id: "quickInstallationError",
-            options: {
-              title: getPhrase("wcf.global.error.title"),
-            },
-            source: null,
-          };
-        },
-      },
-      response.template,
-    );
-  } else {
-    throw new Error("Unreachable");
+      break;
+
+    case "unknownPackage":
+      codeInput.value = "";
+      innerError(codeInput, getPhrase("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }));
+      break;
   }
 }
 

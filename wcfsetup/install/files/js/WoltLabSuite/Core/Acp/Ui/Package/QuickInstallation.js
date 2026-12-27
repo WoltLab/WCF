@@ -6,12 +6,13 @@
  * @copyright 2001-2022 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "../../../Ajax", "../../../Ajax/Status", "../../../Core", "WoltLabSuite/Core/Language", "../../../Dom/Util", "../../../Ui/Dialog", "WoltLabSuite/Core/Ajax/Error", "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage", "WoltLabSuite/Core/Acp/Component/Package/Installation", "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase"], function (require, exports, tslib_1, Ajax_1, AjaxStatus, Core_1, Language_1, Util_1, Dialog_1, Error_1, ErrorMessage_1, Installation_1, RefreshPackageDatabase_1) {
+define(["require", "exports", "tslib", "../../../Ajax/Status", "../../../Core", "WoltLabSuite/Core/Language", "../../../Dom/Util", "./PrepareInstallation", "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage", "WoltLabSuite/Core/Api/Packages/RefreshPackageDatabase"], function (require, exports, tslib_1, AjaxStatus, Core_1, Language_1, Util_1, PrepareInstallation_1, ErrorMessage_1, RefreshPackageDatabase_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
     AjaxStatus = tslib_1.__importStar(AjaxStatus);
-    Dialog_1 = tslib_1.__importDefault(Dialog_1);
+    PrepareInstallation_1 = tslib_1.__importDefault(PrepareInstallation_1);
+    const installation = new PrepareInstallation_1.default();
     let codeInput;
     function detectCode(versionNumber) {
         const value = codeInput.value.trim();
@@ -73,62 +74,15 @@ define(["require", "exports", "tslib", "../../../Ajax", "../../../Ajax/Status", 
             return;
         }
         refreshResult.unwrap();
-        let response;
-        try {
-            response = (await (0, Ajax_1.dboAction)("prepareInstallation", "wcf\\data\\package\\update\\PackageUpdateAction")
-                .payload({
-                packages: {
-                    [data.package]: "",
-                },
-                authData: {
-                    username: data.username,
-                    password: data.password,
-                    saveCredentials: false,
-                    isStoreCode: true,
-                },
-            })
-                .dispatch());
-        }
-        catch (e) {
-            if (e instanceof Error_1.StatusNotOk) {
-                try {
-                    const json = await e.response.clone().json();
-                    if (typeof json.message === "string" && json.message.startsWith("Cannot find the package '")) {
-                        codeInput.value = "";
-                        (0, Util_1.innerError)(codeInput, (0, Language_1.getPhrase)("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }));
-                        return;
-                    }
-                }
-                catch {
-                    throw e;
-                }
-            }
-            throw e;
-        }
-        if ("queueID" in response) {
-            if (response.queueID === null) {
+        switch (await installation.startFromStoreCode(data)) {
+            case "nothingToDo":
                 codeInput.value = "";
                 (0, Util_1.innerError)(codeInput, (0, Language_1.getPhrase)("wcf.acp.package.error.uniqueAlreadyInstalled"));
-            }
-            else {
-                void (0, Installation_1.startInstallation)(response.queueID);
-            }
-        }
-        else if ("template" in response) {
-            Dialog_1.default.open({
-                _dialogSetup() {
-                    return {
-                        id: "quickInstallationError",
-                        options: {
-                            title: (0, Language_1.getPhrase)("wcf.global.error.title"),
-                        },
-                        source: null,
-                    };
-                },
-            }, response.template);
-        }
-        else {
-            throw new Error("Unreachable");
+                break;
+            case "unknownPackage":
+                codeInput.value = "";
+                (0, Util_1.innerError)(codeInput, (0, Language_1.getPhrase)("wcf.acp.package.error.incompatibleStoreProduct", { versionNumber }));
+                break;
         }
     }
     function setup(versionNumber) {

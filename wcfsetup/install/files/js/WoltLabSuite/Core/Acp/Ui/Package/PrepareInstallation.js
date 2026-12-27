@@ -1,12 +1,12 @@
 /**
- * Prepares the installation of a package and starts it. Prompts for the
+ * Prepares the installation or update of packages and starts it. Prompts for the
  * authentication credentials on rejection and reports conflicting packages.
  *
  * @author      Alexander Ebert
  * @copyright   2001-2026 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/Core/Component/Dialog", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/Acp/Component/Package/Installation"], function (require, exports, tslib_1, Ajax_1, Dialog_1, Util_1, Language_1, Installation_1) {
+define(["require", "exports", "tslib", "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage", "WoltLabSuite/Core/Acp/Component/Package/Installation", "WoltLabSuite/Core/Api/Packages/PreparePackages", "WoltLabSuite/Core/Component/Dialog", "WoltLabSuite/Core/Dom/Util", "WoltLabSuite/Core/Language"], function (require, exports, tslib_1, ErrorMessage_1, Installation_1, PreparePackages_1, Dialog_1, Util_1, Language_1) {
     "use strict";
     Util_1 = tslib_1.__importDefault(Util_1);
     class AcpUiPackagePrepareInstallation {
@@ -22,45 +22,91 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
          * or there was nothing to install.
          */
         async startMultiple(packages, redirectLocation) {
+            const outcome = await this.#prepare("install", packages);
+            if (outcome.type !== "queue") {
+                return false;
+            }
+            void (0, Installation_1.startInstallation)(outcome.queueId, { redirectLocation });
+            return true;
+        }
+        /**
+         * Prepares the installation of the package of a StoreCode from the official
+         * package servers and starts it. The caller is responsible for reporting
+         * `nothingToDo` and `unknownPackage`.
+         */
+        async startFromStoreCode(storeCode) {
+            const outcome = await this.#prepare("install", { [storeCode.package]: "" }, storeCode);
+            if (outcome.type === "queue") {
+                void (0, Installation_1.startInstallation)(outcome.queueId);
+            }
+            return outcome.type;
+        }
+        /**
+         * Prepares the update of installed packages and starts it, see `startMultiple()`.
+         */
+        async startUpdate(packages) {
+            const outcome = await this.#prepare("update", packages);
+            if (outcome.type !== "queue") {
+                return false;
+            }
+            void (0, Installation_1.startInstallation)(outcome.queueId, { isUpdate: true });
+            return true;
+        }
+        async #prepare(action, packages, storeCode) {
             if (this.#pending) {
                 throw new Error("There is already a pending installation.");
             }
             this.#pending = true;
+            const isStoreCode = storeCode !== undefined;
             let authData = undefined;
+            if (isStoreCode) {
+                const { password, username } = storeCode;
+                authData = { isStoreCode, password, saveCredentials: false, username };
+            }
             let credentialsDialog = undefined;
             try {
                 while (true) {
-                    let response;
+                    let result;
                     try {
-                        response = await this.#prepare(packages, authData);
+                        result = await (0, PreparePackages_1.preparePackages)(action, packages, authData);
                     }
                     finally {
                         credentialsDialog?.close();
                         credentialsDialog = undefined;
                     }
                     // The request was aborted by leaving the page.
-                    if (response === undefined) {
-                        return false;
+                    if (result === undefined) {
+                        return { type: "aborted" };
                     }
+                    if (!result.ok) {
+                        if (result.error.param === "unknownPackage" && isStoreCode) {
+                            return { type: "unknownPackage" };
+                        }
+                        if (result.error.param === "unknownPackage" || result.error.param === "preparation") {
+                            (0, ErrorMessage_1.showErrorMessage)(result.error.code);
+                            return { type: "aborted" };
+                        }
+                    }
+                    const response = result.unwrap();
                     switch (response.type) {
-                        case "authorizationRequired" /* ResponseType.AuthorizationRequired */: {
+                        case "authorizationRequired": {
                             const credentials = await this.#promptCredentials(response.template);
                             if (credentials === undefined) {
-                                return false;
+                                return { type: "aborted" };
                             }
-                            authData = credentials.authData;
+                            // The retry must not fall back to unofficial package servers.
+                            authData = { ...credentials.authData, isStoreCode };
                             credentialsDialog = credentials.dialog;
                             break;
                         }
-                        case "conflict" /* ResponseType.Conflict */:
+                        case "conflict":
                             await this.#showConflict(response.template);
-                            return false;
-                        case "queue" /* ResponseType.Queue */:
+                            return { type: "aborted" };
+                        case "queue":
                             if (response.queueID === null) {
-                                return false;
+                                return { type: "nothingToDo" };
                             }
-                            void (0, Installation_1.startInstallation)(response.queueID, { redirectLocation });
-                            return true;
+                            return { queueId: response.queueID, type: "queue" };
                         default:
                             throw new Error("Unexpected response type");
                     }
@@ -69,15 +115,6 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
             finally {
                 this.#pending = false;
             }
-        }
-        async #prepare(packages, authData) {
-            const payload = { packages };
-            if (authData !== undefined) {
-                payload.authData = authData;
-            }
-            return (await (0, Ajax_1.dboAction)("prepareInstallation", "wcf\\data\\package\\update\\PackageUpdateAction")
-                .payload(payload)
-                .dispatch());
         }
         /**
          * Resolves with the submitted credentials and their dialog, which stays open
@@ -104,6 +141,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
         #getAuthData(dialog, packageUpdateServerID) {
             const usernameInput = dialog.content.querySelector("#packageUpdateServerUsername");
             const passwordInput = dialog.content.querySelector("#packageUpdateServerPassword");
+            // The option is only available to users who can edit package servers.
             const saveCredentials = dialog.content.querySelector("#packageUpdateServerSaveCredentials");
             Util_1.default.innerError(usernameInput, false);
             Util_1.default.innerError(passwordInput, false);
@@ -120,7 +158,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax", "WoltLabSuite/C
             return {
                 packageUpdateServerID,
                 password,
-                saveCredentials: saveCredentials.checked,
+                saveCredentials: saveCredentials?.checked ?? false,
                 username,
             };
         }

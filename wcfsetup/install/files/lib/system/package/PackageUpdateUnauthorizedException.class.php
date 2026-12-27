@@ -40,7 +40,7 @@ final class PackageUpdateUnauthorizedException extends UserException
         }
 
         if ($requiresPaidUpgrade) {
-            return WCF::getTPL()->render('wcf', 'packageUpdateUnauthorizedPaidUpgrade', [
+            return WCF::getTPL()->render('wcf', 'shared_packageUpdateUnauthorizedPaidUpgrade', [
                 'packageName' => $this->packageUpdateVersion['packageName'],
                 'pluginStoreFileID' => $this->packageUpdateVersion['pluginStoreFileID'],
             ]);
@@ -57,7 +57,7 @@ final class PackageUpdateUnauthorizedException extends UserException
             }
 
             if ($hasOnlyTrustedServers) {
-                return WCF::getTPL()->render('wcf', 'packageUpdateUnauthorizedPurchaseRequired', [
+                return WCF::getTPL()->render('wcf', 'shared_packageUpdateUnauthorizedPurchaseRequired', [
                     'packageName' => $this->packageUpdateVersion['packageName'],
                     'pluginStoreFileID' => $this->packageUpdateVersion['pluginStoreFileID'],
                 ]);
@@ -66,7 +66,7 @@ final class PackageUpdateUnauthorizedException extends UserException
 
         return WCF::getTPL()->render(
             'wcf',
-            'packageUpdateUnauthorized',
+            'shared_packageUpdateUnauthorized',
             [
                 'authInsufficient' => $authInsufficient,
                 'packageUpdateVersion' => $this->packageUpdateVersion,

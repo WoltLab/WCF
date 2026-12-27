@@ -1,5 +1,5 @@
 /**
- * Prepares the installation of a package and starts it. Prompts for the
+ * Prepares the installation or update of packages and starts it. Prompts for the
  * authentication credentials on rejection and reports conflicting packages.
  *
  * @author      Alexander Ebert
@@ -7,46 +7,39 @@
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 
-import { dboAction } from "WoltLabSuite/Core/Ajax";
+import { showErrorMessage } from "WoltLabSuite/Core/Acp/Component/Package/ErrorMessage";
+import { startInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
+import { Action, AuthData, preparePackages, Response } from "WoltLabSuite/Core/Api/Packages/PreparePackages";
+import type { ApiResult } from "WoltLabSuite/Core/Api/Result";
 import { dialogFactory } from "WoltLabSuite/Core/Component/Dialog";
 import DomUtil from "WoltLabSuite/Core/Dom/Util";
 import type WoltlabCoreDialogElement from "WoltLabSuite/Core/Element/woltlab-core-dialog";
 import { getPhrase } from "WoltLabSuite/Core/Language";
-import { startInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
-
-const enum ResponseType {
-  AuthorizationRequired = "authorizationRequired",
-  Conflict = "conflict",
-  Queue = "queue",
-}
-
-type ResponsePrepareInstallation =
-  | {
-      template: string;
-      type: ResponseType.AuthorizationRequired;
-    }
-  | {
-      template: string;
-      type: ResponseType.Conflict;
-    }
-  | {
-      queueID: number | null;
-      type: ResponseType.Queue;
-    };
-
-type AuthData = {
-  packageUpdateServerID: number;
-  password: string;
-  saveCredentials: boolean;
-  username: string;
-};
 
 type Credentials = {
-  authData: AuthData;
+  authData: Omit<AuthData, "isStoreCode">;
   dialog: WoltlabCoreDialogElement;
 };
 
 type RedirectLocation = "license";
+
+type StoreCode = {
+  package: string;
+  password: string;
+  username: string;
+};
+
+/**
+ * `aborted` includes conflicts and errors that have already been shown to the user.
+ */
+type Outcome =
+  | {
+      type: "aborted" | "nothingToDo" | "unknownPackage";
+    }
+  | {
+      queueId: number;
+      type: "queue";
+    };
 
 class AcpUiPackagePrepareInstallation {
   #pending = false;
@@ -63,52 +56,111 @@ class AcpUiPackagePrepareInstallation {
    * or there was nothing to install.
    */
   async startMultiple(packages: Record<string, string>, redirectLocation?: RedirectLocation): Promise<boolean> {
+    const outcome = await this.#prepare("install", packages);
+    if (outcome.type !== "queue") {
+      return false;
+    }
+
+    void startInstallation(outcome.queueId, { redirectLocation });
+
+    return true;
+  }
+
+  /**
+   * Prepares the installation of the package of a StoreCode from the official
+   * package servers and starts it. The caller is responsible for reporting
+   * `nothingToDo` and `unknownPackage`.
+   */
+  async startFromStoreCode(storeCode: StoreCode): Promise<Outcome["type"]> {
+    const outcome = await this.#prepare("install", { [storeCode.package]: "" }, storeCode);
+    if (outcome.type === "queue") {
+      void startInstallation(outcome.queueId);
+    }
+
+    return outcome.type;
+  }
+
+  /**
+   * Prepares the update of installed packages and starts it, see `startMultiple()`.
+   */
+  async startUpdate(packages: Record<string, string>): Promise<boolean> {
+    const outcome = await this.#prepare("update", packages);
+    if (outcome.type !== "queue") {
+      return false;
+    }
+
+    void startInstallation(outcome.queueId, { isUpdate: true });
+
+    return true;
+  }
+
+  async #prepare(action: Action, packages: Record<string, string>, storeCode?: StoreCode): Promise<Outcome> {
     if (this.#pending) {
       throw new Error("There is already a pending installation.");
     }
 
     this.#pending = true;
 
+    const isStoreCode = storeCode !== undefined;
     let authData: AuthData | undefined = undefined;
+    if (isStoreCode) {
+      const { password, username } = storeCode;
+      authData = { isStoreCode, password, saveCredentials: false, username };
+    }
+
     let credentialsDialog: WoltlabCoreDialogElement | undefined = undefined;
     try {
       while (true) {
-        let response: ResponsePrepareInstallation | undefined;
+        let result: ApiResult<Response> | undefined;
         try {
-          response = await this.#prepare(packages, authData);
+          result = await preparePackages(action, packages, authData);
         } finally {
           credentialsDialog?.close();
           credentialsDialog = undefined;
         }
 
         // The request was aborted by leaving the page.
-        if (response === undefined) {
-          return false;
+        if (result === undefined) {
+          return { type: "aborted" };
         }
 
+        if (!result.ok) {
+          if (result.error.param === "unknownPackage" && isStoreCode) {
+            return { type: "unknownPackage" };
+          }
+
+          if (result.error.param === "unknownPackage" || result.error.param === "preparation") {
+            showErrorMessage(result.error.code);
+
+            return { type: "aborted" };
+          }
+        }
+
+        const response = result.unwrap();
+
         switch (response.type) {
-          case ResponseType.AuthorizationRequired: {
+          case "authorizationRequired": {
             const credentials = await this.#promptCredentials(response.template);
             if (credentials === undefined) {
-              return false;
+              return { type: "aborted" };
             }
 
-            authData = credentials.authData;
+            // The retry must not fall back to unofficial package servers.
+            authData = { ...credentials.authData, isStoreCode };
             credentialsDialog = credentials.dialog;
             break;
           }
 
-          case ResponseType.Conflict:
+          case "conflict":
             await this.#showConflict(response.template);
-            return false;
+            return { type: "aborted" };
 
-          case ResponseType.Queue:
+          case "queue":
             if (response.queueID === null) {
-              return false;
+              return { type: "nothingToDo" };
             }
 
-            void startInstallation(response.queueID, { redirectLocation });
-            return true;
+            return { queueId: response.queueID, type: "queue" };
 
           default:
             throw new Error("Unexpected response type");
@@ -117,20 +169,6 @@ class AcpUiPackagePrepareInstallation {
     } finally {
       this.#pending = false;
     }
-  }
-
-  async #prepare(
-    packages: Record<string, string>,
-    authData: AuthData | undefined,
-  ): Promise<ResponsePrepareInstallation | undefined> {
-    const payload: Record<string, unknown> = { packages };
-    if (authData !== undefined) {
-      payload.authData = authData;
-    }
-
-    return (await dboAction("prepareInstallation", "wcf\\data\\package\\update\\PackageUpdateAction")
-      .payload(payload)
-      .dispatch()) as ResponsePrepareInstallation | undefined;
   }
 
   /**
@@ -161,10 +199,14 @@ class AcpUiPackagePrepareInstallation {
     });
   }
 
-  #getAuthData(dialog: WoltlabCoreDialogElement, packageUpdateServerID: number): AuthData | undefined {
+  #getAuthData(
+    dialog: WoltlabCoreDialogElement,
+    packageUpdateServerID: number,
+  ): Omit<AuthData, "isStoreCode"> | undefined {
     const usernameInput = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerUsername")!;
     const passwordInput = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerPassword")!;
-    const saveCredentials = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerSaveCredentials")!;
+    // The option is only available to users who can edit package servers.
+    const saveCredentials = dialog.content.querySelector<HTMLInputElement>("#packageUpdateServerSaveCredentials");
 
     DomUtil.innerError(usernameInput, false);
     DomUtil.innerError(passwordInput, false);
@@ -184,7 +226,7 @@ class AcpUiPackagePrepareInstallation {
     return {
       packageUpdateServerID,
       password,
-      saveCredentials: saveCredentials.checked,
+      saveCredentials: saveCredentials?.checked ?? false,
       username,
     };
   }

@@ -3,6 +3,7 @@
 namespace wcf\system\package;
 
 use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\RequestOptions;
 use wcf\data\package\Package;
@@ -11,7 +12,6 @@ use wcf\data\package\update\PackageUpdate;
 use wcf\data\package\update\server\PackageUpdateServer;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\exception\NamedUserException;
-use wcf\system\exception\SystemException;
 use wcf\system\io\HttpFactory;
 use wcf\system\package\exception\IncoherentUpdatePath;
 use wcf\system\package\exception\UnknownUpdatePath;
@@ -300,8 +300,8 @@ final class PackageInstallationScheduler
      *
      * @param mixed[] $packageUpdateVersions
      * @return  string      tmp filename of a downloaded package
+     * @throws  NamedUserException
      * @throws  PackageUpdateUnauthorizedException
-     * @throws  SystemException
      */
     private function downloadPackage(string $package, array $packageUpdateVersions, bool $validateInstallInstructions = false): string
     {
@@ -368,11 +368,16 @@ final class PackageInstallationScheduler
                     $this->packageUpdateServers[$packageUpdateVersion['packageUpdateServerID']],
                     $packageUpdateVersion
                 );
+            } catch (TransferException $e) {
+                throw new NamedUserException(WCF::getLanguage()->getDynamicVariable(
+                    'wcf.acp.package.error.downloadFailed',
+                    ['__downloadPackage' => $package]
+                ) . ' (' . $e->getMessage() . ')', 0, $e);
             }
 
             // check response
             if ($response->getStatusCode() !== 200) {
-                throw new SystemException(WCF::getLanguage()->getDynamicVariable(
+                throw new NamedUserException(WCF::getLanguage()->getDynamicVariable(
                     'wcf.acp.package.error.downloadFailed',
                     ['__downloadPackage' => $package]
                 ) . ' (' . $response->getBody() . ')');
@@ -391,7 +396,7 @@ final class PackageInstallationScheduler
             if ($validateInstallInstructions) {
                 $installInstructions = $archive->getInstallInstructions();
                 if ($installInstructions === []) {
-                    throw new SystemException("Package '" . $archive->getLocalizedPackageInfo('packageName') . "' (" . $archive->getPackageInfo('name') . ") does not contain valid installation instructions.");
+                    throw new NamedUserException("Package '" . $archive->getLocalizedPackageInfo('packageName') . "' (" . $archive->getPackageInfo('name') . ") does not contain valid installation instructions.");
                 }
             }
 
@@ -813,7 +818,8 @@ final class PackageInstallationScheduler
      * @param string $currentVersion current package version
      * @param string $newVersion new package version
      * @return array<string, string> list of update steps (old version => new version, old version => new version, ...)
-     * @throws  SystemException
+     * @throws  IncoherentUpdatePath
+     * @throws  UnknownUpdatePath
      */
     private function findShortestUpdateThread(string $package, array $fromversions, string $currentVersion, string $newVersion): array
     {

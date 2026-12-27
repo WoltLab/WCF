@@ -48,10 +48,12 @@
 		<dd><input type="{if $updateServer->requiresLicense()}text{else}password{/if}" id="packageUpdateServerPassword" value="" class="long"></dd>
 	</dl>
 	
-	<dl>
-		<dt></dt>
-		<dd><label><input type="checkbox" id="packageUpdateServerSaveCredentials" value="1"> {lang}wcf.acp.package.update.saveCredentials{/lang}</label></dd>
-	</dl>
+	{if $__wcf->session->hasPermission('admin.configuration.package.canEditServer')}
+		<dl>
+			<dt></dt>
+			<dd><label><input type="checkbox" id="packageUpdateServerSaveCredentials" value="1"> {lang}wcf.acp.package.update.saveCredentials{/lang}</label></dd>
+		</dl>
+	{/if}
 </section>
 
 <div class="formSubmit">
