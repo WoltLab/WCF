@@ -14,31 +14,36 @@ use wcf\util\DOMUtil;
  */
 final class HtmlOutputNodeNormalizer
 {
-    public function normalize(\DOMXPath $xpath): void
+    public function normalize(\DOMDocument $document): void
     {
-        $this->normalizeBr($xpath);
+        // The other steps apply to elements that contain a `<br>`.
+        if ($document->getElementsByTagName('br')->item(0) === null) {
+            $this->reduceSubsequentHr($document);
 
-        $candidates = $this->getPossibleSpacerParagraphs($xpath);
+            return;
+        }
+
+        $this->normalizeBr($document);
+
+        $candidates = $this->getPossibleSpacerParagraphs($document);
         $this->reduceSpacerParagraphs($candidates);
 
-        $this->stripMarkerOnBr($xpath);
+        $this->stripMarkerOnBr($document);
 
-        $this->reduceSubsequentHr($xpath);
-        $this->reduceBrInEmptyParagraph($xpath);
-        $this->reduceSubsequentEmptyParagraphs($xpath);
-        $this->reduceSubsequentBr($xpath);
+        $this->reduceSubsequentHr($document);
+        $this->reduceBrInEmptyParagraph($document);
+        $this->reduceSubsequentEmptyParagraphs($document);
+        $this->reduceSubsequentBr($document);
     }
 
     /**
      * @return list<\DOMElement>
      */
-    private function getPossibleSpacerParagraphs(\DOMXPath $xpath): array
+    private function getPossibleSpacerParagraphs(\DOMDocument $document): array
     {
         $paragraphs = [];
 
-        foreach ($xpath->query('//p') as $p) {
-            \assert($p instanceof \DOMElement);
-
+        foreach (DOMUtil::getElements($document, 'p') as $p) {
             if ($p->childNodes->length === 1) {
                 $child = $p->childNodes->item(0);
                 if ($child->nodeName === 'br') {
@@ -99,11 +104,9 @@ final class HtmlOutputNodeNormalizer
         }
     }
 
-    private function normalizeBr(\DOMXPath $xpath): void
+    private function normalizeBr(\DOMDocument $document): void
     {
-        foreach ($xpath->query('//br') as $br) {
-            \assert($br instanceof \DOMElement);
-
+        foreach (DOMUtil::getElements($document, 'br') as $br) {
             $this->unwrapBr($br);
             $this->removeTrailingBr($br);
         }
@@ -158,25 +161,21 @@ final class HtmlOutputNodeNormalizer
         }
     }
 
-    private function stripMarkerOnBr(\DOMXPath $xpath): void
+    private function stripMarkerOnBr(\DOMDocument $document): void
     {
-        foreach ($xpath->query(".//br[@data-cke-filler='true']") as $br) {
-            \assert($br instanceof \DOMElement);
-            $br->removeAttribute("data-cke-filler");
+        foreach (DOMUtil::getElements($document, 'br') as $br) {
+            if ($br->getAttribute('data-cke-filler') === 'true') {
+                $br->removeAttribute('data-cke-filler');
+            }
         }
     }
 
     /**
      * Reduces multiple subsequent <hr> into a single <hr>.
      */
-    private function reduceSubsequentHr(\DOMXPath $xpath): void
+    private function reduceSubsequentHr(\DOMDocument $document): void
     {
-        /** @var list<\DOMElement> */
-        $elements = [];
-        foreach ($xpath->query(".//hr") as $hr) {
-            \assert($hr instanceof \DOMElement);
-            $elements[] = $hr;
-        }
+        $elements = DOMUtil::getElements($document, 'hr');
 
         for ($i = 0, $length = \count($elements); $i < $length; $i++) {
             $hr = $elements[$i];
@@ -206,11 +205,9 @@ final class HtmlOutputNodeNormalizer
     /**
      * Reduce multiple <br> inside a <p> if they are the only children.
      */
-    private function reduceBrInEmptyParagraph(\DOMXPath $xpath): void
+    private function reduceBrInEmptyParagraph(\DOMDocument $document): void
     {
-        foreach ($xpath->query(".//p") as $paragraph) {
-            \assert($paragraph instanceof \DOMElement);
-
+        foreach (DOMUtil::getElements($document, 'p') as $paragraph) {
             $foundBrs = [];
             foreach ($paragraph->childNodes as $child) {
                 if ($child instanceof \DOMElement && $child->tagName === 'br') {
@@ -233,15 +230,9 @@ final class HtmlOutputNodeNormalizer
     /**
      * Reduces multiple empty paragraphs into a single one.
      */
-    private function reduceSubsequentEmptyParagraphs(\DOMXPath $xpath): void
+    private function reduceSubsequentEmptyParagraphs(\DOMDocument $document): void
     {
-        /** @var list<\DOMElement> */
-        $elements = [];
-        foreach ($xpath->query(".//p") as $paragraph) {
-            \assert($paragraph instanceof \DOMElement);
-
-            $elements[] = $paragraph;
-        }
+        $elements = DOMUtil::getElements($document, 'p');
 
         for ($i = 0, $length = \count($elements); $i < $length; $i++) {
             $paragraph = $elements[$i];
@@ -287,14 +278,9 @@ final class HtmlOutputNodeNormalizer
     /**
      * Reduces more than three subsequent <br>.
      */
-    private function reduceSubsequentBr(\DOMXPath $xpath): void
+    private function reduceSubsequentBr(\DOMDocument $document): void
     {
-        /** @var list<\DOMElement> */
-        $elements = [];
-        foreach ($xpath->query(".//br") as $br) {
-            \assert($br instanceof \DOMElement);
-            $elements[] = $br;
-        }
+        $elements = DOMUtil::getElements($document, 'br');
 
         for ($i = 0, $length = \count($elements); $i < $length; $i++) {
             $br = $elements[$i];

@@ -93,7 +93,9 @@ final class DOMUtil
     }
 
     /**
-     * Returns a non-live collection of elements.
+     * Returns a non-live collection of elements. Prefer it over the live collection
+     * whenever the document is modified while iterating over the elements, because
+     * any change forces PHP 8.6 to look up the current position from the start.
      *
      * @return list<\DOMElement>
      */

@@ -123,14 +123,14 @@ class HtmlOutputNodeProcessor extends AbstractHtmlNodeProcessor
             $this->invokeHtmlNode(new HtmlOutputUnfurlUrlNode());
         }
 
-        new HtmlOutputNodeNormalizer()->normalize($this->getXPath());
+        new HtmlOutputNodeNormalizer()->normalize($this->getDocument());
 
         // dynamic node handlers
         $this->invokeNodeHandlers('wcf\system\html\output\node\HtmlOutputNode', ['woltlab-metacode']);
 
         if ($this->outputType !== 'text/html') {
             // convert `<p>...</p>` into `...<br><br>`
-            foreach ($this->getXPath()->query('//p') as $paragraph) {
+            foreach (DOMUtil::getElements($this->getDocument(), 'p') as $paragraph) {
                 $isLastNode = true;
                 $sibling = $paragraph;
                 while ($sibling = $sibling->nextSibling) {
@@ -162,7 +162,7 @@ class HtmlOutputNodeProcessor extends AbstractHtmlNodeProcessor
             }
             // Add a whitespace before and after each `<wcfNode-*>`.
             // This is necessary to avoid concatenation with neighbouring text.
-            foreach ($this->getXPath()->query('//*') as $childNode) {
+            foreach (DOMUtil::getElements($this->getDocument(), '*') as $childNode) {
                 if (!\str_starts_with($childNode->nodeName, 'wcfNode-')) {
                     continue;
                 }
@@ -194,7 +194,7 @@ class HtmlOutputNodeProcessor extends AbstractHtmlNodeProcessor
 
                 // insert a trailing newline for certain elements, such as `<br>` or `<li>`
                 foreach (self::$plainTextNewlineTags as $tagName) {
-                    foreach ($this->getXPath()->query("//{$tagName}") as $element) {
+                    foreach (DOMUtil::getElements($this->getDocument(), $tagName) as $element) {
                         $newline = $this->getDocument()->createTextNode("\n");
                         $element->parentNode->insertBefore($newline, $element->nextSibling);
                         DOMUtil::removeNode($element, true);
@@ -202,7 +202,7 @@ class HtmlOutputNodeProcessor extends AbstractHtmlNodeProcessor
                 }
 
                 // remove all other elements
-                foreach ($this->getXPath()->query('//*') as $element) {
+                foreach (DOMUtil::getElements($this->getDocument(), '*') as $element) {
                     DOMUtil::removeNode($element, true);
                 }
             }
@@ -302,6 +302,11 @@ class HtmlOutputNodeProcessor extends AbstractHtmlNodeProcessor
      */
     protected function wrapEmojis(): void
     {
+        // Checking the entire text at once avoids visiting every text node.
+        if (\preg_match(self::EMOJI_CANDIDATE_PATTERN, $this->getDocument()->textContent) !== 1) {
+            return;
+        }
+
         $nodes = [];
         foreach ($this->getXPath()->query('//text()') as $node) {
             \assert($node instanceof \DOMText);
@@ -392,18 +397,11 @@ class HtmlOutputNodeProcessor extends AbstractHtmlNodeProcessor
             return;
         }
 
-        /** @var list<\DOMElement> */
-        $elementsWithStyles = [];
-        foreach ($this->getXPath()->query("//*[@style]") as $element) {
-            \assert($element instanceof \DOMElement);
-            $elementsWithStyles[] = $element;
-        }
+        foreach (DOMUtil::getElements($this->getDocument(), '*') as $element) {
+            if (!$element->hasAttribute("style")) {
+                continue;
+            }
 
-        if ($elementsWithStyles === []) {
-            return;
-        }
-
-        foreach ($elementsWithStyles as $element) {
             $style = $element->getAttribute("style");
             $values = \array_map(
                 static fn(string $value) => StringUtil::trim($value),
