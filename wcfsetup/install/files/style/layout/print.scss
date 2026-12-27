@@ -1,5 +1,10 @@
 /* print version */
 @media print {
+	/* The canvas and form controls would remain dark otherwise. */
+	html {
+		color-scheme: light !important;
+	}
+
 	/** reset font colors, backgrounds and shadows **/
 	*,
 	::after,
@@ -29,15 +34,42 @@
 	.formSubmit,
 	.formBuilder__submit,
 	.tabMenu > ul > li:not(.active),
-	
-	.showMore, 
-	
+	.showMore,
+	.skipLink,
+	.button,
+	.toggleButton,
+	.codeBoxHeader button,
+	.dropdownMenu,
+	.balloonTooltip,
+	.popover,
+	.popoverContainer,
+	.dialog,
+	.dialogOverlay,
+	.snackbarContainer,
+	.pageFooterStickyNotice,
+	.messageShareButtons,
+	.entry__navigation,
+	woltlab-core-pagination,
+	woltlab-core-loading-indicator,
+
+	/* list view, grid view and node tree view */
+	.listView__header,
+	.listView__footer,
+	.listView__selectItem__label,
+	.gridView__filterBar,
+	.gridView__footer,
+	.gridView__selectColumn,
+	.gridView__actionColumn,
+	.nodeTreeView__footer,
+	.nodeTreeView__item__handle,
+	.nodeTreeView__item__buttons,
+
 	/* box layout */
 	.boxesSidebarLeft,
 	.boxesSidebarRight,
 	.boxesFooterBoxes,
 	.boxesFooter,
-	
+
 	/* message layout */
 	.messageFooterButtons,
 	.messageFooterButtonsExtra,
@@ -45,17 +77,39 @@
 	.messageGroupEditLink,
 	#messageQuickReply,
 	.messageAuthor .badgeOnline,
+	.messageListView__item__onlineIndicator,
+	.messageListView__item__contentAuthorIcon,
+	.messageListView__item__specialTrophies,
+	.messageListView__item__userStats,
+	.messageListView__item__userOptions,
+	.wbbThreadQuickReply,
+	.conversationQuickReply,
 
 	/* comment layout */
-	.jsCommentAdd,
-	
+	.commentList__item:has(> .commentAdd),
+	.commentResponseAdd,
+
 	/* user profile */
-	.userProfileCoverPhoto,
+	.userProfileHeader__coverPhotoContainer,
 	.containerListButtonGroup {
 		display: none !important;
 	}
 
 	/** minor optimizations **/
+	html,
+	body,
+	.pageContainer {
+		min-height: 0 !important;
+	}
+
+	/* `screen-lg` applies to print too, its minimum width exceeds the width of a sheet of paper. */
+	.layoutBoundary {
+		max-width: none !important;
+		min-width: 0 !important;
+		padding: 0 !important;
+		width: auto !important;
+	}
+
 	.main {
 		padding: 20px 0;
 	}
@@ -87,12 +141,14 @@
 		}
 	}
 
-	.userProfileUser {
-		position: static !important;
+	/* The avatar overlaps the cover photo, without it the avatar has to reserve its own space. */
+	.userProfileHeader__avatarBorder {
+		position: relative !important;
 	}
 
 	a.externalURL::after {
 		content: " (" attr(href) ")";
+		overflow-wrap: anywhere;
 	}
 
 	.messageList,
@@ -107,6 +163,84 @@
 	.messageSidebar {
 		margin: 0 !important;
 		padding: 0 !important;
+	}
+
+	/* `<woltlab-core-date-time>` appends the full date in print. */
+	.entryCardList__item__meta__time {
+		white-space: normal;
+	}
+
+	/* Block layout allows long messages to break across pages. */
+	.messageListView,
+	.messageListView > .messageListView__item {
+		display: block !important;
+	}
+
+	.messageListView > :not(:last-child) {
+		margin-bottom: 20px !important;
+	}
+
+	/* Reduces the sidebar to a single row above the message, same as on small screens. */
+	.messageListView__item__sidebar {
+		border-right: 0 !important;
+		break-after: avoid;
+		padding-bottom: 0 !important;
+	}
+
+	.messageListView__item__author {
+		flex-direction: row !important;
+		position: static !important;
+		text-align: start !important;
+	}
+
+	.messageListView__item__avatar img {
+		height: 32px !important;
+		width: 32px !important;
+	}
+
+	.messageListView__item__contentAuthorInline {
+		display: inline-flex !important;
+	}
+
+	.messageListView__item__userBadges {
+		margin-top: 0 !important;
+	}
+
+	.codeBox .codeBoxHeader {
+		position: static !important;
+	}
+
+	/* Collapsed content cannot be expanded on paper. */
+	.codeBox.collapsed .codeBoxCode,
+	.quoteBox.collapsed > .quoteBoxContent {
+		display: block !important;
+		max-height: none !important;
+		overflow: visible !important;
+	}
+
+	/* Wrap long lines, because the code cannot be scrolled. */
+	.codeBox .codeBoxCode > code {
+		grid-template-columns: minmax(0, 1fr) !important;
+
+		.codeBoxLine > span {
+			overflow-wrap: anywhere;
+			white-space: pre-wrap !important;
+		}
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		break-after: avoid;
+	}
+
+	img,
+	tr,
+	.unfurlUrlCard {
+		break-inside: avoid;
 	}
 
 	/* see https://bugzilla.mozilla.org/show_bug.cgi?id=939897 */
