@@ -597,7 +597,9 @@ class TemplateEngine extends SingletonFactory
      */
     public function getMetaDataFilename(string $templateName)
     {
-        return $this->getCompileFilePrefix($templateName) . '_' . $templateName . '.meta.php';
+        // The version suffix prevents files in the previous format from being included, because
+        // those start with an `exit` statement.
+        return $this->getCompileFilePrefix($templateName) . '_' . $templateName . '.meta.v2.php';
     }
 
     /**
@@ -1130,32 +1132,13 @@ class TemplateEngine extends SingletonFactory
      */
     protected function getMetaData(string $templateName, string $filename)
     {
-        $contents = @\file_get_contents($filename);
-        if ($contents === false) {
-            return null;
-        }
-
-        // find first newline
-        $position = \strpos($contents, "\n");
-        if ($position === false) {
-            return null;
-        }
-
-        // cut contents
-        $contents = \substr($contents, $position + 1);
-
-        // read serializes data
         try {
-            $data = \unserialize($contents);
-
-            if (!\is_array($data)) {
-                return null;
-            }
-        } catch (\Throwable $e) {
+            $data = @include($filename);
+        } catch (\Throwable) {
             return null;
         }
 
-        return $data;
+        return \is_array($data) ? $data : null;
     }
 
     /**

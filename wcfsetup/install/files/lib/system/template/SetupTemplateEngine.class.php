@@ -32,6 +32,6 @@ class SetupTemplateEngine extends TemplateEngine
     #[\Override]
     public function getMetaDataFilename(string $templateName)
     {
-        return $this->compileDir . 'setup/template/compiled/' . $this->languageID . '_' . $templateName . '.meta.php';
+        return $this->compileDir . 'setup/template/compiled/' . $this->languageID . '_' . $templateName . '.meta.v2.php';
     }
 }

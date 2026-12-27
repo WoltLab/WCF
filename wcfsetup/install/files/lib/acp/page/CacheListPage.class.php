@@ -75,12 +75,12 @@ class CacheListPage extends AbstractPage
         $this->readCacheFiles(
             'template',
             FileUtil::unifyDirSeparator(\WCF_DIR . 'templates/compiled'),
-            new Regex('\.meta\.php$')
+            new Regex('\.meta(\.v\d+)?\.php$')
         );
         $this->readCacheFiles(
             'template',
             FileUtil::unifyDirSeparator(\WCF_DIR . 'acp/templates/compiled'),
-            new Regex('\.meta\.php$')
+            new Regex('\.meta(\.v\d+)?\.php$')
         );
         $this->readCacheFiles('style', FileUtil::unifyDirSeparator(\WCF_DIR . 'style'), null, '(css|json)');
         $this->readCacheFiles(
@@ -114,7 +114,7 @@ class CacheListPage extends AbstractPage
         // get additional file information
         $data = [];
         foreach ($files as $file) {
-            if ($ignore !== null && $ignore->match($file->getPath()) !== 0) {
+            if ($ignore !== null && $ignore->match($file->getPathname()) !== 0) {
                 continue;
             }
 
