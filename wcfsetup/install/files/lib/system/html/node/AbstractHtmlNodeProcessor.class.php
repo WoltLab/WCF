@@ -3,6 +3,7 @@
 namespace wcf\system\html\node;
 
 use wcf\system\html\IHtmlProcessor;
+use wcf\util\DOMUtil;
 
 /**
  * Default implementation for html node processors.
@@ -107,6 +108,10 @@ abstract class AbstractHtmlNodeProcessor implements IHtmlNodeProcessor
      */
     private function maskLineBreaksInsideCode(string $html): string
     {
+        if (!\str_contains($html, '<pre') && !\str_contains($html, '</pre>')) {
+            return $html;
+        }
+
         $segments = \preg_split('~</pre>~s', $html, flags: \PREG_SPLIT_NO_EMPTY);
 
         $html = '';
@@ -367,11 +372,7 @@ abstract class AbstractHtmlNodeProcessor implements IHtmlNodeProcessor
             throw new \UnexpectedValueException("Missing tag name for " . \get_class($htmlNode));
         }
 
-        $elements = [];
-        foreach ($this->getXPath()->query("//{$tagName}") as $element) {
-            /** @var \DOMElement $element */
-            $elements[] = $element;
-        }
+        $elements = DOMUtil::getElements($this->getDocument(), $tagName);
 
         if ($elements !== []) {
             $htmlNode->process($elements, $this);
@@ -393,8 +394,7 @@ abstract class AbstractHtmlNodeProcessor implements IHtmlNodeProcessor
         $skipTags = \array_merge($skipTags, ['html', 'head', 'title', 'meta', 'body', 'link']);
 
         $tags = [];
-        /** @var \DOMElement $tag */
-        foreach ($this->getXPath()->query("//*") as $tag) {
+        foreach ($this->getDocument()->getElementsByTagName('*') as $tag) {
             $tagName = $tag->nodeName;
             if (!isset($tags[$tagName])) {
                 $tags[$tagName] = $tagName;
