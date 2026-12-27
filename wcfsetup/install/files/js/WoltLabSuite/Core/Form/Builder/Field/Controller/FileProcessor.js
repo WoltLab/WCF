@@ -317,12 +317,8 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Language", "WoltLabSui
     }
     exports.FileProcessor = FileProcessor;
     function setThumbnail(element, thumbnail, unbounded = false) {
-        if (unbounded) {
-            element.dataset.previewUrl = thumbnail !== undefined ? thumbnail.link : element.link;
-        }
-        else if (thumbnail !== undefined) {
-            element.thumbnail = thumbnail;
-        }
+        // Setting `unbounded` rebuilds the element, which discards an image set through `element.thumbnail`.
+        element.dataset.previewUrl = thumbnail !== undefined ? thumbnail.link : element.link;
         element.unbounded = unbounded;
     }
     function getValues(fieldId) {
