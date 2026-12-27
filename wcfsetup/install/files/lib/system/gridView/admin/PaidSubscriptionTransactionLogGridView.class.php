@@ -12,6 +12,7 @@ use wcf\data\paid\subscription\transaction\log\PaidSubscriptionTransactionLogLis
 use wcf\event\gridView\admin\PaidSubscriptionTransactionLogGridViewInitialized;
 use wcf\system\cache\builder\PaidSubscriptionCacheBuilder;
 use wcf\system\cache\runtime\UserRuntimeCache;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -44,6 +45,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<PaidSubscriptionTransactionLog, PaidSubscriptionTransactionLogList>
  */
+#[RequiresAcpAuthentication]
 final class PaidSubscriptionTransactionLogGridView extends AbstractGridView
 {
     public function __construct()

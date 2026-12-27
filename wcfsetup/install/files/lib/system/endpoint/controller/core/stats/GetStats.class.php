@@ -11,6 +11,7 @@ use wcf\http\Helper;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\endpoint\GetRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\stat\IStatDailyHandler;
@@ -26,6 +27,7 @@ use wcf\util\DateUtil;
  * @since       6.3
  */
 #[GetRequest('/core/stats')]
+#[RequiresAcpAuthentication]
 final class GetStats implements IController
 {
     #[\Override]

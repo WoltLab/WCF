@@ -9,6 +9,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\DatabaseObjectList;
 use wcf\data\package\PackageCache;
 use wcf\event\gridView\admin\BoxGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -35,6 +36,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<Box, BoxList>
  */
+#[RequiresAcpAuthentication]
 final class BoxGridView extends AbstractGridView
 {
     public function __construct()

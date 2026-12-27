@@ -7,6 +7,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\paid\subscription\L10nPaidSubscriptionList;
 use wcf\data\paid\subscription\PaidSubscription;
 use wcf\event\gridView\admin\PaidSubscriptionGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -33,6 +34,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<PaidSubscription, L10nPaidSubscriptionList>
  */
+#[RequiresAcpAuthentication]
 final class PaidSubscriptionGridView extends AbstractGridView
 {
     public function __construct()

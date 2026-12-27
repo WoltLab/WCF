@@ -6,6 +6,7 @@ use wcf\acp\form\UserOptionCategoryEditForm;
 use wcf\data\user\option\category\L10nUserOptionCategoryList;
 use wcf\data\user\option\category\UserOptionCategory;
 use wcf\event\gridView\admin\UserOptionCategoryGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -26,6 +27,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<UserOptionCategory, L10nUserOptionCategoryList>
  */
+#[RequiresAcpAuthentication]
 final class UserOptionCategoryGridView extends AbstractGridView
 {
     public function __construct()

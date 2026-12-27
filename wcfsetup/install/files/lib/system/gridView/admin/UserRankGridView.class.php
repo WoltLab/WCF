@@ -9,6 +9,7 @@ use wcf\data\user\rank\L10nUserRankList;
 use wcf\data\user\rank\UserRank;
 use wcf\event\gridView\admin\UserRankGridViewInitialized;
 use wcf\system\cache\runtime\FileRuntimeCache;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -35,6 +36,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<UserRank, L10nUserRankList>
  */
+#[RequiresAcpAuthentication]
 final class UserRankGridView extends AbstractGridView
 {
     public function __construct()

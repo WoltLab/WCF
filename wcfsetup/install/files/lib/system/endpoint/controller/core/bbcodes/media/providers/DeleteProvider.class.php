@@ -10,6 +10,7 @@ use wcf\data\bbcode\media\provider\BBCodeMediaProvider;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\WCF;
 
 /**
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[DeleteRequest('/core/bbcodes/media/providers/{id:\d+}')]
+#[RequiresAcpAuthentication]
 final class DeleteProvider implements IController
 {
     #[\Override]

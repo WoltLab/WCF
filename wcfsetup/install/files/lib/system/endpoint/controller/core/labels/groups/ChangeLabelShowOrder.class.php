@@ -11,6 +11,7 @@ use wcf\data\label\LabelEditor;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\label\LabelHandler;
 use wcf\system\showOrder\ShowOrderHandler;
@@ -26,6 +27,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[PostRequest('/core/labels/groups/{id:\d+}/labels/show-order')]
+#[RequiresAcpAuthentication]
 final class ChangeLabelShowOrder implements IController
 {
     #[\Override]

@@ -8,6 +8,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\language\Language;
 use wcf\data\language\LanguageList;
 use wcf\event\gridView\admin\LanguageGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -35,6 +36,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Language, LanguageList>
  */
+#[RequiresAcpAuthentication]
 final class LanguageGridView extends AbstractGridView
 {
     public function __construct()

@@ -5,6 +5,7 @@ namespace wcf\system\gridView\admin;
 use wcf\data\DatabaseObject;
 use wcf\data\DatabaseObjectList;
 use wcf\event\gridView\admin\ExceptionLogGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\Regex;
 use wcf\system\gridView\GridViewColumn;
@@ -26,6 +27,7 @@ use wcf\util\ExceptionLogUtil;
  *
  * @extends AbstractGridView<DatabaseObject, DatabaseObjectList>
  */
+#[RequiresAcpAuthentication]
 final class ExceptionLogGridView extends AbstractGridView
 {
     /**

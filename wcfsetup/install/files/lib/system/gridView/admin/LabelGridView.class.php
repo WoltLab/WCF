@@ -10,6 +10,7 @@ use wcf\data\label\I18nLabelList;
 use wcf\data\label\Label;
 use wcf\event\gridView\admin\LabelGridViewInitialized;
 use wcf\system\cache\builder\LabelCacheBuilder;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -36,6 +37,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Label, I18nLabelList>
  */
+#[RequiresAcpAuthentication]
 final class LabelGridView extends AbstractGridView
 {
     public function __construct()

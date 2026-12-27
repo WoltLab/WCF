@@ -7,6 +7,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\trophy\L10nTrophyList;
 use wcf\data\trophy\Trophy;
 use wcf\event\gridView\admin\TrophyGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -32,6 +33,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<Trophy, L10nTrophyList>
  */
+#[RequiresAcpAuthentication]
 final class TrophyGridView extends AbstractGridView
 {
     public function __construct()

@@ -9,6 +9,7 @@ use wcf\data\user\option\UserOption;
 use wcf\data\user\option\UserOptionList;
 use wcf\event\gridView\admin\UserOptionGridViewInitialized;
 use wcf\system\cache\builder\UserOptionCacheBuilder;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -33,6 +34,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<UserOption, UserOptionList>
  */
+#[RequiresAcpAuthentication]
 final class UserOptionGridView extends AbstractGridView
 {
     public function __construct()

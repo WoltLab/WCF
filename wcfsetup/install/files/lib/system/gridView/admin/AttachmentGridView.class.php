@@ -8,6 +8,7 @@ use wcf\data\attachment\AttachmentList;
 use wcf\data\DatabaseObject;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\event\gridView\admin\AttachmentGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\file\processor\FileProcessor;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
@@ -43,6 +44,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Attachment, AttachmentList>
  */
+#[RequiresAcpAuthentication]
 final class AttachmentGridView extends AbstractGridView
 {
     public function __construct()

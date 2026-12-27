@@ -8,6 +8,7 @@ use wcf\data\reaction\type\L10nReactionTypeList;
 use wcf\data\reaction\type\ReactionType;
 use wcf\event\gridView\admin\ReactionTypeGridViewInitialized;
 use wcf\system\cache\runtime\FileRuntimeCache;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -33,6 +34,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<ReactionType, L10nReactionTypeList>
  */
+#[RequiresAcpAuthentication]
 final class ReactionTypeGridView extends AbstractGridView
 {
     public function __construct()

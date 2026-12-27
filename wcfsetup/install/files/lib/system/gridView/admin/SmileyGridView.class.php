@@ -8,6 +8,7 @@ use wcf\data\DatabaseObjectList;
 use wcf\data\smiley\L10nSmileyList;
 use wcf\data\smiley\Smiley;
 use wcf\data\smiley\SmileyCache;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -34,6 +35,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Smiley, L10nSmileyList>
  */
+#[RequiresAcpAuthentication]
 final class SmileyGridView extends AbstractGridView
 {
     public function __construct()

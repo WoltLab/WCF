@@ -49,7 +49,7 @@ async function getItems(endpoint: string): Promise<Item[]> {
 }
 
 async function saveItems(endpoint: string, values: number[]): Promise<void> {
-  await postObject(`${window.WSC_RPC_API_URL}${endpoint}`, { values });
+  (await postObject(`${window.WSC_RPC_API_URL}${endpoint}`, { values })).unwrap();
 }
 
 function getHtml(items: Item[]): string {

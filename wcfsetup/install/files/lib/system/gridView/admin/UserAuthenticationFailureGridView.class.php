@@ -7,6 +7,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\user\authentication\failure\UserAuthenticationFailure;
 use wcf\data\user\authentication\failure\UserAuthenticationFailureList;
 use wcf\event\gridView\admin\UserAuthenticationFailureGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\renderer\DefaultColumnRenderer;
@@ -31,6 +32,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<UserAuthenticationFailure, UserAuthenticationFailureList>
  */
+#[RequiresAcpAuthentication]
 final class UserAuthenticationFailureGridView extends AbstractGridView
 {
     public function __construct()

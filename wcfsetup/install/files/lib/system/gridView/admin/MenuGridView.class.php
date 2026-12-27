@@ -9,6 +9,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\menu\I18nMenuList;
 use wcf\data\menu\Menu;
 use wcf\event\gridView\admin\MenuGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -37,6 +38,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<Menu, I18nMenuList>
  */
+#[RequiresAcpAuthentication]
 final class MenuGridView extends AbstractGridView
 {
     public function __construct()

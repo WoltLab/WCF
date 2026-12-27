@@ -7,6 +7,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\package\update\server\PackageUpdateServer;
 use wcf\data\package\update\server\PackageUpdateServerList;
 use wcf\event\gridView\admin\PackageUpdateServerGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -37,6 +38,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<PackageUpdateServer, PackageUpdateServerList>
  */
+#[RequiresAcpAuthentication]
 final class PackageUpdateServerGridView extends AbstractGridView
 {
     public function __construct()

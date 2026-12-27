@@ -8,6 +8,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use wcf\acp\page\PackageUpdatePage;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\UserInputException;
 use wcf\system\package\PackageUpdateDispatcher;
 use wcf\system\request\LinkHandler;
@@ -23,6 +24,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[PostRequest('/core/packages/updates/search')]
+#[RequiresAcpAuthentication]
 final class SearchForUpdates implements IController
 {
     #[\Override]

@@ -7,6 +7,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\UserInputException;
 use wcf\system\package\PackageUpdateDispatcher;
 use wcf\system\WCF;
@@ -20,6 +21,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[PostRequest('/core/packages/refresh')]
+#[RequiresAcpAuthentication]
 final class RefreshPackageDatabase implements IController
 {
     #[\Override]

@@ -9,6 +9,7 @@ use wcf\data\category\Category;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 
 /**
@@ -20,6 +21,7 @@ use wcf\system\exception\PermissionDeniedException;
  * @since       6.3
  */
 #[PostRequest("/core/categories/{id:\d+}/enable")]
+#[RequiresAcpAuthentication]
 final class EnableCategory implements IController
 {
     #[\Override]

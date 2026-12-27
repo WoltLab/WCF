@@ -10,6 +10,7 @@ use wcf\data\DatabaseObjectList;
 use wcf\data\media\Media;
 use wcf\data\media\MediaList;
 use wcf\event\gridView\admin\MediaGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\FormBuilderDialogGridViewRowLink;
 use wcf\system\gridView\GridViewColumn;
@@ -46,6 +47,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Media, MediaList>
  */
+#[RequiresAcpAuthentication]
 final class MediaGridView extends AbstractGridView
 {
     public function __construct()

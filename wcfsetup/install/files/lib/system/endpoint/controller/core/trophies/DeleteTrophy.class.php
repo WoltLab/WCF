@@ -10,6 +10,7 @@ use wcf\data\trophy\Trophy;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\WCF;
 
@@ -22,6 +23,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[DeleteRequest("/core/trophies/{id:\d+}")]
+#[RequiresAcpAuthentication]
 final class DeleteTrophy implements IController
 {
     #[\Override]

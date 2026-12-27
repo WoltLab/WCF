@@ -10,6 +10,7 @@ use wcf\data\menu\item\MenuItemAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\WCF;
 
@@ -22,6 +23,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[DeleteRequest("/core/menus/items/{id:\d+}")]
+#[RequiresAcpAuthentication]
 final class DeleteMenuItem implements IController
 {
     #[\Override]

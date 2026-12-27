@@ -9,6 +9,7 @@ use wcf\data\smiley\Smiley;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\WCF;
 
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since 6.2
  */
 #[DeleteRequest("/core/smilies/{id:\d+}")]
+#[RequiresAcpAuthentication]
 final class DeleteSmiley implements IController
 {
     #[\Override]

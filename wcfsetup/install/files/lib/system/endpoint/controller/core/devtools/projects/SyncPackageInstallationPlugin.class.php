@@ -12,6 +12,7 @@ use wcf\http\Helper;
 use wcf\system\devtools\pip\DevtoolsPip;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\WCF;
@@ -26,6 +27,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[PostRequest('/core/devtools/projects/{id:\d+}/sync')]
+#[RequiresAcpAuthentication]
 final class SyncPackageInstallationPlugin implements IController
 {
     #[\Override]

@@ -8,6 +8,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use wcf\data\cronjob\log\CronjobLogBuilder;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\WCF;
 
 /**
@@ -19,6 +20,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[DeleteRequest('/core/cronjobs/logs')]
+#[RequiresAcpAuthentication]
 final class ClearLogs implements IController
 {
     #[\Override]

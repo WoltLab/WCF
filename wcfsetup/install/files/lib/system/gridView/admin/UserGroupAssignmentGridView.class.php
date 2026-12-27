@@ -8,6 +8,7 @@ use wcf\data\user\group\assignment\UserGroupAssignment;
 use wcf\data\user\group\assignment\UserGroupAssignmentList;
 use wcf\data\user\group\UserGroup;
 use wcf\event\gridView\admin\UserGroupAssignmentGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -32,6 +33,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<UserGroupAssignment, UserGroupAssignmentList>
  */
+#[RequiresAcpAuthentication]
 final class UserGroupAssignmentGridView extends AbstractGridView
 {
     public function __construct()

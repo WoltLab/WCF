@@ -11,6 +11,7 @@ use wcf\data\package\update\server\PackageUpdateServer;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\NamedUserException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
@@ -34,6 +35,7 @@ use wcf\util\StringUtil;
  * @phpstan-import-type StackEntry from PackageInstallationScheduler
  */
 #[PostRequest('/core/packages/prepare')]
+#[RequiresAcpAuthentication]
 final class PreparePackages implements IController
 {
     #[\Override]

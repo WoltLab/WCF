@@ -8,6 +8,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use wcf\http\Helper;
 use wcf\system\endpoint\GetRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\search\acp\ACPSearchHandler;
 use wcf\system\WCF;
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[GetRequest('/core/acp/search')]
+#[RequiresAcpAuthentication]
 final class SearchAcp implements IController
 {
     #[\Override]

@@ -10,6 +10,7 @@ use wcf\data\user\group\assignment\UserGroupAssignment;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\WCF;
 
 /**
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[PostRequest("/core/users/groups/assignments/{id:\d+}/disable")]
+#[RequiresAcpAuthentication]
 final class DisableAssignment implements IController
 {
     #[\Override]

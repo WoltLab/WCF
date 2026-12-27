@@ -10,6 +10,7 @@ use wcf\data\style\StyleEditor;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\WCF;
 
 /**
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[PostRequest('/core/styles/{id:\d+}/set-as-default')]
+#[RequiresAcpAuthentication]
 final class SetStyleAsDefault implements IController
 {
     #[\Override]
