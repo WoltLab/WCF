@@ -94,11 +94,6 @@ class BBCode extends CollectionDatabaseObject implements IRouteController
     /**
      * Returns the button label in the active user's language.
      *
-     * The labels are deliberately not part of `BBCodeCacheBuilder`, because the
-     * bbcodes are already read during the bootstrap to merge the permissions,
-     * including requests during the update to 6.3 that precede the creation of
-     * `wcf1_bbcode_l10n`.
-     *
      * @return string
      * @since 5.2
      */

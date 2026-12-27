@@ -7,7 +7,7 @@ use wcf\data\bbcode\BBCodeBuilder;
 use wcf\data\user\group\UserGroup;
 use wcf\data\user\group\UserGroupEditor;
 use wcf\event\bbcode\BBCodeCreated;
-use wcf\system\cache\builder\BBCodeCacheBuilder;
+use wcf\system\cache\eager\BBCodeRowCache;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
 use wcf\system\event\EventHandler;
 use wcf\system\WCF;
@@ -32,7 +32,7 @@ final class CreateBBCode
 
         $this->disallowForEveryone($bbcode);
 
-        BBCodeCacheBuilder::getInstance()->reset();
+        new BBCodeRowCache()->rebuild();
 
         EventHandler::getInstance()->fire(new BBCodeCreated(
             $bbcode,

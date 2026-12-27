@@ -28,7 +28,7 @@
  */
 
 use wcf\data\bbcode\BBCode;
-use wcf\system\cache\builder\BBCodeCacheBuilder;
+use wcf\system\cache\eager\BBCodeRowCache;
 use wcf\system\l10n\L10nLanguageItemSource;
 use wcf\system\l10n\L10nLanguageItemSync;
 use wcf\system\language\LanguageFactory;
@@ -93,5 +93,5 @@ if ($statement->getAffectedRows() > 0) {
     LanguageFactory::getInstance()->deleteLanguageCache();
 }
 
-// Cached bbcodes contain neither `l10nIdentifier` nor the collection.
-BBCodeCacheBuilder::getInstance()->reset();
+// The cache may have been built before `l10nIdentifier` was set.
+new BBCodeRowCache()->rebuild();

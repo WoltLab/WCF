@@ -6,7 +6,7 @@ use wcf\data\bbcode\BBCode;
 use wcf\data\bbcode\BBCodeBuilder;
 use wcf\event\bbcode\BBCodeDeleted;
 use wcf\event\bbcode\BBCodeDeleting;
-use wcf\system\cache\builder\BBCodeCacheBuilder;
+use wcf\system\cache\eager\BBCodeRowCache;
 use wcf\system\event\EventHandler;
 
 /**
@@ -29,7 +29,7 @@ final class DeleteBBCode
 
         BBCodeBuilder::delete($this->bbcode);
 
-        BBCodeCacheBuilder::getInstance()->reset();
+        new BBCodeRowCache()->rebuild();
 
         EventHandler::getInstance()->fire(new BBCodeDeleted($this->bbcode));
     }

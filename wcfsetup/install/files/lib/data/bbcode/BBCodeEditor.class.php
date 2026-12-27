@@ -4,7 +4,7 @@ namespace wcf\data\bbcode;
 
 use wcf\data\DatabaseObjectEditor;
 use wcf\data\IEditableCachedObject;
-use wcf\system\cache\builder\BBCodeCacheBuilder;
+use wcf\system\cache\eager\BBCodeRowCache;
 
 /**
  * Provides functions to edit bbcodes.
@@ -28,6 +28,6 @@ class BBCodeEditor extends DatabaseObjectEditor implements IEditableCachedObject
     #[\Override]
     public static function resetCache()
     {
-        BBCodeCacheBuilder::getInstance()->reset();
+        new BBCodeRowCache()->rebuild();
     }
 }

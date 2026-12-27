@@ -3,6 +3,8 @@
 namespace wcf\data\bbcode\attribute;
 
 use wcf\data\DatabaseObjectEditor;
+use wcf\data\IEditableCachedObject;
+use wcf\system\cache\eager\BBCodeRowCache;
 
 /**
  * Provides functions to edit bbcode attributes.
@@ -14,11 +16,18 @@ use wcf\data\DatabaseObjectEditor;
  *
  * @mixin       BBCodeAttribute
  * @extends DatabaseObjectEditor<BBCodeAttribute>
+ * @implements IEditableCachedObject<BBCodeAttribute>
  */
-class BBCodeAttributeEditor extends DatabaseObjectEditor
+class BBCodeAttributeEditor extends DatabaseObjectEditor implements IEditableCachedObject
 {
     /**
      * @inheritDoc
      */
     public static $baseClass = BBCodeAttribute::class;
+
+    #[\Override]
+    public static function resetCache()
+    {
+        new BBCodeRowCache()->rebuild();
+    }
 }
