@@ -6,12 +6,12 @@ use GuzzleHttp\Psr7\HttpFactory as Psr17Factory;
 use Minishlink\WebPush\MessageSentReport;
 use Minishlink\WebPush\VAPID;
 use Minishlink\WebPush\WebPush;
+use wcf\command\service\worker\ClearServiceWorkers;
 use wcf\data\option\OptionEditor;
 use wcf\data\service\worker\ServiceWorker;
 use wcf\system\io\HttpFactory;
 use wcf\system\registry\RegistryHandler;
 use wcf\system\SingletonFactory;
-use wcf\system\WCF;
 
 /**
  * @author      Olaf Braun
@@ -63,9 +63,7 @@ final class ServiceWorkerHandler extends SingletonFactory
         );
 
         // Previous client keys are no longer valid
-        $sql = "DELETE FROM wcf1_service_worker";
-        $statement = WCF::getDB()->prepare($sql);
-        $statement->execute();
+        new ClearServiceWorkers()();
     }
 
     /**

@@ -7,7 +7,8 @@ use Laminas\Diactoros\Response\TextResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use wcf\data\service\worker\ServiceWorkerEditor;
+use wcf\command\service\worker\DeleteServiceWorker;
+use wcf\command\service\worker\RegisterServiceWorker;
 use wcf\data\service\worker\ServiceWorkerList;
 use wcf\http\Helper;
 use wcf\system\exception\PermissionDeniedException;
@@ -43,14 +44,16 @@ final class RegisterServiceWorkerAction implements RequestHandlerInterface
                 }
                 EOT,
         );
-        $serviceWorkerList = new ServiceWorkerList();
-        $serviceWorkerList->getConditionBuilder()->add('userID = ?', [WCF::getUser()->userID]);
         if ($parameters["remove"] === true) {
+            $serviceWorkerList = new ServiceWorkerList();
+            $serviceWorkerList->getConditionBuilder()->add('userID = ?', [WCF::getUser()->userID]);
             $serviceWorkerList->getConditionBuilder()->add('endpoint = ?', [$parameters['endpoint']]);
             $serviceWorkerList->getConditionBuilder()->add('publicKey = ?', [$parameters['publicKey']]);
             $serviceWorkerList->getConditionBuilder()->add('authToken = ?', [$parameters['authToken']]);
-            $serviceWorkerList->readObjectIDs();
-            ServiceWorkerEditor::deleteAll($serviceWorkerList->getObjectIDs());
+            $serviceWorkerList->readObjects();
+            foreach ($serviceWorkerList as $serviceWorker) {
+                new DeleteServiceWorker($serviceWorker)();
+            }
 
             return new EmptyResponse();
         }
@@ -60,28 +63,22 @@ final class RegisterServiceWorkerAction implements RequestHandlerInterface
             return new TextResponse('Unsupported', 400);
         }
 
-        $serviceWorkerList->readObjects();
-
-        // Check if this service worker is already registered.
-        foreach ($serviceWorkerList as $serviceWorker) {
-            if ($serviceWorker->endpoint === $parameters['endpoint']) {
-                // Update existing service worker
-                $editor = new ServiceWorkerEditor($serviceWorker);
-                $editor->update([
-                    'publicKey' => $parameters['publicKey'],
-                    'authToken' => $parameters['authToken'],
-                    'contentEncoding' => $parameters['contentEncoding'],
-                ]);
-                return new EmptyResponse();
-            }
+        // Real subscriptions never exceed the length of the database columns.
+        if (
+            \strlen($parameters['endpoint']) > 65535
+            || \strlen($parameters['publicKey']) > 88
+            || \strlen($parameters['authToken']) > 24
+        ) {
+            return new TextResponse('Unsupported', 400);
         }
-        ServiceWorkerEditor::fastCreate([
-            'userID' => WCF::getUser()->userID,
-            'endpoint' => $parameters['endpoint'],
-            'publicKey' => $parameters['publicKey'],
-            'authToken' => $parameters['authToken'],
-            'contentEncoding' => $parameters['contentEncoding'],
-        ]);
+
+        new RegisterServiceWorker(
+            WCF::getUser(),
+            $parameters['endpoint'],
+            $parameters['publicKey'],
+            $parameters['authToken'],
+            $parameters['contentEncoding'],
+        )();
 
         return new EmptyResponse();
     }
