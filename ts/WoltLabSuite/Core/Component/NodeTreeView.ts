@@ -97,7 +97,7 @@ export class NodeTreeView {
       positions[objectId] = objectIds.map((objectId) => parseInt(objectId));
     }
 
-    await postObject(`${window.WSC_RPC_API_URL}${this.#setPositionsEndpoint}`, { positions });
+    (await postObject(`${window.WSC_RPC_API_URL}${this.#setPositionsEndpoint}`, { positions })).unwrap();
 
     this.#hideFooter();
   }

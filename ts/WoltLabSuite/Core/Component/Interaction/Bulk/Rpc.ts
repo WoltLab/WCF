@@ -36,36 +36,52 @@ async function handleRpcInteraction(
   const length = objectIds.length;
   const snackbar = showProgressSnackbar(label, length);
 
-  for (let i = 0; i < length; i++) {
-    if (confirmationType === ConfirmationType.Delete) {
-      await deleteObject(endpoint.replace(/%s/, objectIds[i].toString()));
-    } else {
-      await postObject(
-        endpoint.replace(/%s/, objectIds[i].toString()),
-        confirmationResult.reason ? { reason: confirmationResult.reason } : undefined,
-      );
-    }
+  try {
+    for (let i = 0; i < length; i++) {
+      const objectEndpoint = endpoint.replace(/%s/, objectIds[i].toString());
+      const result =
+        confirmationType === ConfirmationType.Delete
+          ? await deleteObject(objectEndpoint)
+          : await postObject(
+              objectEndpoint,
+              confirmationResult.reason ? { reason: confirmationResult.reason } : undefined,
+            );
 
-    snackbar.setIteration(i + 1);
+      // The requests for the remaining objects would be rejected for the same reason. The
+      // selection is kept to allow the user to repeat the action.
+      if (!result.ok && result.error.code === "acp_reauthentication_required") {
+        result.unwrap();
+      }
 
-    const element = container.querySelector(`[data-object-id="${objectIds[i]}"]`);
-    if (!element) {
-      continue;
-    }
+      snackbar.setIteration(i + 1);
 
-    if (confirmationType === ConfirmationType.Delete) {
-      element.dispatchEvent(
-        new CustomEvent("interaction:remove", {
-          bubbles: true,
-        }),
-      );
-    } else {
-      element.dispatchEvent(
-        new CustomEvent("interaction:invalidate", {
-          bubbles: true,
-        }),
-      );
+      if (!result.ok) {
+        continue;
+      }
+
+      const element = container.querySelector(`[data-object-id="${objectIds[i]}"]`);
+      if (!element) {
+        continue;
+      }
+
+      if (confirmationType === ConfirmationType.Delete) {
+        element.dispatchEvent(
+          new CustomEvent("interaction:remove", {
+            bubbles: true,
+          }),
+        );
+      } else {
+        element.dispatchEvent(
+          new CustomEvent("interaction:invalidate", {
+            bubbles: true,
+          }),
+        );
+      }
     }
+  } catch (error) {
+    snackbar.element.close();
+
+    throw error;
   }
 
   snackbar.markAsDone();

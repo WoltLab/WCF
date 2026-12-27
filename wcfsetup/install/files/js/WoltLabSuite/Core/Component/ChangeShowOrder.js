@@ -35,7 +35,7 @@ define(["require", "exports", "tslib", "../Api/GetObject", "../Api/PostObject", 
         return (await (0, GetObject_1.getObject)(`${window.WSC_RPC_API_URL}${endpoint}`)).unwrap();
     }
     async function saveItems(endpoint, values) {
-        await (0, PostObject_1.postObject)(`${window.WSC_RPC_API_URL}${endpoint}`, { values });
+        (await (0, PostObject_1.postObject)(`${window.WSC_RPC_API_URL}${endpoint}`, { values })).unwrap();
     }
     function getHtml(items) {
         const list = document.createElement("ol");

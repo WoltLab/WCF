@@ -17,28 +17,40 @@ define(["require", "exports", "WoltLabSuite/Core/Api/DeleteObject", "WoltLabSuit
         }
         const length = objectIds.length;
         const snackbar = (0, Snackbar_1.showProgressSnackbar)(label, length);
-        for (let i = 0; i < length; i++) {
-            if (confirmationType === Confirmation_1.ConfirmationType.Delete) {
-                await (0, DeleteObject_1.deleteObject)(endpoint.replace(/%s/, objectIds[i].toString()));
+        try {
+            for (let i = 0; i < length; i++) {
+                const objectEndpoint = endpoint.replace(/%s/, objectIds[i].toString());
+                const result = confirmationType === Confirmation_1.ConfirmationType.Delete
+                    ? await (0, DeleteObject_1.deleteObject)(objectEndpoint)
+                    : await (0, PostObject_1.postObject)(objectEndpoint, confirmationResult.reason ? { reason: confirmationResult.reason } : undefined);
+                // The requests for the remaining objects would be rejected for the same reason. The
+                // selection is kept to allow the user to repeat the action.
+                if (!result.ok && result.error.code === "acp_reauthentication_required") {
+                    result.unwrap();
+                }
+                snackbar.setIteration(i + 1);
+                if (!result.ok) {
+                    continue;
+                }
+                const element = container.querySelector(`[data-object-id="${objectIds[i]}"]`);
+                if (!element) {
+                    continue;
+                }
+                if (confirmationType === Confirmation_1.ConfirmationType.Delete) {
+                    element.dispatchEvent(new CustomEvent("interaction:remove", {
+                        bubbles: true,
+                    }));
+                }
+                else {
+                    element.dispatchEvent(new CustomEvent("interaction:invalidate", {
+                        bubbles: true,
+                    }));
+                }
             }
-            else {
-                await (0, PostObject_1.postObject)(endpoint.replace(/%s/, objectIds[i].toString()), confirmationResult.reason ? { reason: confirmationResult.reason } : undefined);
-            }
-            snackbar.setIteration(i + 1);
-            const element = container.querySelector(`[data-object-id="${objectIds[i]}"]`);
-            if (!element) {
-                continue;
-            }
-            if (confirmationType === Confirmation_1.ConfirmationType.Delete) {
-                element.dispatchEvent(new CustomEvent("interaction:remove", {
-                    bubbles: true,
-                }));
-            }
-            else {
-                element.dispatchEvent(new CustomEvent("interaction:invalidate", {
-                    bubbles: true,
-                }));
-            }
+        }
+        catch (error) {
+            snackbar.element.close();
+            throw error;
         }
         snackbar.markAsDone();
         container.dispatchEvent(new CustomEvent("interaction:reset-selection"));
