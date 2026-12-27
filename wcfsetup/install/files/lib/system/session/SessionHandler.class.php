@@ -1430,17 +1430,7 @@ final class SessionHandler extends SingletonFactory
 
         $softLimit = self::REAUTHENTICATION_SOFT_LIMIT;
         if ($this->isACP) {
-            $softLimit = self::REAUTHENTICATION_SOFT_LIMIT_ACP;
-
-            // If both the debug mode and the developer tools are enabled the
-            // reauthentication soft limit within the ACP matches the hard limit.
-            //
-            // This allows for a continous access to the ACP and specifically the
-            // developer tools within a single workday without needing to re-login
-            // just because one spent 15 minutes within the IDE.
-            if (\ENABLE_DEBUG_MODE !== 0 && \ENABLE_DEVELOPER_TOOLS !== 0) {
-                $softLimit = self::REAUTHENTICATION_HARD_LIMIT;
-            }
+            $softLimit = $this->getAcpReauthenticationSoftLimit();
         }
 
         // Request a new authentication if the soft limit since the last authentication
@@ -1482,6 +1472,70 @@ final class SessionHandler extends SingletonFactory
         $this->register(self::REAUTHENTICATION_KEY, $data);
 
         return false;
+    }
+
+    /**
+     * Checks whether the user needs to authenticate themselves once again for
+     * the ACP, regardless of whether the active request is an ACP request.
+     *
+     * API requests are processed as frontend requests even if they were sent by a
+     * page of the ACP, `needsReauthentication()` would evaluate the independent
+     * reauthentication of the frontend instead.
+     *
+     * @throws \BadMethodCallException If the current user is a guest.
+     * @see SessionHandler::needsReauthentication()
+     * @since 6.3
+     */
+    public function needsAcpReauthentication(): bool
+    {
+        if ($this->getUser()->isGuest()) {
+            throw new \BadMethodCallException('The current user is a guest.');
+        }
+
+        // Reauthentication for third party authentication is not supported.
+        if ($this->getUser()->authData !== '') {
+            return false;
+        }
+
+        $data = $this->variables['acp'][self::REAUTHENTICATION_KEY] ?? null;
+        if ($data === null) {
+            return true;
+        }
+
+        if ($data['lastAuthentication'] < (\TIME_NOW - self::REAUTHENTICATION_HARD_LIMIT)) {
+            return true;
+        }
+
+        if ($data['lastAuthentication'] < (\TIME_NOW - $this->getAcpReauthenticationSoftLimit())) {
+            // The grace period applies to all requests, because a page that is already open
+            // can follow up on an action with further requests, such as refreshing a list.
+            // It is not extended by these requests to keep it from being prolonged forever.
+            return $data['lastCheck'] < (\TIME_NOW - self::REAUTHENTICATION_GRACE_PERIOD);
+        }
+
+        // Storing the session variables overwrites the changes of concurrent requests,
+        // the accuracy of the last check does not warrant doing this for every request.
+        if ($data['lastCheck'] < (\TIME_NOW - 60)) {
+            $this->variables['acp'][self::REAUTHENTICATION_KEY]['lastCheck'] = \TIME_NOW;
+            $this->variablesChanged = true;
+        }
+
+        return false;
+    }
+
+    private function getAcpReauthenticationSoftLimit(): int
+    {
+        // If both the debug mode and the developer tools are enabled the
+        // reauthentication soft limit within the ACP matches the hard limit.
+        //
+        // This allows for a continous access to the ACP and specifically the
+        // developer tools within a single workday without needing to re-login
+        // just because one spent 15 minutes within the IDE.
+        if (\ENABLE_DEBUG_MODE !== 0 && \ENABLE_DEVELOPER_TOOLS !== 0) {
+            return self::REAUTHENTICATION_HARD_LIMIT;
+        }
+
+        return self::REAUTHENTICATION_SOFT_LIMIT_ACP;
     }
 
     /**
