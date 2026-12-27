@@ -12,6 +12,7 @@ use wcf\data\DatabaseObjectEditor;
  *
  * @mixin   ServiceWorker
  * @extends DatabaseObjectEditor<ServiceWorker>
+ * @deprecated 6.3 use `ServiceWorkerBuilder` with the commands in `wcf\command\service\worker` instead.
  */
 class ServiceWorkerEditor extends DatabaseObjectEditor
 {

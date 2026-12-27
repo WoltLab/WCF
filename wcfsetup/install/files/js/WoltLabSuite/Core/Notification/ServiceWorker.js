@@ -5,13 +5,15 @@
  * @since 6.1
  * @woltlabExcludeBundle tiny
  */
-define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Core/Notification/Handler"], function (require, exports, Backend_1, Handler_1) {
+define(["require", "exports", "tslib", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Core/Core", "WoltLabSuite/Core/Notification/Handler", "WoltLabSuite/Core/User"], function (require, exports, tslib_1, Backend_1, Core_1, Handler_1, User_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.serviceWorkerSupported = serviceWorkerSupported;
     exports.setup = setup;
     exports.registerServiceWorker = registerServiceWorker;
     exports.updateNotificationLastReadTime = updateNotificationLastReadTime;
+    User_1 = tslib_1.__importDefault(User_1);
+    const STORAGE_KEY = (0, Core_1.getStoragePrefix)() + "serviceWorkerUserId";
     let _serviceWorker = null;
     class ServiceWorker {
         #publicKey;
@@ -37,6 +39,11 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Co
         async register() {
             const currentSubscription = await (await this.#serviceWorkerRegistration).pushManager.getSubscription();
             if (currentSubscription && this.#compareApplicationServerKey(currentSubscription)) {
+                // The subscription belongs to the browser and outlives the session, it could
+                // have been registered for a different user.
+                if (!this.#isRegisteredForActiveUser()) {
+                    await this.#sendRequest(currentSubscription);
+                }
                 return;
             }
             await this.unsubscribe(currentSubscription);
@@ -54,6 +61,15 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Co
             if (subscription) {
                 await this.#sendRequest(subscription, true);
                 await subscription.unsubscribe();
+            }
+        }
+        #isRegisteredForActiveUser() {
+            try {
+                return window.localStorage.getItem(STORAGE_KEY) === User_1.default.userId.toString();
+            }
+            catch {
+                // storage is unavailable
+                return false;
             }
         }
         #compareApplicationServerKey(subscription) {
@@ -79,6 +95,12 @@ define(["require", "exports", "WoltLabSuite/Core/Ajax/Backend", "WoltLabSuite/Co
                 })
                     .disableLoadingIndicator()
                     .fetchAsResponse();
+                if (remove) {
+                    window.localStorage.removeItem(STORAGE_KEY);
+                }
+                else {
+                    window.localStorage.setItem(STORAGE_KEY, User_1.default.userId.toString());
+                }
             }
             catch {
                 // ignore registration errors

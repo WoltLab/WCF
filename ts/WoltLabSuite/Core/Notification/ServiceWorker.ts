@@ -7,7 +7,11 @@
  */
 
 import { prepareRequest } from "WoltLabSuite/Core/Ajax/Backend";
+import { getStoragePrefix } from "WoltLabSuite/Core/Core";
 import { updateLastRequestTimestamp } from "WoltLabSuite/Core/Notification/Handler";
+import User from "WoltLabSuite/Core/User";
+
+const STORAGE_KEY = getStoragePrefix() + "serviceWorkerUserId";
 
 let _serviceWorker: ServiceWorker | null = null;
 
@@ -39,6 +43,11 @@ class ServiceWorker {
   async register(): Promise<void> {
     const currentSubscription = await (await this.#serviceWorkerRegistration).pushManager.getSubscription();
     if (currentSubscription && this.#compareApplicationServerKey(currentSubscription)) {
+      // The subscription belongs to the browser and outlives the session, it could
+      // have been registered for a different user.
+      if (!this.#isRegisteredForActiveUser()) {
+        await this.#sendRequest(currentSubscription);
+      }
       return;
     }
     await this.unsubscribe(currentSubscription);
@@ -59,6 +68,15 @@ class ServiceWorker {
     if (subscription) {
       await this.#sendRequest(subscription, true);
       await subscription.unsubscribe();
+    }
+  }
+
+  #isRegisteredForActiveUser(): boolean {
+    try {
+      return window.localStorage.getItem(STORAGE_KEY) === User.userId.toString();
+    } catch {
+      // storage is unavailable
+      return false;
     }
   }
 
@@ -87,6 +105,12 @@ class ServiceWorker {
         })
         .disableLoadingIndicator()
         .fetchAsResponse();
+
+      if (remove) {
+        window.localStorage.removeItem(STORAGE_KEY);
+      } else {
+        window.localStorage.setItem(STORAGE_KEY, User.userId.toString());
+      }
     } catch {
       // ignore registration errors
     }

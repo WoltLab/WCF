@@ -2,8 +2,8 @@
 
 namespace wcf\system\background\job;
 
+use wcf\command\service\worker\DeleteServiceWorker;
 use wcf\data\service\worker\ServiceWorker;
-use wcf\data\service\worker\ServiceWorkerEditor;
 use wcf\data\style\Style;
 use wcf\data\user\notification\UserNotification;
 use wcf\data\user\User;
@@ -124,7 +124,7 @@ final class ServiceWorkerDeliveryBackgroundJob extends AbstractUniqueBackgroundJ
             if ($report->isSubscriptionExpired()) {
                 // Only a 404/410 tells us that the subscription is gone for good, any other
                 // failure can be transient and must not drop a valid subscription.
-                new ServiceWorkerEditor($serviceWorker)->delete();
+                new DeleteServiceWorker($serviceWorker)();
             }
         } finally {
             SessionHandler::getInstance()->changeUser($user, true);

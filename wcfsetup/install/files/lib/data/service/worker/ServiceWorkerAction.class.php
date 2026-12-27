@@ -11,6 +11,7 @@ use wcf\data\AbstractDatabaseObjectAction;
  * @since       6.1
  *
  * @extends AbstractDatabaseObjectAction<ServiceWorker, ServiceWorkerEditor>
+ * @deprecated 6.3 use `ServiceWorkerBuilder` with the commands in `wcf\command\service\worker` instead.
  */
 class ServiceWorkerAction extends AbstractDatabaseObjectAction
 {
