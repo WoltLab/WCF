@@ -9,9 +9,12 @@ use wcf\system\form\builder\exception\InvalidFormFieldValue;
 use wcf\system\form\builder\field\AbstractFormField;
 use wcf\system\form\builder\field\IAttributeFormField;
 use wcf\system\form\builder\field\ICensorshipFormField;
+use wcf\system\form\builder\field\IMultipleFormField;
 use wcf\system\form\builder\field\TCensorshipFormField;
 use wcf\system\form\builder\field\TDefaultIdFormField;
 use wcf\system\form\builder\field\TInputAttributeFormField;
+use wcf\system\form\builder\field\TMultipleFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
 use wcf\system\form\builder\IFormDocument;
 use wcf\system\form\builder\IObjectTypeFormNode;
 use wcf\system\form\builder\TObjectTypeFormNode;
@@ -33,11 +36,13 @@ use wcf\util\ArrayUtil;
 final class TagFormField extends AbstractFormField implements
     IAttributeFormField,
     ICensorshipFormField,
+    IMultipleFormField,
     IObjectTypeFormNode
 {
     use TCensorshipFormField;
     use TInputAttributeFormField;
     use TDefaultIdFormField;
+    use TMultipleFormField;
     use TObjectTypeFormNode;
 
     /**
@@ -50,11 +55,36 @@ final class TagFormField extends AbstractFormField implements
      */
     protected $templateName = 'shared_tagFormField';
 
+    private bool $restricted = false;
+
     public function __construct()
     {
         $this->description('wcf.tagging.tags.description');
         $this->label('wcf.tagging.tags');
         $this->censorship();
+        $this->multiple();
+    }
+
+    /**
+     * Sets whether the input only offers existing tags instead of accepting arbitrary values.
+     *
+     * This only affects the input element, the existence of the submitted tags must be validated separately.
+     *
+     * @since 6.3
+     */
+    public function restricted(bool $restricted = true): static
+    {
+        $this->restricted = $restricted;
+
+        return $this;
+    }
+
+    /**
+     * @since 6.3
+     */
+    public function isRestricted(): bool
+    {
+        return $this->restricted;
     }
 
     #[\Override]
@@ -144,8 +174,35 @@ final class TagFormField extends AbstractFormField implements
     #[\Override]
     public function validate()
     {
-        $value = $this->getValue();
-        if (\is_array($value) && $value !== []) {
+        $value = $this->getValue() ?? [];
+        $count = \count($value);
+
+        if ($this->isRequired() && $count === 0) {
+            $this->addValidationError(new FormFieldValidationError('empty'));
+        } elseif ($count < $this->getMinimumMultiples()) {
+            $this->addValidationError(new FormFieldValidationError(
+                'minimumMultiples',
+                'wcf.form.field.itemList.error.minimumMultiples',
+                [
+                    'minimumCount' => $this->getMinimumMultiples(),
+                    'count' => $count,
+                ]
+            ));
+        } elseif (
+            $this->getMaximumMultiples() !== IMultipleFormField::NO_MAXIMUM_MULTIPLES
+            && $count > $this->getMaximumMultiples()
+        ) {
+            $this->addValidationError(new FormFieldValidationError(
+                'maximumMultiples',
+                'wcf.form.field.itemList.error.maximumMultiples',
+                [
+                    'maximumCount' => $this->getMaximumMultiples(),
+                    'count' => $count,
+                ]
+            ));
+        }
+
+        if ($value !== []) {
             $this->validateCensorship(\implode(', ', $value));
         }
 

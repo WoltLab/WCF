@@ -14,7 +14,9 @@
 				ajax: {
 					className: 'wcf\\data\\tag\\TagAction'
 				},
+				maxItems: {$field->getMaximumMultiples()},
 				maxLength: {TAGGING_MAX_TAG_LENGTH},
+				restricted: {if $field->isRestricted()}true{else}false{/if},
 				submitFieldName: '{unsafe:$field->getPrefixedId()|encodeJS}[]'
 			}
 		);

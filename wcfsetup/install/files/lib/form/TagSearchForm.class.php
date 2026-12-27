@@ -3,17 +3,19 @@
 namespace wcf\form;
 
 use Laminas\Diactoros\Response\RedirectResponse;
-use wcf\data\language\Language;
 use wcf\data\tag\Tag;
-use wcf\system\exception\UserInputException;
+use wcf\page\CombinedTaggedPage;
 use wcf\page\SearchPage;
+use wcf\system\form\builder\field\language\ContentLanguageFormField;
+use wcf\system\form\builder\field\tag\TagFormField;
+use wcf\system\form\builder\field\validation\FormFieldValidationError;
+use wcf\system\form\builder\field\validation\FormFieldValidator;
 use wcf\system\language\LanguageFactory;
 use wcf\system\request\LinkHandler;
 use wcf\system\tagging\TagCloud;
 use wcf\system\tagging\TagEngine;
 use wcf\system\view\component\ContentInteractionTabsComponent;
 use wcf\system\WCF;
-use wcf\util\ArrayUtil;
 
 /**
  * Shows the tag search form.
@@ -22,19 +24,11 @@ use wcf\util\ArrayUtil;
  * @copyright   2001-2026 WoltLab GmbH
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since       5.2
+ *
+ * @extends AbstractFormBuilderForm<null>
  */
-class TagSearchForm extends AbstractCaptchaForm
+class TagSearchForm extends AbstractFormBuilderForm
 {
-    /**
-     * @var Language[]
-     */
-    public $availableContentLanguages = [];
-
-    /**
-     * @var ?int
-     */
-    public $languageID;
-
     /**
      * @inheritDoc
      */
@@ -46,116 +40,96 @@ class TagSearchForm extends AbstractCaptchaForm
     public $neededPermissions = ['user.tag.canViewTag'];
 
     /**
-     * @var ?TagCloud
+     * @var Tag[]
      */
-    public $tagCloud;
-
-    /**
-     * @var string[]|null
-     */
-    public $tagNames;
-
-    /**
-     * @var Tag[]|null
-     */
-    public $tags;
+    private array $matchingTags = [];
 
     #[\Override]
-    public function readParameters()
+    protected function createForm(): void
     {
-        parent::readParameters();
+        parent::createForm();
 
-        $this->availableContentLanguages = LanguageFactory::getInstance()->getContentLanguages();
+        $this->form->appendChildren([
+            ContentLanguageFormField::create()
+                ->required()
+                ->value($this->getPreselectedLanguageID()),
+            TagFormField::create('tagNames')
+                ->description(null)
+                ->required()
+                ->restricted()
+                ->maximumMultiples(\SEARCH_MAX_COMBINED_TAGS)
+                ->censorship(false)
+                ->addValidator(new FormFieldValidator('unknownTags', $this->validateTags(...))),
+        ]);
     }
 
-    #[\Override]
-    public function readFormParameters()
+    private function getPreselectedLanguageID(): ?int
     {
-        parent::readFormParameters();
-
-        if (isset($_POST['languageID'])) {
-            $this->languageID = \intval($_POST['languageID']);
-        }
-        if (isset($_POST['tagNames']) && \is_array($_POST['tagNames'])) {
-            $this->tagNames = ArrayUtil::trim($_POST['tagNames']);
-        }
-    }
-
-    #[\Override]
-    public function validate()
-    {
-        parent::validate();
-
-        if ($this->languageID !== null) {
-            if (!\in_array($this->languageID, LanguageFactory::getInstance()->getContentLanguageIDs(), true)) {
-                throw new UserInputException('languageID');
+        $languageIDs = LanguageFactory::getInstance()->getContentLanguageIDs();
+        foreach ([WCF::getLanguage()->languageID, LanguageFactory::getInstance()->getDefaultLanguageID()] as $languageID) {
+            if (\in_array($languageID, $languageIDs, true)) {
+                return $languageID;
             }
         }
 
-        if ($this->tagNames === null || $this->tagNames === []) {
-            throw new UserInputException('tags');
-        }
+        return $languageIDs[0] ?? null;
+    }
 
-        $this->tags = TagEngine::getInstance()->getTagsByName($this->tagNames, $this->languageID);
-        if (\count($this->tagNames) !== \count($this->tags)) {
-            WCF::getTPL()->assign(
+    private function validateTags(TagFormField $field): void
+    {
+        $tagNames = \array_unique($field->getValue());
+
+        $languageField = $field->getDocument()->getFormField('languageID');
+        \assert($languageField instanceof ContentLanguageFormField);
+
+        // Tags of content without a language are stored using the default language.
+        $languageID = $languageField->isAvailable()
+            ? $languageField->getValue()
+            : LanguageFactory::getInstance()->getDefaultLanguageID();
+
+        $this->matchingTags = TagEngine::getInstance()->getTagsByName($tagNames, $languageID);
+        if (\count($tagNames) !== \count($this->matchingTags)) {
+            $field->addValidationError(new FormFieldValidationError(
                 'unknownTags',
-                \array_diff($this->tagNames, \array_map(
-                    static function (Tag $tag) {
-                        return $tag->getTitle();
-                    },
-                    $this->tags
-                ))
-            );
-            throw new UserInputException('tags', 'unknownTags');
+                'wcf.tagging.tags.error.unknownTags',
+                [
+                    'unknownTags' => \array_diff(
+                        $tagNames,
+                        \array_map(static fn(Tag $tag) => $tag->getTitle(), $this->matchingTags)
+                    ),
+                ]
+            ));
         }
     }
 
     #[\Override]
-    public function readData()
+    public function save(): void
     {
-        if ($_POST === []) {
-            $this->languageID = WCF::getLanguage()->languageID;
-        }
+        AbstractForm::save();
 
-        parent::readData();
-
-        if ($this->hasPsr7Response()) {
-            return;
-        }
-
-        $this->tagCloud = new TagCloud();
+        $this->saved();
     }
 
     #[\Override]
-    public function save()
+    public function saved(): void
     {
-        parent::save();
-
-        $tagIDs = '';
-        foreach ($this->tags as $tag) {
-            if (!empty($tagIDs)) {
-                $tagIDs .= '&';
-            }
-            $tagIDs .= 'tagIDs[]=' . $tag->tagID;
-        }
+        AbstractForm::saved();
 
         $this->setPsr7Response(new RedirectResponse(
-            LinkHandler::getInstance()->getLink('CombinedTagged', [], $tagIDs),
+            LinkHandler::getInstance()->getControllerLink(CombinedTaggedPage::class, [
+                'tagIDs' => \array_column($this->matchingTags, 'tagID'),
+            ]),
             303
         ));
     }
 
     #[\Override]
-    public function assignVariables()
+    public function assignVariables(): void
     {
         parent::assignVariables();
 
         WCF::getTPL()->assign([
-            'availableContentLanguages' => $this->availableContentLanguages,
-            'languageID' => $this->languageID ?: 0,
-            'tags' => $this->tagCloud->getTags(),
-            'tagNames' => $this->tagNames,
+            'tags' => new TagCloud()->getTags(),
             'contentInteractionTabsComponent' => $this->getContentInteractionTabsComponent(),
         ]);
     }
