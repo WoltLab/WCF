@@ -6,6 +6,7 @@ use wcf\acp\form\BBCodeMediaProviderEditForm;
 use wcf\data\bbcode\media\provider\BBCodeMediaProvider;
 use wcf\data\bbcode\media\provider\BBCodeMediaProviderList;
 use wcf\event\gridView\admin\BBCodeMediaProviderGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -28,6 +29,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<BBCodeMediaProvider, BBCodeMediaProviderList>
  */
+#[RequiresAcpAuthentication]
 final class BBCodeMediaProviderGridView extends AbstractGridView
 {
     public function __construct()

@@ -10,6 +10,7 @@ use wcf\data\trophy\TrophyCache;
 use wcf\data\user\trophy\UserTrophy;
 use wcf\data\user\trophy\UserTrophyList;
 use wcf\event\gridView\admin\UserTrophyGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\form\builder\field\SelectFormField;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
@@ -40,6 +41,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<UserTrophy, UserTrophyList>
  */
+#[RequiresAcpAuthentication]
 final class UserTrophyGridView extends AbstractGridView
 {
     public function __construct()

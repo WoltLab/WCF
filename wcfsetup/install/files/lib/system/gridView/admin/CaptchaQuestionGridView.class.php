@@ -6,6 +6,7 @@ use wcf\acp\form\CaptchaQuestionEditForm;
 use wcf\data\captcha\question\CaptchaQuestion;
 use wcf\data\captcha\question\L10nCaptchaQuestionList;
 use wcf\event\gridView\admin\CaptchaQuestionGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -29,6 +30,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<CaptchaQuestion, L10nCaptchaQuestionList>
  */
+#[RequiresAcpAuthentication]
 final class CaptchaQuestionGridView extends AbstractGridView
 {
     public function __construct()

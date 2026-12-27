@@ -10,6 +10,7 @@ use wcf\data\IObjectTreeNode;
 use wcf\data\object\type\ObjectType;
 use wcf\system\category\CategoryHandler;
 use wcf\system\category\ICategoryType;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\InvalidObjectTypeException;
 use wcf\system\interaction\admin\CategoryInteractions;
 use wcf\system\interaction\Divider;
@@ -26,6 +27,7 @@ use wcf\system\nodeTreeView\AbstractNodeTreeView;
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since       6.3
  */
+#[RequiresAcpAuthentication]
 class CategoryNodeTreeView extends AbstractNodeTreeView
 {
     private ?ObjectType $objectType = null;

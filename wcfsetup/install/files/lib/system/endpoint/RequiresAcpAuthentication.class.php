@@ -12,6 +12,9 @@ use wcf\system\WCF;
  * from the ACP, therefore checking the permissions alone does not enforce the
  * reauthentication.
  *
+ * Grid views, list views and node tree views support the attribute too, it applies
+ * when they are requested through the API.
+ *
  * The attribute is not inherited by child classes.
  *
  * @author      Alexander Ebert

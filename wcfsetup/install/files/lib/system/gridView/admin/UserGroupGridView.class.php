@@ -8,6 +8,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\user\group\I18nUserGroupList;
 use wcf\data\user\group\UserGroup;
 use wcf\event\gridView\admin\UserGroupGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -34,6 +35,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<UserGroup, I18nUserGroupList>
  */
+#[RequiresAcpAuthentication]
 final class UserGroupGridView extends AbstractGridView
 {
     public function __construct()

@@ -7,6 +7,7 @@ use wcf\acp\page\ACPSessionLogPage;
 use wcf\data\acp\session\log\ACPSessionLog;
 use wcf\data\acp\session\log\ACPSessionLogList;
 use wcf\event\gridView\admin\ACPSessionLogGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -32,6 +33,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<ACPSessionLog, ACPSessionLogList>
  */
+#[RequiresAcpAuthentication]
 final class ACPSessionLogGridView extends AbstractGridView
 {
     public function __construct()

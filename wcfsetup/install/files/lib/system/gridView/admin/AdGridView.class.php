@@ -6,6 +6,7 @@ use wcf\acp\form\AdEditForm;
 use wcf\data\ad\Ad;
 use wcf\data\ad\AdList;
 use wcf\event\gridView\admin\AdGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -31,6 +32,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<Ad, AdList>
  */
+#[RequiresAcpAuthentication]
 final class AdGridView extends AbstractGridView
 {
     public function __construct()

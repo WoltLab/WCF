@@ -8,6 +8,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\label\group\L10nLabelGroupList;
 use wcf\data\label\group\LabelGroup;
 use wcf\event\gridView\admin\LabelGroupGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -34,6 +35,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<LabelGroup, L10nLabelGroupList>
  */
+#[RequiresAcpAuthentication]
 final class LabelGroupGridView extends AbstractGridView
 {
     public function __construct()

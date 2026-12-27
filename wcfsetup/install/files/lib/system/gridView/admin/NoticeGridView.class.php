@@ -5,6 +5,7 @@ namespace wcf\system\gridView\admin;
 use wcf\acp\form\NoticeEditForm;
 use wcf\data\notice\Notice;
 use wcf\data\notice\NoticeList;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -29,6 +30,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<Notice, NoticeList>
  */
+#[RequiresAcpAuthentication]
 final class NoticeGridView extends AbstractGridView
 {
     public function __construct()

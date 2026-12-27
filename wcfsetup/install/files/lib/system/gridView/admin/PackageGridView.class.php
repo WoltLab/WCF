@@ -7,6 +7,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\package\I18nPackageList;
 use wcf\data\package\Package;
 use wcf\event\gridView\admin\PackageGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -36,6 +37,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Package, I18nPackageList>
  */
+#[RequiresAcpAuthentication]
 class PackageGridView extends AbstractGridView
 {
     public function __construct()
