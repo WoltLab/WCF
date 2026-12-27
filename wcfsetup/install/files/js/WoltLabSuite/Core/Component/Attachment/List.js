@@ -40,6 +40,7 @@ define(["require", "exports", "tslib", "./Entry", "../Ckeditor/Event", "../Messa
                 uploadButton.insertAdjacentElement("afterend", fileList);
             }
         }
+        fileList.classList.add("fileList--sortable");
         new sortablejs_1.default(fileList, {
             direction: "vertical",
             dragClass: ".fileList__item",

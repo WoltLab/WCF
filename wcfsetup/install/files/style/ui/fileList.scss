@@ -184,7 +184,7 @@ woltlab-core-file img {
 }
 
 @media (hover: hover) {
-	.fileList__item__file:hover {
+	.fileList--sortable .fileList__item__file:hover {
 		cursor: move;
 	}
 }

@@ -20,6 +20,7 @@ import {
 import { clearPreviousErrors } from "WoltLabSuite/Core/Component/File/Upload";
 import { setFieldError } from "WoltLabSuite/Core/Form/Builder/Field/Error";
 import { confirmationFactory } from "WoltLabSuite/Core/Component/Confirmation";
+import Sortable from "sortablejs";
 
 type FileId = string;
 const fileProcessors = new Map<FileId, FileProcessor>();
@@ -53,6 +54,7 @@ export class FileProcessor {
     hideDeleteButton: boolean = false,
     thumbnailSize?: string,
     extraButtons: ExtraButton[] = [],
+    sortable: boolean = false,
   ) {
     this.#fieldId = fieldId;
     this.#useBigPreview = useBigPreview;
@@ -94,7 +96,31 @@ export class FileProcessor {
       this.#registerFile(element, element.parentElement, false);
     });
 
+    if (sortable) {
+      this.#setupSorting();
+    }
+
     fileProcessors.set(fieldId, this);
+  }
+
+  #setupSorting(): void {
+    const fileList = this.#container.querySelector<HTMLElement>(".fileList")!;
+    fileList.classList.add("fileList--sortable");
+
+    new Sortable(fileList, {
+      draggable: ".fileList__item",
+      ghostClass: "fileList__item--ghost",
+      handle: ".fileList__item__file",
+      animation: 150,
+      fallbackOnBody: true,
+      onEnd: (event) => {
+        if (event.oldIndex === event.newIndex) {
+          return;
+        }
+
+        notifyValueChange(this.#fieldId, this.values);
+      },
+    });
   }
 
   get classPrefix(): string {
@@ -396,20 +422,18 @@ export class FileProcessor {
   }
 
   get values(): undefined | number | Set<number> {
-    if (this.#singleFileUpload) {
-      const input = this.#container.querySelector<HTMLInputElement>('input[type="hidden"]');
-      if (input === null) {
-        return undefined;
-      }
-
-      return parseInt(input.value);
-    }
-
-    return new Set(
-      Array.from(this.#container.querySelectorAll<HTMLInputElement>('input[type="hidden"]')).map((input) =>
-        parseInt(input.value),
+    // The container also holds the hidden input of the uploader token.
+    const inputs = Array.from(
+      this.#container.querySelectorAll<HTMLInputElement>(
+        '.fileList input[type="hidden"], .fileUpload__preview input[type="hidden"]',
       ),
     );
+
+    if (this.#singleFileUpload) {
+      return inputs.length === 0 ? undefined : parseInt(inputs[0].value);
+    }
+
+    return new Set(inputs.map((input) => parseInt(input.value)));
   }
 }
 

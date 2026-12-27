@@ -4,7 +4,7 @@
  * @license   GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since     6.1
  */
-define(["require", "exports", "tslib", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/Api/Files/DeleteFile", "WoltLabSuite/Core/Dom/Change/Listener", "WoltLabSuite/Core/Component/File/Helper", "WoltLabSuite/Core/Component/File/Upload", "WoltLabSuite/Core/Form/Builder/Field/Error", "WoltLabSuite/Core/Component/Confirmation"], function (require, exports, tslib_1, Language_1, DeleteFile_1, Listener_1, Helper_1, Upload_1, Error_1, Confirmation_1) {
+define(["require", "exports", "tslib", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/Api/Files/DeleteFile", "WoltLabSuite/Core/Dom/Change/Listener", "WoltLabSuite/Core/Component/File/Helper", "WoltLabSuite/Core/Component/File/Upload", "WoltLabSuite/Core/Form/Builder/Field/Error", "WoltLabSuite/Core/Component/Confirmation", "sortablejs"], function (require, exports, tslib_1, Language_1, DeleteFile_1, Listener_1, Helper_1, Upload_1, Error_1, Confirmation_1, sortablejs_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.FileProcessor = void 0;
@@ -12,6 +12,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Language", "WoltLabSui
     exports.registerCallback = registerCallback;
     exports.unregisterCallback = unregisterCallback;
     Listener_1 = tslib_1.__importDefault(Listener_1);
+    sortablejs_1 = tslib_1.__importDefault(sortablejs_1);
     const fileProcessors = new Map();
     const callbacks = new Map();
     class FileProcessor {
@@ -27,7 +28,7 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Language", "WoltLabSui
         #thumbnailSize;
         #extraButtons;
         #uploadResolve;
-        constructor(fieldId, singleFileUpload = false, useBigPreview = false, simpleReplace = false, hideDeleteButton = false, thumbnailSize, extraButtons = []) {
+        constructor(fieldId, singleFileUpload = false, useBigPreview = false, simpleReplace = false, hideDeleteButton = false, thumbnailSize, extraButtons = [], sortable = false) {
             this.#fieldId = fieldId;
             this.#useBigPreview = useBigPreview;
             this.#singleFileUpload = singleFileUpload;
@@ -59,7 +60,27 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Language", "WoltLabSui
             this.#container.querySelectorAll("woltlab-core-file").forEach((element) => {
                 this.#registerFile(element, element.parentElement, false);
             });
+            if (sortable) {
+                this.#setupSorting();
+            }
             fileProcessors.set(fieldId, this);
+        }
+        #setupSorting() {
+            const fileList = this.#container.querySelector(".fileList");
+            fileList.classList.add("fileList--sortable");
+            new sortablejs_1.default(fileList, {
+                draggable: ".fileList__item",
+                ghostClass: "fileList__item--ghost",
+                handle: ".fileList__item__file",
+                animation: 150,
+                fallbackOnBody: true,
+                onEnd: (event) => {
+                    if (event.oldIndex === event.newIndex) {
+                        return;
+                    }
+                    notifyValueChange(this.#fieldId, this.values);
+                },
+            });
         }
         get classPrefix() {
             return this.#useBigPreview ? "fileUpload__preview__" : "fileList__";
@@ -305,14 +326,12 @@ define(["require", "exports", "tslib", "WoltLabSuite/Core/Language", "WoltLabSui
             }
         }
         get values() {
+            // The container also holds the hidden input of the uploader token.
+            const inputs = Array.from(this.#container.querySelectorAll('.fileList input[type="hidden"], .fileUpload__preview input[type="hidden"]'));
             if (this.#singleFileUpload) {
-                const input = this.#container.querySelector('input[type="hidden"]');
-                if (input === null) {
-                    return undefined;
-                }
-                return parseInt(input.value);
+                return inputs.length === 0 ? undefined : parseInt(inputs[0].value);
             }
-            return new Set(Array.from(this.#container.querySelectorAll('input[type="hidden"]')).map((input) => parseInt(input.value)));
+            return new Set(inputs.map((input) => parseInt(input.value)));
         }
     }
     exports.FileProcessor = FileProcessor;

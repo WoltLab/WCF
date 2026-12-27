@@ -63,6 +63,7 @@ export function setup(editorId: string): void {
     }
   }
 
+  fileList.classList.add("fileList--sortable");
   new Sortable(fileList, {
     direction: "vertical",
     dragClass: ".fileList__item",

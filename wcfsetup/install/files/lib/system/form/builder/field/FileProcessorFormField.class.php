@@ -51,6 +51,7 @@ final class FileProcessorFormField extends AbstractFormField
     private bool $bigPreview = false;
     private bool $simpleReplace = false;
     private bool $hideDeleteButton = false;
+    private bool $sortable = false;
     private ?string $thumbnailSize = null;
 
     /**
@@ -206,6 +207,12 @@ final class FileProcessorFormField extends AbstractFormField
             );
         }
 
+        if ($singleFileUpload && $this->sortable) {
+            throw new \InvalidArgumentException(
+                "Single file upload can't be enabled if the files are sortable for the field '{$this->getId()}'."
+            );
+        }
+
         $this->singleFileUpload = $singleFileUpload;
 
         return $this;
@@ -249,10 +256,19 @@ final class FileProcessorFormField extends AbstractFormField
             $fileList = new FileList();
             $fileList->setObjectIDs($value);
             $fileList->readObjects();
-            $this->files = $fileList->getObjects();
+            $files = $fileList->getObjects();
 
-            // remove obsolete file IDs from $value
-            $fileIDs = $value = $fileList->getObjectIDs();
+            // The order of the file IDs is significant, but the list returns the files in an
+            // undefined order. This also removes obsolete file IDs from `$value`.
+            $this->files = [];
+            foreach ($value as $fileID) {
+                $fileID = (int)$fileID;
+                if (isset($files[$fileID])) {
+                    $this->files[$fileID] = $files[$fileID];
+                }
+            }
+
+            $fileIDs = $value = \array_keys($this->files);
         }
 
         if ($fileIDs !== []) {
@@ -451,6 +467,35 @@ final class FileProcessorFormField extends AbstractFormField
     public function isHideDeleteButton(): bool
     {
         return $this->hideDeleteButton;
+    }
+
+    /**
+     * Sets whether the files can be sorted by drag and drop.
+     * The order of the file IDs in the value of the field matches the order of the files.
+     *
+     * @since 6.3
+     */
+    public function sortable(bool $sortable = true): self
+    {
+        if ($sortable && $this->singleFileUpload) {
+            throw new \InvalidArgumentException(
+                "Sorting is not supported for single file uploads for the field '{$this->getId()}'."
+            );
+        }
+
+        $this->sortable = $sortable;
+
+        return $this;
+    }
+
+    /**
+     * Returns whether the files can be sorted by drag and drop.
+     *
+     * @since 6.3
+     */
+    public function isSortable(): bool
+    {
+        return $this->sortable;
     }
 
     /**

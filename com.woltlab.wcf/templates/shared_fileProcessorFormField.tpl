@@ -35,6 +35,7 @@
 				icon: {if $actionButton['icon'] === null}undefined{else}'{unsafe:$actionButton['icon']->toHtml()|encodeJS}'{/if},
 				actionName: '{unsafe:$actionButton['actionName']|encodeJS}',
 			}{/implode} ],
+			{if $field->isSortable()}true{else}false{/if},
 		);
 	});
 
