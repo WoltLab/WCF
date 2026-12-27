@@ -10,6 +10,7 @@ use wcf\command\notice\DeleteNotice as DeleteNoticeCommand;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\WCF;
 
 /**
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since 6.2
  */
 #[DeleteRequest("/core/notices/{id:\d+}")]
+#[RequiresAcpAuthentication]
 final class DeleteNotice implements IController
 {
     #[\Override]

@@ -8,6 +8,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use wcf\command\devtools\missing\language\item\DeleteResolvedDevtoolsMissingLanguageItems;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\WCF;
 
@@ -20,6 +21,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[PostRequest('/core/devtools/missing-language-items/delete-resolved')]
+#[RequiresAcpAuthentication]
 final class DeleteResolvedMissingLanguageItems implements IController
 {
     #[\Override]

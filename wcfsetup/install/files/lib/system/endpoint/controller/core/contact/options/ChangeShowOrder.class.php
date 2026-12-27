@@ -9,6 +9,7 @@ use wcf\data\contact\option\ContactOption;
 use wcf\data\contact\option\ContactOptionList;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\showOrder\ShowOrderHandler;
 use wcf\system\showOrder\ShowOrderItem;
@@ -23,6 +24,7 @@ use wcf\system\WCF;
  * @since 6.2
  */
 #[PostRequest('/core/contact/options/show-order')]
+#[RequiresAcpAuthentication]
 final class ChangeShowOrder implements IController
 {
     #[\Override]

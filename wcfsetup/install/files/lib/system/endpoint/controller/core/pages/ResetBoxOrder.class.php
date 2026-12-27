@@ -10,6 +10,7 @@ use wcf\data\page\Page;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\WCF;
 
 /**
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[DeleteRequest('/core/pages/{id:\d+}/box-order')]
+#[RequiresAcpAuthentication]
 final class ResetBoxOrder implements IController
 {
     #[\Override]

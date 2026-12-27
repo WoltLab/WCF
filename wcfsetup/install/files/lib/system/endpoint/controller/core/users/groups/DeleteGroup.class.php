@@ -10,6 +10,7 @@ use wcf\data\user\group\UserGroupAction;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 
 /**
@@ -21,6 +22,7 @@ use wcf\system\exception\PermissionDeniedException;
  * @since       6.2
  */
 #[DeleteRequest("/core/users/groups/{id:\d+}")]
+#[RequiresAcpAuthentication]
 final class DeleteGroup implements IController
 {
     #[\Override]

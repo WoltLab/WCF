@@ -9,6 +9,7 @@ use wcf\data\user\User;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 
 /**
@@ -20,6 +21,7 @@ use wcf\system\exception\PermissionDeniedException;
  * @since       6.3
  */
 #[PostRequest('/core/users/{id:\d+}/resend-activation-mail')]
+#[RequiresAcpAuthentication]
 final class ResendActivationMail implements IController
 {
     #[\Override]

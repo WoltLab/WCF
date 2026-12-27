@@ -10,6 +10,7 @@ use wcf\data\ad\AdList;
 use wcf\system\cache\builder\AdCacheBuilder;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\showOrder\ShowOrderHandler;
 use wcf\system\showOrder\ShowOrderItem;
@@ -24,6 +25,7 @@ use wcf\system\WCF;
  * @since 6.2
  */
 #[PostRequest('/core/ads/show-order')]
+#[RequiresAcpAuthentication]
 final class ChangeShowOrder implements IController
 {
     #[\Override]

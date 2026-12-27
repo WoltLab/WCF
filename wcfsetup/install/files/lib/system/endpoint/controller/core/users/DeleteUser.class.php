@@ -9,6 +9,7 @@ use wcf\data\user\User;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 
 /**
@@ -20,6 +21,7 @@ use wcf\system\exception\PermissionDeniedException;
  * @since       6.3
  */
 #[DeleteRequest('/core/users/{id:\d+}')]
+#[RequiresAcpAuthentication]
 final class DeleteUser implements IController
 {
     #[\Override]

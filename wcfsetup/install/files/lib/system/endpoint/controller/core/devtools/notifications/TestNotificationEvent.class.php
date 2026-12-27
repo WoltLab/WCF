@@ -9,6 +9,7 @@ use wcf\data\user\notification\event\UserNotificationEvent;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\user\notification\event\ITestableUserNotificationEvent;
@@ -25,6 +26,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[PostRequest('/core/devtools/notifications/{id:\d+}/test')]
+#[RequiresAcpAuthentication]
 final class TestNotificationEvent implements IController
 {
     #[\Override]

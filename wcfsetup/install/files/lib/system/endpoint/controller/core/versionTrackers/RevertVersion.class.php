@@ -9,6 +9,7 @@ use wcf\data\IVersionTrackerObject;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\version\IVersionTrackerProvider;
@@ -23,6 +24,7 @@ use wcf\system\version\VersionTracker;
  * @since       6.2
  */
 #[PostRequest('/core/version-trackers/revert')]
+#[RequiresAcpAuthentication]
 final class RevertVersion implements IController
 {
     #[\Override]

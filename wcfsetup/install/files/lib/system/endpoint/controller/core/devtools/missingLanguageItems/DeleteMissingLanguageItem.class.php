@@ -10,6 +10,7 @@ use wcf\data\devtools\missing\language\item\DevtoolsMissingLanguageItem;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\WCF;
 
@@ -22,6 +23,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[DeleteRequest('/core/devtools/missing-language-items/{id:\d+}')]
+#[RequiresAcpAuthentication]
 final class DeleteMissingLanguageItem implements IController
 {
     #[\Override]

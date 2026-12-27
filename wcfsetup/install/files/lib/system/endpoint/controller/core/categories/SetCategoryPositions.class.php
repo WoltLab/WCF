@@ -10,6 +10,7 @@ use wcf\http\Helper;
 use wcf\system\category\CategoryHandler;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
@@ -23,6 +24,7 @@ use wcf\system\exception\UserInputException;
  * @since       6.3
  */
 #[PostRequest('/core/categories/object-types/{id:\d+}/positions')]
+#[RequiresAcpAuthentication]
 final class SetCategoryPositions implements IController
 {
     #[\Override]

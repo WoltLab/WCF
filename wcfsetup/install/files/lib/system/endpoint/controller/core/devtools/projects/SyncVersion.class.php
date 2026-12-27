@@ -10,6 +10,7 @@ use wcf\data\devtools\project\DevtoolsProject;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\WCF;
@@ -24,6 +25,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[PostRequest('/core/devtools/projects/{id:\d+}/sync-version')]
+#[RequiresAcpAuthentication]
 final class SyncVersion implements IController
 {
     #[\Override]

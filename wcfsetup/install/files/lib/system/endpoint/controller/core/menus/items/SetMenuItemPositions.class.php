@@ -10,6 +10,7 @@ use wcf\data\menu\item\MenuItemList;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\WCF;
 
@@ -22,6 +23,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[PostRequest('/core/menus/{id:\d+}/items/positions')]
+#[RequiresAcpAuthentication]
 final class SetMenuItemPositions implements IController
 {
     #[\Override]

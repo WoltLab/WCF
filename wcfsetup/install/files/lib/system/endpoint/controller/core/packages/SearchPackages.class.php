@@ -9,6 +9,7 @@ use wcf\data\package\update\ViewablePackageUpdate;
 use wcf\http\Helper;
 use wcf\system\endpoint\GetRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\UserInputException;
 use wcf\system\package\InstallablePackageResolver;
 use wcf\system\WCF;
@@ -23,6 +24,7 @@ use wcf\util\StringUtil;
  * @since       6.3
  */
 #[GetRequest('/core/packages/search')]
+#[RequiresAcpAuthentication]
 final class SearchPackages implements IController
 {
     #[\Override]

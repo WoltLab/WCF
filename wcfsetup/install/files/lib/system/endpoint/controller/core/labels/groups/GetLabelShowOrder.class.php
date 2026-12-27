@@ -9,6 +9,7 @@ use wcf\data\label\Label;
 use wcf\http\Helper;
 use wcf\system\endpoint\GetRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\label\LabelHandler;
 use wcf\system\showOrder\ShowOrderHandler;
@@ -24,6 +25,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[GetRequest('/core/labels/groups/{id:\d+}/labels/show-order')]
+#[RequiresAcpAuthentication]
 final class GetLabelShowOrder implements IController
 {
     #[\Override]
