@@ -1,29 +1,9 @@
-import * as Ajax from "../../../../Ajax";
 import { getPhrase } from "WoltLabSuite/Core/Language";
-import { AjaxCallbackSetup, AjaxResponseException } from "../../../../Ajax/Data";
-import { DialogCallbackSetup } from "../../../../Ui/Dialog/Data";
-import { dialogFactory } from "../../../../Component/Dialog";
 import { showDefaultSuccessSnackbar } from "WoltLabSuite/Core/Component/Snackbar";
+import { syncPackageInstallationPlugin } from "WoltLabSuite/Core/Api/Devtools/Projects/SyncPackageInstallationPlugin";
 import { syncVersion } from "WoltLabSuite/Core/Api/Devtools/Projects/SyncVersion";
 
 type PendingPip = [string, string];
-
-interface AjaxResponse {
-  returnValues: {
-    invokeAgain: boolean;
-    pluginName: string;
-    target: string;
-    timeElapsed: string;
-  };
-}
-
-interface RequestData {
-  parameters: {
-    allowUnsafe: boolean;
-    pluginName: string;
-    target: string;
-  };
-}
 
 class AcpUiDevtoolsProjectSync {
   private readonly buttons = new Map<string, HTMLButtonElement>();
@@ -32,9 +12,8 @@ class AcpUiDevtoolsProjectSync {
   private readonly container = document.getElementById("syncPipMatches")!;
   readonly #fullSyncQueue: PendingPip[];
   private readonly projectId: number;
-  private queue: PendingPip[] = [];
   #allowUnsafe = false;
-  #syncVersionAfterCompletion = false;
+  #isFullSync = false;
 
   constructor(projectId: number, fullSyncQueue: PendingPip[]) {
     this.projectId = projectId;
@@ -67,11 +46,11 @@ class AcpUiDevtoolsProjectSync {
             button.addEventListener("click", (event) => {
               event.preventDefault();
 
-              if (this.queue.length > 0) {
+              if (this.#isFullSync) {
                 return;
               }
 
-              this.sync(pluginName, target);
+              void this.#syncTarget(pluginName, target);
             });
 
             const identifier = this.getButtonIdentifier(pluginName, target);
@@ -85,134 +64,93 @@ class AcpUiDevtoolsProjectSync {
           });
       });
 
-    this.buttonSyncAll.addEventListener("click", () => this.syncAll());
+    this.buttonSyncAll.addEventListener("click", () => void this.#syncAll());
   }
 
-  private sync(pluginName: string, target: string): void {
-    const identifier = this.getButtonIdentifier(pluginName, target);
-    this.buttons.get(identifier)!.disabled = true;
-    this.buttonStatus.get(identifier)!.innerHTML = '<fa-icon name="spinner" solid></fa-icon>';
-
-    Ajax.api(this, {
-      parameters: {
-        allowUnsafe: this.#allowUnsafe,
-        pluginName,
-        target,
-      },
-    });
+  async #syncTarget(pluginName: string, target: string): Promise<void> {
+    if (await this.#sync(pluginName, target)) {
+      showDefaultSuccessSnackbar();
+    }
   }
 
-  private syncAll(): void {
-    if (this.buttonSyncAll.classList.contains("disabled")) {
+  async #syncAll(): Promise<void> {
+    if (this.#isFullSync) {
       return;
     }
 
+    this.#isFullSync = true;
     this.buttonSyncAll.classList.add("disabled");
-    this.#syncVersionAfterCompletion = true;
 
-    this.queue = [...this.#fullSyncQueue];
-    this.syncNext();
-  }
-
-  private syncNext(): void {
-    if (this.queue.length === 0) {
-      const showSuccess = () => {
-        this.buttonSyncAll.classList.remove("disabled");
-
-        showDefaultSuccessSnackbar();
-      };
-
-      if (this.#syncVersionAfterCompletion) {
-        void this.#syncPackageVersion()
-          .then(() => {
-            showSuccess();
-          })
-          .finally(() => {
-            this.#syncVersionAfterCompletion = false;
-          });
-      } else {
-        showSuccess();
+    try {
+      for (const [pluginName, target] of this.#fullSyncQueue) {
+        if (!(await this.#sync(pluginName, target))) {
+          return;
+        }
       }
 
-      return;
-    }
+      await syncVersion(this.projectId);
 
-    const next = this.queue.shift()!;
-    this.sync(next[0], next[1]);
-  }
-
-  private getButtonIdentifier(pluginName: string, target: string): string {
-    return `${pluginName}-${target}`;
-  }
-
-  async #syncPackageVersion(): Promise<void> {
-    await syncVersion(this.projectId);
-  }
-
-  _ajaxSuccess(data: AjaxResponse): void {
-    const identifier = this.getButtonIdentifier(data.returnValues.pluginName, data.returnValues.target);
-    this.buttons.get(identifier)!.disabled = false;
-    this.buttonStatus.get(identifier)!.innerHTML = data.returnValues.timeElapsed;
-
-    if (data.returnValues.invokeAgain) {
-      this.sync(data.returnValues.pluginName, data.returnValues.target);
-    } else {
-      this.syncNext();
+      showDefaultSuccessSnackbar();
+    } finally {
+      this.#isFullSync = false;
+      this.buttonSyncAll.classList.remove("disabled");
     }
   }
 
-  _ajaxFailure(
-    data: AjaxResponseException,
-    responseText: string,
-    xhr: XMLHttpRequest,
-    requestData: RequestData,
-  ): boolean {
-    const identifier = this.getButtonIdentifier(requestData.parameters.pluginName, requestData.parameters.target);
-    this.buttons.get(identifier)!.disabled = false;
+  /**
+   * Returns true if the target has been synced.
+   */
+  async #sync(pluginName: string, target: string): Promise<boolean> {
+    const identifier = this.getButtonIdentifier(pluginName, target);
+    const button = this.buttons.get(identifier)!;
+    const status = this.buttonStatus.get(identifier)!;
 
-    const buttonStatus = this.buttonStatus.get(identifier)!;
-    buttonStatus.innerHTML = '<a href="#">' + getPhrase("wcf.acp.devtools.sync.status.failure") + "</a>";
-    buttonStatus.children[0].addEventListener("click", (event) => {
-      event.preventDefault();
+    button.disabled = true;
+    status.innerHTML = '<fa-icon name="spinner" solid></fa-icon>';
 
-      const html = Ajax.getRequestObject(this).getErrorHtml(data, xhr);
-      if (html instanceof HTMLIFrameElement) {
-        const dialog = dialogFactory()
-          .fromHtml(`<div class="dialog__iframeContainer">${html.outerHTML}</div>`)
-          .asAlert();
-        dialog.show(getPhrase("wcf.global.error.title"));
-        dialog.querySelector("dialog")!.classList.add("dialog--iframe");
-      } else if (html) {
-        const dialog = dialogFactory().fromHtml(html).asAlert();
-        dialog.show(getPhrase("wcf.global.error.title"));
-      }
-    });
+    try {
+      let invokeAgain: boolean;
+      do {
+        const result = await syncPackageInstallationPlugin(this.projectId, pluginName, target, this.#allowUnsafe);
+        if (result === undefined) {
+          return false;
+        }
 
-    this.buttonSyncAll.classList.remove("disabled");
+        if (!result.ok) {
+          this.#showFailure(status, () => result.unwrap());
+
+          return false;
+        }
+
+        status.innerHTML = result.value.timeElapsed;
+        invokeAgain = result.value.invokeAgain;
+      } while (invokeAgain);
+    } catch (error) {
+      // The global handler for rejected promises shows the details.
+      this.#showFailure(status, () => {
+        throw error;
+      });
+
+      return false;
+    } finally {
+      button.disabled = false;
+    }
 
     return true;
   }
 
-  _ajaxSetup(): ReturnType<AjaxCallbackSetup> {
-    return {
-      data: {
-        actionName: "invoke",
-        className: "wcf\\data\\package\\installation\\plugin\\PackageInstallationPluginAction",
-        parameters: {
-          projectID: this.projectId,
-        },
-      },
-    };
+  #showFailure(status: HTMLElement, showDetails: () => never): void {
+    status.innerHTML = `<a href="#">${getPhrase("wcf.acp.devtools.sync.status.failure")}</a>`;
+    status.querySelector("a")!.addEventListener("click", (event) => {
+      event.preventDefault();
+
+      // eslint-disable-next-line @typescript-eslint/require-await
+      void (async () => showDetails())();
+    });
   }
 
-  _dialogSetup(): ReturnType<DialogCallbackSetup> {
-    return {
-      id: "devtoolsProjectSyncPipError",
-      options: {
-        title: getPhrase("wcf.global.error.title"),
-      },
-      source: null,
-    };
+  private getButtonIdentifier(pluginName: string, target: string): string {
+    return `${pluginName}-${target}`;
   }
 }
 

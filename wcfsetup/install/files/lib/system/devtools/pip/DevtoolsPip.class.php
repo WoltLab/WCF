@@ -45,7 +45,7 @@ class DevtoolsPip extends DatabaseObjectDecorator
 
     /**
      * Walking the source tree is expensive, and the sync requests the same target
-     * twice per request, from `invoke()` and from `DevtoolsInstaller::getTar()`.
+     * twice per request, from `SyncPackageInstallationPlugin` and from `DevtoolsInstaller::getTar()`.
      * @var array<string, array{0: array<string, array<string, string>|string>, 1: array<string, string>}>
      */
     private static array $archiveInstructions = [];
