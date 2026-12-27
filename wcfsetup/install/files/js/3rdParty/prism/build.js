@@ -22,6 +22,25 @@ fs.readdirSync("components").forEach(function (component) {
 	fs.writeFileSync(filename, `${header}${contents}${footer}`, "utf8");
 });
 
+const languages = Object.entries(meta.languages).reduce(function (acc, [key, value]) {
+	if (key === "meta") return acc;
+
+	acc[key] = {
+		title: value.title,
+		file: key,
+	};
+	if (value.alias && value.alias.forEach != null && value.aliasTitles) {
+		value.alias.forEach(function (alias) {
+			if (!value.aliasTitles[alias]) return;
+			acc[alias] = {
+				title: value.aliasTitles[alias],
+				file: key,
+			};
+		});
+	}
+	return acc;
+}, {});
+
 {
 	const contents = `/**
  * Exposes information about the available Prism languages.
@@ -39,27 +58,21 @@ export interface LanguageData {
 export type LanguageIdentifier = string;
 export type PrismMeta = Record<LanguageIdentifier, LanguageData>;
 // prettier-ignore
-/*!START*/ const metadata: PrismMeta = ${JSON.stringify(
-		Object.entries(meta.languages).reduce(function (acc, [key, value]) {
-			if (key === "meta") return acc;
-
-			acc[key] = {
-				title: value.title,
-				file: key,
-			};
-			if (value.alias && value.alias.forEach != null && value.aliasTitles) {
-				value.alias.forEach(function (alias) {
-					if (!value.aliasTitles[alias]) return;
-					acc[alias] = {
-						title: value.aliasTitles[alias],
-						file: key,
-					};
-				});
-			}
-			return acc;
-		}, {}),
-	)} /*!END*/
+const metadata: PrismMeta = ${JSON.stringify(languages)};
 export default metadata;
 `;
 	fs.writeFileSync("../../../../../../ts/WoltLabSuite/Core/prism-meta.ts", contents, "utf8");
+}
+
+{
+	const quote = (value) => `'${value.replace(/[\\']/g, "\\$&")}'`;
+	const contents = `<?php
+
+return [
+${Object.entries(languages)
+	.map(([key, { title, file }]) => `    ${quote(key)} => ['title' => ${quote(title)}, 'file' => ${quote(file)}],`)
+	.join("\n")}
+];
+`;
+	fs.writeFileSync("../../../lib/system/bbcode/prism-metadata.php", contents, "utf8");
 }
