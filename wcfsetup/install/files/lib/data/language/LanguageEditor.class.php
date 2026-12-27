@@ -80,14 +80,11 @@ class LanguageEditor extends DatabaseObjectEditor implements IEditableCachedObje
                 " . $conditions;
         $statement = WCF::getDB()->prepare($sql);
         $statement->execute($conditions->getParameters());
-        $items = [];
+        // Categories without any phrases need a file too, otherwise each lookup
+        // of a phrase in that category would attempt to rebuild it.
+        $items = \array_fill_keys($languageCategoryIDs, []);
         while ($row = $statement->fetchArray()) {
-            $languageCategoryID = $row['languageCategoryID'];
-            if (!isset($items[$languageCategoryID])) {
-                $items[$languageCategoryID] = [];
-            }
-
-            $items[$languageCategoryID][$row['languageItem']] = $row['languageUseCustomValue'] !== 0 ? $row['languageCustomItemValue'] : $row['languageItemValue'];
+            $items[$row['languageCategoryID']][$row['languageItem']] = $row['languageUseCustomValue'] !== 0 ? $row['languageCustomItemValue'] : $row['languageItemValue'];
         }
 
         foreach ($items as $languageCategoryID => $languageItems) {
