@@ -7,7 +7,7 @@ use wcf\data\bbcode\BBCodeBuilder;
 use wcf\data\bbcode\BBCodeList;
 use wcf\data\package\PackageCache;
 use wcf\system\bbcode\IBBCode;
-use wcf\system\cache\builder\BBCodeCacheBuilder;
+use wcf\system\cache\eager\BBCodeRowCache;
 use wcf\system\devtools\pip\IDevtoolsPipEntryList;
 use wcf\system\devtools\pip\IGuiPackageInstallationPlugin;
 use wcf\system\devtools\pip\TXmlGuiPackageInstallationPlugin;
@@ -69,7 +69,7 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
 
         if ($bbcodeList->getObjectIDs() !== []) {
             BBCodeBuilder::deleteAll($bbcodeList->getObjectIDs());
-            BBCodeCacheBuilder::getInstance()->reset();
+            new BBCodeRowCache()->rebuild();
         }
     }
 
@@ -270,7 +270,7 @@ class BBCodePackageInstallationPlugin extends AbstractXMLPackageInstallationPlug
             L10nLanguageItemSync::sync(BBCode::getL10nDefinition());
         }
 
-        BBCodeCacheBuilder::getInstance()->reset();
+        new BBCodeRowCache()->rebuild();
     }
 
     #[\Override]

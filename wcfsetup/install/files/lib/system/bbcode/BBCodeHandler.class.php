@@ -173,15 +173,7 @@ class BBCodeHandler extends SingletonFactory
      */
     public function getHighlighterMeta()
     {
-        if ($this->highlighterMeta === null) {
-            $this->highlighterMeta = \json_decode(\preg_replace(
-                '/.*\/\*!START\*\/\s*const\s*metadata\s*=\s*(.*)\s*;\s*\/\*!END\*\/.*/s',
-                '\\1',
-                \file_get_contents(\WCF_DIR . 'js/WoltLabSuite/Core/prism-meta.js')
-            ), true, flags: \JSON_THROW_ON_ERROR);
-        }
-
-        return $this->highlighterMeta;
+        return $this->highlighterMeta ??= require(__DIR__ . '/prism-metadata.php');
     }
 
     /**

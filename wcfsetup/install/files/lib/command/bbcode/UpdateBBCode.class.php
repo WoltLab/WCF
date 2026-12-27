@@ -5,7 +5,7 @@ namespace wcf\command\bbcode;
 use wcf\data\bbcode\BBCode;
 use wcf\data\bbcode\BBCodeBuilder;
 use wcf\event\bbcode\BBCodeUpdated;
-use wcf\system\cache\builder\BBCodeCacheBuilder;
+use wcf\system\cache\eager\BBCodeRowCache;
 use wcf\system\event\EventHandler;
 
 /**
@@ -26,7 +26,7 @@ final class UpdateBBCode
     {
         $bbcode = $this->builder->update();
 
-        BBCodeCacheBuilder::getInstance()->reset();
+        new BBCodeRowCache()->rebuild();
 
         EventHandler::getInstance()->fire(new BBCodeUpdated(
             $bbcode,

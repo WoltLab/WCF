@@ -4,6 +4,7 @@ namespace wcf\system\box;
 
 use wcf\data\box\Box;
 use wcf\data\box\BoxList;
+use wcf\data\box\content\BoxContent;
 use wcf\data\box\content\BoxContentList;
 use wcf\command\box\CreateBoxCondition;
 use wcf\command\box\CreateBoxToPageAssignments;
@@ -159,18 +160,23 @@ class BoxHandler extends SingletonFactory
         if ($forDisplay) {
             $cache = new BoxCache(WCF::getLanguage()->languageID)->getCache();
 
-            // The boxes are modified below, which must not leak into the shared cache data.
-            $boxList = \array_map(
-                static fn(Box $box) => clone $box,
-                $cache->getBoxesForPage($pageID)
-            );
-            $showOrders = $cache->getShowOrders($pageID);
+            $showOrders = $cache['showOrders'][$pageID] ?? [];
 
-            $boxContents = [];
-            foreach ($boxList as $box) {
-                foreach ($box->boxContents ?? [] as $boxContent) {
+            $boxList = $boxContents = [];
+            foreach ($cache['boxes'] as $boxID => $row) {
+                // An explicit assignment to the page takes precedence over `visibleEverywhere`.
+                if (!($cache['pageVisibility'][$pageID][$boxID] ?? ($row['visibleEverywhere'] === 1))) {
+                    continue;
+                }
+
+                $box = new Box(null, $row);
+                if (isset($cache['boxContents'][$boxID])) {
+                    $boxContent = new BoxContent(null, $cache['boxContents'][$boxID]);
+                    $box->setBoxContents([$boxContent->languageID ?? 0 => $boxContent]);
                     $boxContents[] = $boxContent;
                 }
+
+                $boxList[$boxID] = $box;
             }
             BoxContentList::loadImages($boxContents);
             BoxContentList::loadEmbeddedObjects($boxContents);
