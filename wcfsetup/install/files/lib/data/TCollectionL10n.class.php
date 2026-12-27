@@ -40,6 +40,17 @@ trait TCollectionL10n
         return $this->l10nValues[$object->getObjectID()][$columnName] ?? [];
     }
 
+    /**
+     * Sets the localized values of all objects in this collection, allowing
+     * collections to be created from cached values without querying them again.
+     *
+     * @param array<int, array<string, L10nValue>> $l10nValues
+     */
+    public function setL10nValues(array $l10nValues): void
+    {
+        $this->l10nValues = $l10nValues;
+    }
+
     private function loadL10nValues(): void
     {
         if (isset($this->l10nValues)) {
