@@ -3,6 +3,7 @@
 namespace wcf\system\html\output\node;
 
 use wcf\action\ImageProxyAction;
+use wcf\data\smiley\Smiley;
 use wcf\data\smiley\SmileyCache;
 use wcf\system\application\ApplicationHandler;
 use wcf\system\bbcode\BBCodeHandler;
@@ -30,6 +31,12 @@ class HtmlOutputNodeImg extends AbstractHtmlOutputNode
      * @inheritDoc
      */
     protected $tagName = 'img';
+
+    /**
+     * parsed elements of the smilies by smiley id and language id
+     * @var array<int, array<int, \DOMElement>>
+     */
+    private static array $smileyElements = [];
 
     #[\Override]
     public function process(array $elements, AbstractHtmlNodeProcessor $htmlNodeProcessor)
@@ -60,12 +67,7 @@ class HtmlOutputNodeImg extends AbstractHtmlOutputNode
                     $htmlNodeProcessor->replaceElementWithText($element, ' ' . $code . ' ', false);
                 } else {
                     // Ensure that the smiley's HTML is up to date.
-                    $doc = new \DOMDocument();
-                    $doc->loadHTML(\sprintf(
-                        '<?xml version="1.0" encoding="UTF-8"?><html><body>%s</body></html>',
-                        $smiley->getHtml()
-                    ));
-                    $smileyNode = $element->ownerDocument->importNode($doc->getElementsByTagName('img')->item(0), true);
+                    $smileyNode = $element->ownerDocument->importNode($this->getSmileyElement($smiley), true);
                     $element->parentNode->replaceChild($smileyNode, $element);
                 }
             } else {
@@ -152,6 +154,28 @@ class HtmlOutputNodeImg extends AbstractHtmlOutputNode
                 }
             }
         }
+    }
+
+    /**
+     * Returns the element of a smiley, which must be imported into the target document.
+     * Parsing the HTML is expensive and the same smilies are used many times per page.
+     */
+    private function getSmileyElement(Smiley $smiley): \DOMElement
+    {
+        // The title of the smiley is localized.
+        $languageID = WCF::getLanguage()->languageID;
+
+        if (!isset(self::$smileyElements[$smiley->smileyID][$languageID])) {
+            $doc = new \DOMDocument();
+            $doc->loadHTML(\sprintf(
+                '<?xml version="1.0" encoding="UTF-8"?><html><body>%s</body></html>',
+                $smiley->getHtml()
+            ));
+
+            self::$smileyElements[$smiley->smileyID][$languageID] = $doc->getElementsByTagName('img')->item(0);
+        }
+
+        return self::$smileyElements[$smiley->smileyID][$languageID];
     }
 
     /**
