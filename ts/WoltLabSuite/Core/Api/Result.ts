@@ -115,7 +115,7 @@ function showErrorDialog(apiError: ApiError): void {
       apiError.code === "permission_denied" ? "wcf.ajax.error.permissionDenied" : "wcf.ajax.error.illegalLink",
     );
   } else if (apiError.code === "acp_reauthentication_required") {
-    html = escapeHTML(apiError.message);
+    html = getPhrase("wcf.user.reauthentication.explanation");
   } else {
     const code = escapeHTML(apiError.code);
     const type = escapeHTML(apiError.type);

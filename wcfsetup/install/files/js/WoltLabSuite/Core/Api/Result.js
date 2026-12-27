@@ -88,7 +88,7 @@ define(["require", "exports", "../Ajax/Error", "../Component/Dialog", "../Core",
             html = (0, Language_1.getPhrase)(apiError.code === "permission_denied" ? "wcf.ajax.error.permissionDenied" : "wcf.ajax.error.illegalLink");
         }
         else if (apiError.code === "acp_reauthentication_required") {
-            html = (0, StringUtil_1.escapeHTML)(apiError.message);
+            html = (0, Language_1.getPhrase)("wcf.user.reauthentication.explanation");
         }
         else {
             const code = (0, StringUtil_1.escapeHTML)(apiError.code);

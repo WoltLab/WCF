@@ -123,12 +123,8 @@ final class ApiAction implements RequestHandlerInterface
             return $controller($request, $result->variables);
         } catch (MappingError $e) {
             return $this->toErrorResponse(RequestFailure::ValidationFailed, 'mapping_error', $e->getMessage());
-        } catch (AcpReauthenticationRequired $e) {
-            return $this->toErrorResponse(
-                RequestFailure::PermissionDenied,
-                'acp_reauthentication_required',
-                $e->getMessage()
-            );
+        } catch (AcpReauthenticationRequired) {
+            return $this->toErrorResponse(RequestFailure::PermissionDenied, 'acp_reauthentication_required');
         } catch (PermissionDeniedException) {
             return $this->toErrorResponse(RequestFailure::PermissionDenied, 'permission_denied');
         } catch (UserInputException $e) {

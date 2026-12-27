@@ -189,6 +189,7 @@ final class PreloadPhrasesCollectingListener
         $event->preload('wcf.upload.validation.error.wrongSize');
 
         $event->preload('wcf.user.activityPoint');
+        $event->preload('wcf.user.reauthentication.explanation');
         $event->preload('wcf.user.trophy.trophies');
         $event->preload('wcf.user.language');
         $event->preload('wcf.user.panel.settings');
