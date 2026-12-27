@@ -72,7 +72,7 @@ define(["require", "exports", "tslib", "../Api/PostObject", "../Api/NodeTreeView
                 }
                 positions[objectId] = objectIds.map((objectId) => parseInt(objectId));
             }
-            await (0, PostObject_1.postObject)(`${window.WSC_RPC_API_URL}${this.#setPositionsEndpoint}`, { positions });
+            (await (0, PostObject_1.postObject)(`${window.WSC_RPC_API_URL}${this.#setPositionsEndpoint}`, { positions })).unwrap();
             this.#hideFooter();
         }
         #initializeSorting() {

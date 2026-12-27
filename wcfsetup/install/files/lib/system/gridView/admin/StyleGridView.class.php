@@ -7,6 +7,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\style\Style;
 use wcf\data\style\StyleList;
 use wcf\event\gridView\admin\StyleGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -32,6 +33,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Style, StyleList>
  */
+#[RequiresAcpAuthentication]
 final class StyleGridView extends AbstractGridView
 {
     public function __construct()

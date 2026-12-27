@@ -8,6 +8,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use wcf\http\Helper;
 use wcf\system\endpoint\GetRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\exception\UserInputException;
 use wcf\system\gridView\AbstractGridView;
@@ -34,6 +35,8 @@ final class GetGridView implements IController
         ) {
             throw new UserInputException('gridView', 'invalid');
         }
+
+        RequiresAcpAuthentication::enforce($parameters->gridView);
 
         $view = Helper::mapQueryParametersToConstructor(
             $parameters->gridViewParameters,

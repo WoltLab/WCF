@@ -10,6 +10,7 @@ use wcf\data\page\Page;
 use wcf\data\page\PageList;
 use wcf\event\gridView\admin\PageGridViewInitialized;
 use wcf\system\application\ApplicationHandler;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -37,6 +38,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<Page, PageList>
  */
+#[RequiresAcpAuthentication]
 final class PageGridView extends AbstractGridView
 {
     public function __construct()

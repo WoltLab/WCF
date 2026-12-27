@@ -11,6 +11,7 @@ use wcf\data\package\update\ViewablePackageUpdate;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\package\InstallablePackageResolver;
 use wcf\system\package\PackageUpdateDispatcher;
 use wcf\system\package\SuggestedPackageResolver;
@@ -26,6 +27,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[PostRequest('/core/packages/suggestions/resolve')]
+#[RequiresAcpAuthentication]
 final class ResolveSuggestedPackages implements IController
 {
     #[\Override]

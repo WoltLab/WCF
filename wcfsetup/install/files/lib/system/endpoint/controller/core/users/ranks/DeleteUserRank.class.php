@@ -10,6 +10,7 @@ use wcf\data\user\rank\UserRank;
 use wcf\http\Helper;
 use wcf\system\endpoint\DeleteRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\WCF;
 
 /**
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since       6.1
  */
 #[DeleteRequest('/core/users/ranks/{id:\d+}')]
+#[RequiresAcpAuthentication]
 final class DeleteUserRank implements IController
 {
     #[\Override]

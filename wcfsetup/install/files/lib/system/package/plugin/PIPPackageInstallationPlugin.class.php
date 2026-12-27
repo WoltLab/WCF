@@ -2,7 +2,8 @@
 
 namespace wcf\system\package\plugin;
 
-use wcf\data\package\installation\plugin\PackageInstallationPluginEditor;
+use wcf\data\package\installation\plugin\PackageInstallationPlugin;
+use wcf\data\package\installation\plugin\PackageInstallationPluginBuilder;
 use wcf\data\package\installation\plugin\PackageInstallationPluginList;
 use wcf\system\devtools\pip\IDevtoolsPipEntryList;
 use wcf\system\devtools\pip\IGuiPackageInstallationPlugin;
@@ -29,7 +30,7 @@ class PIPPackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin 
     /**
      * @inheritDoc
      */
-    public $className = PackageInstallationPluginEditor::class;
+    public $tableName = 'package_installation_plugin';
 
     /**
      * @inheritDoc
@@ -59,6 +60,34 @@ class PIPPackageInstallationPlugin extends AbstractXMLPackageInstallationPlugin 
             'pluginName' => $data['attributes']['name'],
             'priority' => $this->installation->getPackage()->package === 'com.woltlab.wcf' ? 1 : 0,
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
+    #[\Override]
+    protected function import(array $row, array $data): PackageInstallationPlugin
+    {
+        if ($row === []) {
+            $this->prepareCreate($data);
+
+            $builder = PackageInstallationPluginBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $builder = PackageInstallationPluginBuilder::forUpdate(new PackageInstallationPlugin(null, $row));
+        }
+
+        $builder
+            ->setPluginName($data['pluginName'])
+            ->setClassName($data['className'])
+            ->setPriority($data['priority']);
+
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        return $builder->create();
     }
 
     #[\Override]

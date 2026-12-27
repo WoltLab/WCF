@@ -8,6 +8,7 @@ use wcf\data\cronjob\L10nCronjobList;
 use wcf\data\DatabaseObject;
 use wcf\data\package\PackageCache;
 use wcf\event\gridView\admin\CronjobGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -35,6 +36,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Cronjob, L10nCronjobList>
  */
+#[RequiresAcpAuthentication]
 final class CronjobGridView extends AbstractGridView
 {
     public function __construct()

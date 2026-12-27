@@ -8,6 +8,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use wcf\data\label\group\ViewableLabelGroup;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\label\LabelHandler;
 use wcf\system\showOrder\ShowOrderHandler;
 use wcf\system\showOrder\ShowOrderItem;
@@ -22,6 +23,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[PostRequest('/core/labels/groups/show-order')]
+#[RequiresAcpAuthentication]
 final class ChangeShowOrder implements IController
 {
     #[\Override]

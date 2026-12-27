@@ -16,9 +16,11 @@ use wcf\http\attribute\AllowHttpMethod;
 use wcf\http\middleware\CheckForForceLogin;
 use wcf\system\cache\builder\ApiEndpointCacheBuilder;
 use wcf\system\endpoint\AvailableDuringForceLogin;
+use wcf\system\endpoint\exception\AcpReauthenticationRequired;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\RequestFailure;
 use wcf\system\endpoint\RequestType;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\event\EventHandler;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
@@ -116,9 +118,13 @@ final class ApiAction implements RequestHandlerInterface
         }
 
         try {
+            RequiresAcpAuthentication::enforce($controller);
+
             return $controller($request, $result->variables);
         } catch (MappingError $e) {
             return $this->toErrorResponse(RequestFailure::ValidationFailed, 'mapping_error', $e->getMessage());
+        } catch (AcpReauthenticationRequired) {
+            return $this->toErrorResponse(RequestFailure::PermissionDenied, 'acp_reauthentication_required');
         } catch (PermissionDeniedException) {
             return $this->toErrorResponse(RequestFailure::PermissionDenied, 'permission_denied');
         } catch (UserInputException $e) {

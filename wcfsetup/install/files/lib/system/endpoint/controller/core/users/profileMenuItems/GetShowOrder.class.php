@@ -8,6 +8,7 @@ use wcf\data\user\profile\menu\item\UserProfileMenuItem;
 use wcf\data\user\profile\menu\item\UserProfileMenuItemList;
 use wcf\system\endpoint\GetRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\showOrder\ShowOrderHandler;
 use wcf\system\showOrder\ShowOrderItem;
 use wcf\system\WCF;
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[GetRequest('/core/users/profile-menu-items/show-order')]
+#[RequiresAcpAuthentication]
 final class GetShowOrder implements IController
 {
     #[\Override]

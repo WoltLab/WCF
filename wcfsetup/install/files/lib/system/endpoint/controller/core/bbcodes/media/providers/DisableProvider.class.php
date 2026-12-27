@@ -9,6 +9,7 @@ use wcf\data\bbcode\media\provider\BBCodeMediaProvider;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\WCF;
 
 /**
@@ -20,6 +21,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[PostRequest('/core/bbcodes/media/providers/{id:\d+}/disable')]
+#[RequiresAcpAuthentication]
 final class DisableProvider implements IController
 {
     #[\Override]

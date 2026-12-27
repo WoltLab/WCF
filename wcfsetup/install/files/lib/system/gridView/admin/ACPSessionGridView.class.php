@@ -5,6 +5,7 @@ namespace wcf\system\gridView\admin;
 use wcf\data\acp\session\access\log\ACPSessionAccessLog;
 use wcf\data\acp\session\access\log\ACPSessionAccessLogList;
 use wcf\event\gridView\admin\ACPSessionGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\renderer\IpAddressColumnRenderer;
@@ -27,6 +28,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<ACPSessionAccessLog, ACPSessionAccessLogList>
  */
+#[RequiresAcpAuthentication]
 final class ACPSessionGridView extends AbstractGridView
 {
     public function __construct(private readonly int $sessionLogID)

@@ -7,6 +7,7 @@ use wcf\data\IObjectTreeNode;
 use wcf\data\menu\item\MenuItemNode;
 use wcf\data\menu\item\MenuItemNodeTree;
 use wcf\data\menu\Menu;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\interaction\admin\MenuItemInteractions;
 use wcf\system\interaction\Divider;
 use wcf\system\interaction\EditInteraction;
@@ -23,6 +24,7 @@ use wcf\system\WCF;
  * @license     GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since       6.3
  */
+#[RequiresAcpAuthentication]
 class MenuItemNodeTreeView extends AbstractNodeTreeView
 {
     public function __construct(public readonly int $menuID)

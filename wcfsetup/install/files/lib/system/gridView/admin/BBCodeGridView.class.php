@@ -7,6 +7,7 @@ use wcf\data\bbcode\BBCode;
 use wcf\data\bbcode\BBCodeList;
 use wcf\data\DatabaseObject;
 use wcf\event\gridView\admin\BBCodeGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -28,6 +29,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<BBCode, BBCodeList>
  */
+#[RequiresAcpAuthentication]
 final class BBCodeGridView extends AbstractGridView
 {
     public function __construct()

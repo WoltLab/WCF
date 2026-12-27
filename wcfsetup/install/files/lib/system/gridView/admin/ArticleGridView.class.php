@@ -10,6 +10,7 @@ use wcf\data\category\CategoryNodeTree;
 use wcf\data\DatabaseObject;
 use wcf\data\DatabaseObjectList;
 use wcf\event\gridView\admin\ArticleGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -43,6 +44,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Article, AccessibleArticleList>
  */
+#[RequiresAcpAuthentication]
 final class ArticleGridView extends AbstractGridView
 {
     public function __construct()

@@ -10,6 +10,7 @@ use wcf\data\contact\option\ContactOption;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\WCF;
 
@@ -22,6 +23,7 @@ use wcf\system\WCF;
  * @since 6.2
  */
 #[PostRequest("/core/contact/options/{id:\d+}/enable")]
+#[RequiresAcpAuthentication]
 final class EnableOption implements IController
 {
     #[\Override]

@@ -6,6 +6,7 @@ use wcf\acp\form\ContactOptionEditForm;
 use wcf\data\contact\option\ContactOption;
 use wcf\data\contact\option\ContactOptionList;
 use wcf\event\gridView\admin\ContactOptionGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\form\option\FormOptionHandler;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
@@ -32,6 +33,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<ContactOption, ContactOptionList>
  */
+#[RequiresAcpAuthentication]
 final class ContactOptionGridView extends AbstractGridView
 {
     public function __construct()

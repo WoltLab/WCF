@@ -6,6 +6,7 @@ use wcf\acp\form\UserEditForm;
 use wcf\data\DatabaseObject;
 use wcf\data\email\log\entry\EmailLogEntry;
 use wcf\data\email\log\entry\EmailLogEntryList;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\renderer\AbstractColumnRenderer;
@@ -33,6 +34,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<EmailLogEntry, EmailLogEntryList>
  */
+#[RequiresAcpAuthentication]
 final class EmailLogGridView extends AbstractGridView
 {
     public function __construct()

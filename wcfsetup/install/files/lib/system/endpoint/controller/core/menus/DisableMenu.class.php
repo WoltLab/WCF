@@ -9,6 +9,7 @@ use wcf\data\menu\Menu;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\WCF;
 
@@ -21,6 +22,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[PostRequest('/core/menus/{id:\d+}/disable')]
+#[RequiresAcpAuthentication]
 final class DisableMenu implements IController
 {
     #[\Override]

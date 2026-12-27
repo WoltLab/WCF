@@ -10,6 +10,7 @@ use wcf\data\user\option\UserOption;
 use wcf\data\user\User;
 use wcf\data\user\UserList;
 use wcf\event\gridView\admin\UserGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -49,6 +50,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<User, UserList>
  */
+#[RequiresAcpAuthentication]
 final class UserGridView extends AbstractGridView
 {
     use TUserOptionsByCategory;

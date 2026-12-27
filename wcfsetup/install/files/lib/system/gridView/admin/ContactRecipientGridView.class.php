@@ -6,6 +6,7 @@ use wcf\acp\form\ContactRecipientEditForm;
 use wcf\data\contact\recipient\ContactRecipient;
 use wcf\data\contact\recipient\L10nContactRecipientList;
 use wcf\event\gridView\admin\ContactRecipientGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -30,6 +31,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<ContactRecipient, L10nContactRecipientList>
  */
+#[RequiresAcpAuthentication]
 final class ContactRecipientGridView extends AbstractGridView
 {
     public function __construct()

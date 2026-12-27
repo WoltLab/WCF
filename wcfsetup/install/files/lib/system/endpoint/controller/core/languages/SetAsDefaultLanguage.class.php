@@ -10,6 +10,7 @@ use wcf\data\language\LanguageEditor;
 use wcf\http\Helper;
 use wcf\system\endpoint\IController;
 use wcf\system\endpoint\PostRequest;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\WCF;
 
@@ -22,6 +23,7 @@ use wcf\system\WCF;
  * @since       6.2
  */
 #[PostRequest('/core/languages/{id:\d+}/default')]
+#[RequiresAcpAuthentication]
 final class SetAsDefaultLanguage implements IController
 {
     #[\Override]

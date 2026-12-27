@@ -15,6 +15,7 @@ use wcf\data\template\TemplateList;
 use wcf\event\gridView\admin\TemplateGridViewInitialized;
 use wcf\system\application\ApplicationHandler;
 use wcf\system\cache\builder\TemplateGroupCacheBuilder;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\form\builder\field\AbstractFormField;
 use wcf\system\form\builder\field\SelectFormField;
 use wcf\system\gridView\AbstractGridView;
@@ -44,6 +45,7 @@ use wcf\util\HtmlString;
  *
  * @extends AbstractGridView<Template, TemplateList>
  */
+#[RequiresAcpAuthentication]
 final class TemplateGridView extends AbstractGridView
 {
     public const DEFAULT_TEMPLATE_GROUP_ID = -1;

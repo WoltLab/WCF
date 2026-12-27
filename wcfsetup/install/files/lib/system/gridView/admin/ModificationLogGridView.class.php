@@ -12,6 +12,7 @@ use wcf\data\modification\log\ModificationLogList;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\data\package\Package;
 use wcf\event\gridView\admin\ModificationLogGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\form\builder\field\AbstractFormField;
 use wcf\system\form\builder\field\SelectFormField;
 use wcf\system\gridView\AbstractGridView;
@@ -39,6 +40,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<DatabaseObject, ModificationLogList>
  */
+#[RequiresAcpAuthentication]
 final class ModificationLogGridView extends AbstractGridView
 {
     /**

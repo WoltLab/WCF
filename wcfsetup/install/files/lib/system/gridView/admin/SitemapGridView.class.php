@@ -7,6 +7,7 @@ use wcf\data\DatabaseObject;
 use wcf\data\DatabaseObjectList;
 use wcf\data\ILinkableObject;
 use wcf\event\gridView\admin\SitemapGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -31,6 +32,7 @@ use wcf\util\DateUtil;
  *
  * @extends AbstractGridView<DatabaseObject, DatabaseObjectList>
  */
+#[RequiresAcpAuthentication]
 final class SitemapGridView extends AbstractGridView
 {
     public function __construct()

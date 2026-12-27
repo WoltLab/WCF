@@ -8,6 +8,7 @@ use wcf\data\tag\Tag;
 use wcf\data\tag\TagList;
 use wcf\event\gridView\admin\TagGridViewInitialized;
 use wcf\page\TaggedListViewPage;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -38,6 +39,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<Tag, TagList>
  */
+#[RequiresAcpAuthentication]
 final class TagGridView extends AbstractGridView
 {
     public function __construct()

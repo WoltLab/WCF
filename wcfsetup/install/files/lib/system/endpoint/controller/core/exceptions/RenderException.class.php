@@ -7,6 +7,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use wcf\system\endpoint\GetRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\Regex;
@@ -23,6 +24,7 @@ use wcf\util\ExceptionLogUtil;
  * @since       6.2
  */
 #[GetRequest('/core/exceptions/{id:[a-f0-9]{40}}/render')]
+#[RequiresAcpAuthentication]
 final class RenderException implements IController
 {
     #[\Override]

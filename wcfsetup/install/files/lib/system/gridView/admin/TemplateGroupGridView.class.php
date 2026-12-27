@@ -6,6 +6,7 @@ use wcf\acp\form\TemplateGroupEditForm;
 use wcf\data\template\group\I18nTemplateGroupList;
 use wcf\data\template\group\TemplateGroup;
 use wcf\event\gridView\admin\TemplateGroupGridViewInitialized;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\GridViewRowLink;
@@ -29,6 +30,7 @@ use wcf\system\WCF;
  *
  * @extends AbstractGridView<TemplateGroup, I18nTemplateGroupList>
  */
+#[RequiresAcpAuthentication]
 final class TemplateGroupGridView extends AbstractGridView
 {
     public function __construct()

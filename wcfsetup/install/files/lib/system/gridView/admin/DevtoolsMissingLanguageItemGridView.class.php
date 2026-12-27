@@ -5,6 +5,7 @@ namespace wcf\system\gridView\admin;
 use wcf\data\DatabaseObject;
 use wcf\data\devtools\missing\language\item\DevtoolsMissingLanguageItem;
 use wcf\data\devtools\missing\language\item\DevtoolsMissingLanguageItemList;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\gridView\AbstractGridView;
 use wcf\system\gridView\GridViewColumn;
 use wcf\system\gridView\renderer\DefaultColumnRenderer;
@@ -31,6 +32,7 @@ use wcf\util\StringUtil;
  *
  * @extends AbstractGridView<DevtoolsMissingLanguageItem, DevtoolsMissingLanguageItemList>
  */
+#[RequiresAcpAuthentication]
 final class DevtoolsMissingLanguageItemGridView extends AbstractGridView
 {
     public function __construct()

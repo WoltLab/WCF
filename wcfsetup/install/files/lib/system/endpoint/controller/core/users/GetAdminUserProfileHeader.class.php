@@ -10,6 +10,7 @@ use wcf\data\user\UserProfile;
 use wcf\http\Helper;
 use wcf\system\endpoint\GetRequest;
 use wcf\system\endpoint\IController;
+use wcf\system\endpoint\RequiresAcpAuthentication;
 use wcf\system\exception\PermissionDeniedException;
 use wcf\system\view\user\profile\AdminUserProfileHeaderView;
 use wcf\system\WCF;
@@ -24,6 +25,7 @@ use wcf\system\WCF;
  * @since       6.3
  */
 #[GetRequest('/core/users/{id:\d+}/admin-profile-header')]
+#[RequiresAcpAuthentication]
 final class GetAdminUserProfileHeader implements IController
 {
     #[\Override]
