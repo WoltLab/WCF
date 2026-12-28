@@ -19,13 +19,13 @@
 				{if $view->isColumnConfigurable()}
 					<button type="button" class="button small" id="{$view->getID()}_columnConfigurationButton" data-endpoint="{$view->getColumnConfigurationEndpoint()}">
 						{icon name='table-columns'}
-						{lang}wcf.global.gridView.columns{/lang}
+						<span>{lang}wcf.global.gridView.columns{/lang}</span>
 					</button>
 				{/if}
 				{if $view->isFilterable()}
 					<button type="button" class="button small" id="{$view->getID()}_filterButton" data-endpoint="{$view->getFilterActionEndpoint()}">
 						{icon name='sliders'}
-						{lang}wcf.global.filter{/lang}
+						<span>{lang}wcf.global.filter{/lang}</span>
 					</button>
 				{/if}
 				{if $view->getPrimaryButton()}

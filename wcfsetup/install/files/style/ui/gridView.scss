@@ -242,6 +242,17 @@ html.iOS {
 	gap: 5px;
 }
 
+@include screen-xs {
+	/* Only the icon is shown, the label remains available to screen readers. */
+	.gridView__filterButton > .button > span {
+		clip: rect(1px, 1px, 1px, 1px);
+		height: 1px;
+		overflow: hidden;
+		position: absolute;
+		width: 1px;
+	}
+}
+
 .gridView__footer {
 	bottom: -10px;
 	display: flex;

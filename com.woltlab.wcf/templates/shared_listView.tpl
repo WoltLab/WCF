@@ -62,7 +62,7 @@
 							<div class="listView__header__button">
 								<button type="button" class="button small" id="{$view->getID()}_filterButton" data-endpoint="{$view->getFilterActionEndpoint()}">
 									{icon name='sliders'}
-									{lang}wcf.global.filter{/lang}
+									<span>{lang}wcf.global.filter{/lang}</span>
 								</button>
 							</div>
 						{/if}

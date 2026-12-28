@@ -42,6 +42,15 @@
 }
 
 @include screen-xs {
+	/* Only the icon is shown, the label remains available to screen readers. */
+	.listView__header__button > .button > span {
+		clip: rect(1px, 1px, 1px, 1px);
+		height: 1px;
+		overflow: hidden;
+		position: absolute;
+		width: 1px;
+	}
+
 	.listView.listView--editMode,
 	.listView:not(:has(.listView__item__buttons)) {
 		.listView__editMode__toggle {
