@@ -36,11 +36,11 @@
 </div>
 
 <script data-relocate="true">
-	require(['WoltLabSuite/Core/Acp/Ui/Devtools/Project/FilterByName', 'WoltLabSuite/Core/Acp/Ui/Devtools/Project/Import'], ({ setup: setupFilterByName }, { setup: setupImport }) => {
+	require(["WoltLabSuite/Core/Acp/Ui/Devtools/Project/FilterByName", "WoltLabSuite/Core/Acp/Ui/Devtools/Project/Import"], ({ setup: setupFilterByName }, { setup: setupImport }) => {
 		setupImport();
 
 		{if $gridView->countRows()}
-			setupFilterByName('{unsafe:$gridView->getID()|encodeJS}_table');
+			setupFilterByName("{unsafe:$gridView->getID()|encodeJS}_table");
 		{/if}
 	});
 </script>

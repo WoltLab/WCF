@@ -55,10 +55,11 @@ define(["require", "exports", "tslib", "tabbable", "../Dom/Util", "../Helper/Pag
             this.#dialog.showModal();
             (0, PageOverlay_1.adoptPageOverlayContainer)(this.#dialog);
             (0, Screen_1.scrollDisable)();
+            // The primary button has `autofocus` too, but must not take precedence over
+            // the first element.
             const focusCandidates = (0, tabbable_1.tabbable)(this.#dialog);
-            if (focusCandidates.length > 0) {
-                focusCandidates[0].focus();
-            }
+            const focusTarget = focusCandidates.find((element) => element.autofocus && this.#content.contains(element)) ?? focusCandidates[0];
+            focusTarget?.focus();
             // Elements can become focusable without changing their size.
             this.#contentMutationObserver.observe(this.#content, {
                 attributeFilter: ["contenteditable", "disabled", "href", "inert", "tabindex"],
