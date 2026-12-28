@@ -144,6 +144,7 @@ final class ObjectTypeCache extends SingletonFactory
      * category name is invalid.
      *
      * @return array<int, ObjectTypeDefinition>|null
+     * @deprecated 6.3 No longer in use.
      */
     public function getDefinitionsByCategory(string $categoryName)
     {

@@ -40,6 +40,9 @@ final class ObjectTypeDefinitionBuilder extends DatabaseObjectBuilder
         return $this;
     }
 
+    /**
+     * @deprecated 6.3 No longer in use.
+     */
     public function setCategoryName(string $categoryName): static
     {
         $this->properties['categoryName'] = $categoryName;

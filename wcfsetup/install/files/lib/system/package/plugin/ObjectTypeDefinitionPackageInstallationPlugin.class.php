@@ -87,7 +87,7 @@ class ObjectTypeDefinitionPackageInstallationPlugin extends AbstractXMLPackageIn
             ->setDefinitionName($data['definitionName'])
             ->setInterfaceName($data['interfaceName']);
 
-        // The developer tools do not support the category name.
+        // Deprecated and not supported by the developer tools.
         if (isset($data['categoryName'])) {
             $builder->setCategoryName($data['categoryName']);
         }
