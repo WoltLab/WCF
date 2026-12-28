@@ -2,8 +2,9 @@
 
 namespace wcf\system\package\plugin;
 
-use wcf\data\object\type\definition\ObjectTypeDefinitionEditor;
-use wcf\data\object\type\ObjectTypeCache;
+use wcf\data\object\type\definition\ObjectTypeDefinition;
+use wcf\data\object\type\definition\ObjectTypeDefinitionBuilder;
+use wcf\system\cache\eager\ObjectTypeRowCache;
 use wcf\system\devtools\pip\DevtoolsPackageInstallationDispatcher;
 use wcf\system\devtools\pip\IDevtoolsPipEntryList;
 use wcf\system\devtools\pip\IGuiPackageInstallationPlugin;
@@ -27,12 +28,14 @@ class ObjectTypeDefinitionPackageInstallationPlugin extends AbstractXMLPackageIn
     IGuiPackageInstallationPlugin,
     IUniqueNameXMLPackageInstallationPlugin
 {
-    use TXmlGuiPackageInstallationPlugin;
+    use TXmlGuiPackageInstallationPlugin {
+        saveObject as private traitSaveObject;
+    }
 
     /**
      * @inheritDoc
      */
-    public $className = ObjectTypeDefinitionEditor::class;
+    public $tableName = 'object_type_definition';
 
     /**
      * @inheritDoc
@@ -62,6 +65,38 @@ class ObjectTypeDefinitionPackageInstallationPlugin extends AbstractXMLPackageIn
             'definitionName' => $data['elements']['name'],
             'categoryName' => $data['elements']['categoryname'] ?? '',
         ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
+    #[\Override]
+    protected function import(array $row, array $data): ObjectTypeDefinition
+    {
+        if ($row === []) {
+            $this->prepareCreate($data);
+
+            $builder = ObjectTypeDefinitionBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $builder = ObjectTypeDefinitionBuilder::forUpdate(new ObjectTypeDefinition(null, $row));
+        }
+
+        $builder
+            ->setDefinitionName($data['definitionName'])
+            ->setInterfaceName($data['interfaceName']);
+
+        // The developer tools do not support the category name.
+        if (isset($data['categoryName'])) {
+            $builder->setCategoryName($data['categoryName']);
+        }
+
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        return $builder->create();
     }
 
     #[\Override]
@@ -118,26 +153,21 @@ class ObjectTypeDefinitionPackageInstallationPlugin extends AbstractXMLPackageIn
                     4
                 ))
                 ->addValidator(new FormFieldValidator('uniqueness', function (TextFormField $formField) {
-                    if (!empty($formField->getValue())) {
-                        $objectTypeDefinition = ObjectTypeCache::getInstance()->getDefinitionByName($formField->getValue());
+                    $definitionID = $this->getDefinitionID($formField->getValue());
+                    if ($definitionID === null) {
+                        return;
+                    }
 
-                        // the definition name is not unique if such an object type definition
-                        // already exists and (a) a new definition is added or (b) an existing
-                        // definition is edited but the new definition name is not the old definition
-                        // name so that the existing definition is not the definition currently edited
-                        if (
-                            $objectTypeDefinition !== null && (
-                                $formField->getDocument()->getFormMode() === IFormDocument::FORM_MODE_CREATE
-                                || $this->editedEntry->getElementsByTagName('name')->item(0)->nodeValue !== $formField->getValue()
+                    if (
+                        $formField->getDocument()->getFormMode() === IFormDocument::FORM_MODE_CREATE
+                        || $this->getDefinitionID($this->getElementIdentifier($this->editedEntry)) !== $definitionID
+                    ) {
+                        $formField->addValidationError(
+                            new FormFieldValidationError(
+                                'notUnique',
+                                'wcf.acp.pip.objectTypeDefinition.definitionName.error.notUnique'
                             )
-                        ) {
-                            $formField->addValidationError(
-                                new FormFieldValidationError(
-                                    'notUnique',
-                                    'wcf.acp.pip.objectTypeDefinition.definitionName.error.notUnique'
-                                )
-                            );
-                        }
+                        );
                     }
                 })),
 
@@ -156,6 +186,22 @@ class ObjectTypeDefinitionPackageInstallationPlugin extends AbstractXMLPackageIn
                     }
                 })),
         ]);
+    }
+
+    /**
+     * Queries the database instead of the cache, because only the collation of
+     * the unique index decides which names are considered equal.
+     */
+    private function getDefinitionID(string $definitionName): ?int
+    {
+        $sql = "SELECT  definitionID
+                FROM    wcf1_object_type_definition
+                WHERE   definitionName = ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([$definitionName]);
+        $definitionID = $statement->fetchSingleColumn();
+
+        return $definitionID === false ? null : $definitionID;
     }
 
     /**
@@ -252,5 +298,17 @@ class ObjectTypeDefinitionPackageInstallationPlugin extends AbstractXMLPackageIn
                 ],
             ],
         ]);
+
+        new ObjectTypeRowCache()->rebuild();
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveObject(\DOMElement $newElement, ?\DOMElement $oldElement = null)
+    {
+        $this->traitSaveObject($newElement, $oldElement);
+
+        new ObjectTypeRowCache()->rebuild();
     }
 }
