@@ -2,40 +2,24 @@
 
 namespace wcf\acp\page;
 
-use wcf\data\devtools\project\DevtoolsProjectList;
-use wcf\page\SortablePage;
-use wcf\system\WCF;
+use wcf\page\AbstractGridViewPage;
+use wcf\system\gridView\admin\DevtoolsProjectGridView;
 
 /**
  * Shows a list of devtools projects.
  *
  * @author  Alexander Ebert
- * @copyright   2001-2019 WoltLab GmbH
+ * @copyright   2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
- * @extends SortablePage<DevtoolsProjectList>
+ * @extends AbstractGridViewPage<DevtoolsProjectGridView>
  */
-class DevtoolsProjectListPage extends SortablePage
+class DevtoolsProjectListPage extends AbstractGridViewPage
 {
     /**
      * @inheritDoc
      */
     public $activeMenuItem = 'wcf.acp.menu.link.devtools.project.list';
-
-    /**
-     * @inheritDoc
-     */
-    public $defaultSortField = 'name';
-
-    /**
-     * @inheritDoc
-     */
-    public $itemsPerPage = \PHP_INT_MAX;
-
-    /**
-     * @inheritDoc
-     */
-    public $objectListClassName = DevtoolsProjectList::class;
 
     /**
      * @inheritDoc
@@ -47,18 +31,9 @@ class DevtoolsProjectListPage extends SortablePage
      */
     public $neededPermissions = ['admin.configuration.package.canInstallPackage'];
 
-    /**
-     * @inheritDoc
-     */
-    public $validSortFields = ['projectID', 'name', 'path'];
-
     #[\Override]
-    public function assignVariables()
+    protected function createGridView(): DevtoolsProjectGridView
     {
-        parent::assignVariables();
-
-        WCF::getTPL()->assign([
-            'projectQuickSetupPathPlaceholder' => \WCF_DIR,
-        ]);
+        return new DevtoolsProjectGridView();
     }
 }

@@ -3,6 +3,7 @@
 namespace wcf\data\devtools\project;
 
 use wcf\data\DatabaseObject;
+use wcf\data\ITitledObject;
 use wcf\data\package\installation\plugin\PackageInstallationPlugin;
 use wcf\data\package\installation\plugin\PackageInstallationPluginList;
 use wcf\data\package\Package;
@@ -25,7 +26,7 @@ use wcf\util\DirectoryUtil;
  * @property-read   string  $name       internal name for display inside the ACP
  * @property-read   ?string $path       file system path
  */
-class DevtoolsProject extends DatabaseObject
+class DevtoolsProject extends DatabaseObject implements ITitledObject
 {
     /**
      * is `true` if it has already been attempted to fetch a package
@@ -54,6 +55,12 @@ class DevtoolsProject extends DatabaseObject
      * @since   5.4
      */
     protected $packageValidationException;
+
+    #[\Override]
+    public function getTitle(): string
+    {
+        return $this->name;
+    }
 
     /**
      * Returns a list of decorated PIPs.

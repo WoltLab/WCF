@@ -2,7 +2,7 @@
  * Provides a filter input to narrow down the list of projects.
  *
  * @author Alexander Ebert
- * @copyright 2001-2023 WoltLab GmbH
+ * @copyright 2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  */
@@ -11,13 +11,24 @@ define(["require", "exports", "WoltLabSuite/Core/Environment"], function (requir
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.setup = setup;
     const filterByName = document.getElementById("filterByName");
-    const projects = new Map();
+    let tableBody;
+    /**
+     * Reads the projects from the table, because the grid view replaces the rows
+     * when the sorting changes.
+     */
+    function getProjects() {
+        return new Map(Array.from(tableBody.rows).map((row) => {
+            const name = row.querySelector(".gridView__column--title").textContent;
+            return [name.trim().toLowerCase(), row];
+        }));
+    }
     function filterProjects() {
         const value = filterByName.value.trim().toLowerCase();
         if (value === "") {
             resetFilter();
             return;
         }
+        const projects = getProjects();
         let firstProject = undefined;
         projects.forEach((row, name) => {
             if (name.includes(value)) {
@@ -43,13 +54,13 @@ define(["require", "exports", "WoltLabSuite/Core/Environment"], function (requir
     }
     function resetFilter() {
         filterByName.value = "";
-        projects.forEach((row) => {
+        getProjects().forEach((row) => {
             row.hidden = false;
             row.classList.remove("devtoolsProject--highlighted");
         });
     }
     function highlightProject(target) {
-        projects.forEach((row) => {
+        getProjects().forEach((row) => {
             if (row === target) {
                 row.classList.add("devtoolsProject--highlighted");
             }
@@ -90,12 +101,13 @@ define(["require", "exports", "WoltLabSuite/Core/Environment"], function (requir
         highlightProject(projects[index]);
     }
     function getVisibleProjects() {
-        return Array.from(projects.values()).filter((project) => project.hidden === false);
+        return Array.from(getProjects().values()).filter((project) => project.hidden === false);
     }
     function getHighlightedProject() {
-        return Array.from(projects.values()).find((project) => project.classList.contains("devtoolsProject--highlighted"));
+        return Array.from(getProjects().values()).find((project) => project.classList.contains("devtoolsProject--highlighted"));
     }
-    function setup() {
+    function setup(tableId) {
+        tableBody = document.getElementById(tableId).tBodies[0];
         filterByName.addEventListener("input", () => filterProjects());
         filterByName.addEventListener("keydown", (event) => {
             if (event.key === "ArrowDown") {
@@ -115,11 +127,8 @@ define(["require", "exports", "WoltLabSuite/Core/Environment"], function (requir
                 resetFilter();
             }
         });
-        const table = document.getElementById("devtoolsProjectList");
-        table.querySelectorAll(".devtoolsProject").forEach((row) => {
-            const name = row.dataset.name.toLowerCase();
-            projects.set(name, row);
-        });
+        // Changing the sorting replaces the rows, deleting a project removes its row.
+        new MutationObserver(() => filterProjects()).observe(tableBody, { childList: true });
         if (!(0, Environment_1.touch)()) {
             filterByName.focus();
         }

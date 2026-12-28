@@ -2,7 +2,7 @@
  * Provides a filter input to narrow down the list of projects.
  *
  * @author Alexander Ebert
- * @copyright 2001-2023 WoltLab GmbH
+ * @copyright 2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  * @since 6.0
  */
@@ -10,7 +10,21 @@
 import { touch as isTouch } from "WoltLabSuite/Core/Environment";
 
 const filterByName = document.getElementById("filterByName") as HTMLInputElement;
-const projects: Map<string, HTMLTableRowElement> = new Map();
+let tableBody: HTMLTableSectionElement;
+
+/**
+ * Reads the projects from the table, because the grid view replaces the rows
+ * when the sorting changes.
+ */
+function getProjects(): Map<string, HTMLTableRowElement> {
+  return new Map(
+    Array.from(tableBody.rows).map((row) => {
+      const name = row.querySelector(".gridView__column--title")!.textContent;
+
+      return [name.trim().toLowerCase(), row];
+    }),
+  );
+}
 
 function filterProjects(): void {
   const value = filterByName.value.trim().toLowerCase();
@@ -19,6 +33,7 @@ function filterProjects(): void {
     return;
   }
 
+  const projects = getProjects();
   let firstProject: HTMLTableRowElement | undefined = undefined;
   projects.forEach((row, name) => {
     if (name.includes(value)) {
@@ -47,14 +62,14 @@ function filterProjects(): void {
 
 function resetFilter(): void {
   filterByName.value = "";
-  projects.forEach((row) => {
+  getProjects().forEach((row) => {
     row.hidden = false;
     row.classList.remove("devtoolsProject--highlighted");
   });
 }
 
 function highlightProject(target: HTMLTableRowElement): void {
-  projects.forEach((row) => {
+  getProjects().forEach((row) => {
     if (row === target) {
       row.classList.add("devtoolsProject--highlighted");
     } else {
@@ -103,14 +118,18 @@ function highlightNextProject(): void {
 }
 
 function getVisibleProjects(): HTMLTableRowElement[] {
-  return Array.from(projects.values()).filter((project) => project.hidden === false);
+  return Array.from(getProjects().values()).filter((project) => project.hidden === false);
 }
 
 function getHighlightedProject(): HTMLTableRowElement | undefined {
-  return Array.from(projects.values()).find((project) => project.classList.contains("devtoolsProject--highlighted"));
+  return Array.from(getProjects().values()).find((project) =>
+    project.classList.contains("devtoolsProject--highlighted"),
+  );
 }
 
-export function setup(): void {
+export function setup(tableId: string): void {
+  tableBody = (document.getElementById(tableId) as HTMLTableElement).tBodies[0];
+
   filterByName.addEventListener("input", () => filterProjects());
   filterByName.addEventListener("keydown", (event) => {
     if (event.key === "ArrowDown") {
@@ -138,11 +157,8 @@ export function setup(): void {
     }
   });
 
-  const table = document.getElementById("devtoolsProjectList") as HTMLTableElement;
-  table.querySelectorAll<HTMLTableRowElement>(".devtoolsProject").forEach((row) => {
-    const name = row.dataset.name!.toLowerCase();
-    projects.set(name, row);
-  });
+  // Changing the sorting replaces the rows, deleting a project removes its row.
+  new MutationObserver(() => filterProjects()).observe(tableBody, { childList: true });
 
   if (!isTouch()) {
     filterByName.focus();
