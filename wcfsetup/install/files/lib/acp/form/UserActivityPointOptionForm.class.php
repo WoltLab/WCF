@@ -2,8 +2,9 @@
 
 namespace wcf\acp\form;
 
+use wcf\command\object\type\UpdateObjectType;
 use wcf\data\object\type\ObjectType;
-use wcf\data\object\type\ObjectTypeAction;
+use wcf\data\object\type\ObjectTypeBuilder;
 use wcf\data\object\type\ObjectTypeCache;
 use wcf\form\AbstractForm;
 use wcf\form\AbstractFormBuilderForm;
@@ -87,11 +88,10 @@ class UserActivityPointOptionForm extends AbstractFormBuilderForm
             $additionalData = $objectType->additionalData;
             $additionalData['points'] = $points;
 
-            new ObjectTypeAction([$objectType], 'update', [
-                'data' => [
-                    'additionalData' => \serialize($additionalData),
-                ],
-            ])->executeAction();
+            new UpdateObjectType(
+                ObjectTypeBuilder::forUpdate($objectType)
+                    ->setAdditionalData($additionalData)
+            )();
         }
 
         $this->saved();

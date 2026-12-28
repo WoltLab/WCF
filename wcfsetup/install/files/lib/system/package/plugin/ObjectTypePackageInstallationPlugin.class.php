@@ -4,11 +4,13 @@ namespace wcf\system\package\plugin;
 
 use wcf\data\DatabaseObjectList;
 use wcf\data\object\type\definition\ObjectTypeDefinitionList;
+use wcf\data\object\type\ObjectType;
+use wcf\data\object\type\ObjectTypeBuilder;
 use wcf\data\object\type\ObjectTypeCache;
-use wcf\data\object\type\ObjectTypeEditor;
 use wcf\data\page\PageNode;
 use wcf\data\page\PageNodeTree;
 use wcf\system\application\ApplicationHandler;
+use wcf\system\cache\eager\ObjectTypeRowCache;
 use wcf\system\condition\AbstractIntegerCondition;
 use wcf\system\condition\UserGroupCondition;
 use wcf\system\condition\UserIntegerPropertyCondition;
@@ -49,13 +51,14 @@ class ObjectTypePackageInstallationPlugin extends AbstractXMLPackageInstallation
     IGuiPackageInstallationPlugin
 {
     use TXmlGuiPackageInstallationPlugin {
+        saveObject as private traitSaveObject;
         setEntryData as defaultSetEntryData;
     }
 
     /**
      * @inheritDoc
      */
-    public $className = ObjectTypeEditor::class;
+    public $tableName = 'object_type';
 
     /**
      * @inheritDoc
@@ -137,27 +140,47 @@ class ObjectTypePackageInstallationPlugin extends AbstractXMLPackageInstallation
             'definitionID' => $this->getDefinitionID($data['elements']['definitionname']),
             'objectType' => $data['elements']['name'],
             'className' => \trim($data['elements']['classname'] ?? ''),
-            'additionalData' => \serialize($additionalData),
+            'additionalData' => $additionalData,
         ];
     }
 
+    /**
+     * @param array<string, mixed> $row
+     * @param array<string, mixed> $data
+     */
     #[\Override]
-    protected function import(array $row, array $data)
+    protected function import(array $row, array $data): ObjectType
     {
-        if ($row !== []) {
-            // Preserve the `points` value for activity point events.
-            if ($data['definitionID'] === $this->getDefinitionID('com.woltlab.wcf.user.activityPointEvent')) {
-                $originalAdditionalData = \unserialize($row['additionalData']);
-                $newAdditionalData = \unserialize($data['additionalData']);
+        if ($row === []) {
+            $this->prepareCreate($data);
 
-                if (isset($originalAdditionalData['points'])) {
-                    $newAdditionalData['points'] = $originalAdditionalData['points'];
-                    $data['additionalData'] = \serialize($newAdditionalData);
-                }
+            $builder = ObjectTypeBuilder::forCreate()
+                ->setPackageID($data['packageID']);
+        } else {
+            $objectType = new ObjectType(null, $row);
+            $builder = ObjectTypeBuilder::forUpdate($objectType);
+
+            // Preserve the `points` value for activity point events.
+            if (
+                isset($objectType->additionalData['points'])
+                && $data['definitionID'] === $this->getDefinitionID('com.woltlab.wcf.user.activityPointEvent')
+            ) {
+                $data['additionalData']['points'] = $objectType->additionalData['points'];
             }
         }
 
-        return parent::import($row, $data);
+        $builder
+            ->setDefinitionID($data['definitionID'])
+            ->setObjectType($data['objectType'])
+            // The developer tools omit the class name if the definition does not require an interface.
+            ->setClassName($data['className'] ?? '')
+            ->setAdditionalData($data['additionalData']);
+
+        if ($builder->isUpdate()) {
+            return $builder->update();
+        }
+
+        return $builder->create();
     }
 
     /**
@@ -202,7 +225,7 @@ class ObjectTypePackageInstallationPlugin extends AbstractXMLPackageInstallation
     }
 
     /**
-     * @return array<string, int|string>
+     * @return array<string, mixed>
      * @since   5.2
      */
     #[\Override]
@@ -231,12 +254,41 @@ class ObjectTypePackageInstallationPlugin extends AbstractXMLPackageInstallation
         }
 
         if ($saveData) {
-            $data['additionalData'] = \serialize($additionalData);
+            $data['additionalData'] = $additionalData;
         } else {
             $data = \array_merge($additionalData, $data);
         }
 
         return $data;
+    }
+
+    /**
+     * Returns the object types with this name from all packages, the name must be
+     * unique within a definition. Queries the database instead of the cache,
+     * because only the collation of the unique index decides which names are
+     * considered equal.
+     *
+     * @return list<int>
+     */
+    private function getObjectTypeIDs(string $objectType, int $definitionID): array
+    {
+        $sql = "SELECT  objectTypeID
+                FROM    wcf1_object_type
+                WHERE   objectType = ?
+                    AND definitionID = ?";
+        $statement = WCF::getDB()->prepare($sql);
+        $statement->execute([$objectType, $definitionID]);
+
+        return $statement->fetchAll(\PDO::FETCH_COLUMN);
+    }
+
+    private function getEditedObjectTypeID(): ?int
+    {
+        $sqlData = $this->findExistingItem($this->getElementData($this->editedEntry, true));
+        $statement = WCF::getDB()->prepare($sqlData['sql']);
+        $statement->execute($sqlData['parameters']);
+
+        return $statement->fetchArray()['objectTypeID'] ?? null;
     }
 
     /**
@@ -282,31 +334,22 @@ class ObjectTypePackageInstallationPlugin extends AbstractXMLPackageInstallation
                     $definitionIDField = $formField->getDocument()->getFormField('definitionID');
 
                     $definitionID = $definitionIDField->getSaveValue();
-                    if (!empty($definitionID)) {
-                        $definition = ObjectTypeCache::getInstance()->getDefinition($definitionID);
+                    if ($definitionID === null) {
+                        return;
+                    }
 
-                        $objectType = ObjectTypeCache::getInstance()->getObjectTypeByName(
-                            $definition->definitionName,
-                            $formField->getValue()
-                        );
+                    $objectTypeIDs = $this->getObjectTypeIDs($formField->getValue(), $definitionID);
+                    if ($formField->getDocument()->getFormMode() === IFormDocument::FORM_MODE_UPDATE) {
+                        $objectTypeIDs = \array_diff($objectTypeIDs, [$this->getEditedObjectTypeID()]);
+                    }
 
-                        // the object type name is not unique if such an object type already exists
-                        // and (a) a new object type is added or (b) the existing object type is
-                        // different from the edited object type
-                        if (
-                            $objectType !== null && (
-                                $formField->getDocument()->getFormMode() === IFormDocument::FORM_MODE_CREATE
-                                || $this->editedEntry->getElementsByTagName('name')->item(0)->nodeValue !== $formField->getValue()
-                                || $this->editedEntry->getElementsByTagName('definitionname')->item(0)->nodeValue !== $definition->definitionName
+                    if ($objectTypeIDs !== []) {
+                        $formField->addValidationError(
+                            new FormFieldValidationError(
+                                'notUnique',
+                                'wcf.acp.pip.objectType.objectType.error.notUnique'
                             )
-                        ) {
-                            $formField->addValidationError(
-                                new FormFieldValidationError(
-                                    'notUnique',
-                                    'wcf.acp.pip.objectType.objectType.error.notUnique'
-                                )
-                            );
-                        }
+                        );
                     }
                 })),
 
@@ -1246,5 +1289,17 @@ class ObjectTypePackageInstallationPlugin extends AbstractXMLPackageInstallation
                 'elements' => ['definitionname' => $definitionName],
             ],
         ]);
+
+        new ObjectTypeRowCache()->rebuild();
+    }
+
+    /**
+     * @return void
+     */
+    protected function saveObject(\DOMElement $newElement, ?\DOMElement $oldElement = null)
+    {
+        $this->traitSaveObject($newElement, $oldElement);
+
+        new ObjectTypeRowCache()->rebuild();
     }
 }
