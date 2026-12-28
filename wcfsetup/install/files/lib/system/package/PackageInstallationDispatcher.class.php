@@ -4,7 +4,6 @@ namespace wcf\system\package;
 
 use wcf\data\application\Application;
 use wcf\data\application\ApplicationBuilder;
-use wcf\data\devtools\project\DevtoolsProjectAction;
 use wcf\data\language\category\LanguageCategory;
 use wcf\data\language\LanguageList;
 use wcf\data\package\installation\queue\PackageInstallationQueue;
@@ -15,6 +14,7 @@ use wcf\data\user\UserBuilder;
 use wcf\event\package\PackageListChanged;
 use wcf\system\application\ApplicationHandler;
 use wcf\command\cache\ClearCache;
+use wcf\command\devtools\project\ImportDevtoolsProjects;
 use wcf\command\package\SetLastUpdateTime;
 use wcf\command\user\CreateUser;
 use wcf\system\database\statement\PreparedStatement;
@@ -433,10 +433,8 @@ class PackageInstallationDispatcher
         }
 
         $importPath = DevtoolsSetup::getInstance()->getDevtoolsImportPath();
-        if ($importPath !== '') {
-            new DevtoolsProjectAction([], 'quickSetup', [
-                'path' => $importPath,
-            ])->executeAction();
+        if (\is_dir($importPath)) {
+            new ImportDevtoolsProjects($importPath)();
         }
 
         $packageServerLogin = DevtoolsSetup::getInstance()->getPackageServerLogin();

@@ -32,10 +32,7 @@ class DevtoolsProjectEditForm extends DevtoolsProjectAddForm
      */
     public $activeMenuItem = 'wcf.acp.menu.link.devtools.project.list';
 
-    /**
-     * @inheritDoc
-     */
-    public $formAction = 'edit';
+    public string $formAction = 'edit';
 
     /**
      * @var bool
@@ -60,7 +57,7 @@ class DevtoolsProjectEditForm extends DevtoolsProjectAddForm
     }
 
     #[\Override]
-    public function buildForm()
+    public function buildForm(): void
     {
         parent::buildForm();
 
@@ -92,7 +89,7 @@ class DevtoolsProjectEditForm extends DevtoolsProjectAddForm
      * @since   5.2
      */
     #[\Override]
-    public function saved()
+    public function saved(): void
     {
         parent::saved();
 
@@ -107,7 +104,7 @@ class DevtoolsProjectEditForm extends DevtoolsProjectAddForm
      * @since   5.2
      */
     #[\Override]
-    protected function setFormObjectData()
+    protected function setFormObjectData(): void
     {
         parent::setFormObjectData();
 

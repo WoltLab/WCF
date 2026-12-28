@@ -2,14 +2,16 @@
 
 namespace wcf\acp\form;
 
+use wcf\command\devtools\project\CreateDevtoolsProject;
+use wcf\command\devtools\project\UpdateDevtoolsProject;
+use wcf\data\DatabaseObjectBuilder;
 use wcf\data\devtools\project\DevtoolsProject;
-use wcf\data\devtools\project\DevtoolsProjectAction;
+use wcf\data\devtools\project\DevtoolsProjectBuilder;
 use wcf\data\devtools\project\DevtoolsProjectList;
 use wcf\data\package\installation\plugin\PackageInstallationPlugin;
 use wcf\data\package\installation\plugin\PackageInstallationPluginList;
 use wcf\data\package\Package;
-use wcf\form\AbstractForm;
-use wcf\form\AbstractFormBuilderForm;
+use wcf\form\AbstractDatabaseObjectBuilderForm;
 use wcf\system\devtools\package\DevtoolsPackageXmlWriter;
 use wcf\system\form\builder\container\FormContainer;
 use wcf\system\form\builder\container\TabFormContainer;
@@ -43,9 +45,9 @@ use wcf\util\FileUtil;
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  *
- * @extends AbstractFormBuilderForm<DevtoolsProject>
+ * @extends AbstractDatabaseObjectBuilderForm<DevtoolsProject, DevtoolsProjectBuilder>
  */
-class DevtoolsProjectAddForm extends AbstractFormBuilderForm
+class DevtoolsProjectAddForm extends AbstractDatabaseObjectBuilderForm
 {
     /**
      * Defines the minimum WCF version supported by the dev tool.
@@ -60,32 +62,35 @@ class DevtoolsProjectAddForm extends AbstractFormBuilderForm
     /**
      * @inheritDoc
      */
-    public $formAction = 'create';
+    public $neededModules = ['ENABLE_DEVELOPER_TOOLS'];
 
     /**
      * @inheritDoc
      */
     public $neededPermissions = ['admin.configuration.package.canInstallPackage'];
 
-    /**
-     * @inheritDoc
-     */
-    public $objectActionClass = DevtoolsProjectAction::class;
+    #[\Override]
+    protected function getDatabaseObjectBuilder(): DevtoolsProjectBuilder
+    {
+        if ($this->formObject !== null) {
+            return DevtoolsProjectBuilder::forUpdate($this->formObject);
+        }
 
-    /**
-     * newly added or edited project
-     * @var ?DevtoolsProject
-     */
-    public $project;
-
-    /**
-     * ids of the fields containing object data
-     * @var string[]
-     */
-    public $projectFields = ['name', 'path'];
+        return DevtoolsProjectBuilder::forCreate();
+    }
 
     #[\Override]
-    protected function createForm()
+    protected function getCommand(DatabaseObjectBuilder $builder): callable
+    {
+        if ($this->formObject !== null) {
+            return new UpdateDevtoolsProject($builder);
+        }
+
+        return new CreateDevtoolsProject($builder);
+    }
+
+    #[\Override]
+    protected function createForm(): void
     {
         parent::createForm();
 
@@ -120,6 +125,10 @@ class DevtoolsProjectAddForm extends AbstractFormBuilderForm
                 TextFormField::create('name')
                     ->label('wcf.acp.devtools.project.name')
                     ->required()
+                    ->maximumLength(191)
+                    ->saveValueCallback(static function (DevtoolsProjectBuilder $builder, TextFormField $field): void {
+                        $builder->setName($field->getSaveValue());
+                    })
                     ->addValidator(new FormFieldValidator('uniqueness', function (TextFormField $formField) {
                         $name = $formField->getSaveValue();
 
@@ -143,6 +152,9 @@ class DevtoolsProjectAddForm extends AbstractFormBuilderForm
                     ->description('wcf.acp.devtools.project.path.description')
                     ->placeholder(\WCF_DIR)
                     ->required()
+                    ->saveValueCallback(static function (DevtoolsProjectBuilder $builder, TextFormField $field): void {
+                        $builder->setPath($field->getSaveValue());
+                    })
                     ->addValidator(new FormFieldValidator('validPath', function (TextFormField $formField) {
                         // ensure that unified directory separators are used
                         // and that there is a trailing slash
@@ -1033,48 +1045,20 @@ class DevtoolsProjectAddForm extends AbstractFormBuilderForm
     }
 
     #[\Override]
-    public function save()
+    public function saved(): void
     {
-        AbstractForm::save();
-
+        // The parent discards the submitted values when a project was created.
         $data = $this->form->getData();
-        $projectData = [];
-        foreach ($this->projectFields as $projectField) {
-            if (isset($data['data'][$projectField])) {
-                $projectData[$projectField] = $data['data'][$projectField];
-                unset($data['data'][$projectField]);
-            }
+        $mode = $data['data']['mode'];
+        if ($mode === 'setup') {
+            FileUtil::makePath($this->object->path);
         }
 
-        $action = $this->formAction;
-        if ($this->objectActionName !== null) {
-            $action = $this->objectActionName;
-        } elseif ($this->formAction === 'edit') {
-            $action = 'update';
+        if ($mode !== 'import') {
+            $this->writePackageXml($this->object, $data);
         }
 
-        $this->objectAction = new $this->objectActionClass(
-            \array_filter([$this->formObject]),
-            $action,
-            ['data' => $projectData]
-        );
-        $project = $this->objectAction->executeAction()['returnValues'];
-
-        if (!($project instanceof DevtoolsProject)) {
-            if ($this->formObject instanceof DevtoolsProject) {
-                $project = new DevtoolsProject($this->formObject->projectID);
-            } else {
-                throw new \LogicException('Cannot determine project object.');
-            }
-        }
-
-        if ($data['data']['mode'] !== 'import') {
-            $this->writePackageXml($project, $data);
-        }
-
-        $this->saved();
-
-        WCF::getTPL()->assign('success', true);
+        parent::saved();
     }
 
     /**
@@ -1086,7 +1070,7 @@ class DevtoolsProjectAddForm extends AbstractFormBuilderForm
     protected function writePackageXml(DevtoolsProject $project, array $data)
     {
         $xmlData = \array_merge($data, $data['data']);
-        unset($xmlData['data'], $xmlData['mode']);
+        unset($xmlData['data'], $xmlData['mode'], $xmlData['name'], $xmlData['path']);
         $packageXmlWriter = new DevtoolsPackageXmlWriter($project, $xmlData);
         $packageXmlWriter->write();
     }
