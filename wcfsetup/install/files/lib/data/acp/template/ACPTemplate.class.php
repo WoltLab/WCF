@@ -2,8 +2,8 @@
 
 namespace wcf\data\acp\template;
 
+use wcf\data\application\Application;
 use wcf\data\DatabaseObject;
-use wcf\data\package\PackageCache;
 
 /**
  * Represents an ACP template.
@@ -32,7 +32,7 @@ class ACPTemplate extends DatabaseObject
      */
     public function getPath()
     {
-        return PackageCache::getInstance()->getPackage($this->packageID)->getAbsolutePackageDir() . 'acp/templates/' . $this->templateName . '.tpl';
+        return Application::getDirectory($this->application) . 'acp/templates/' . $this->templateName . '.tpl';
     }
 
     /**
