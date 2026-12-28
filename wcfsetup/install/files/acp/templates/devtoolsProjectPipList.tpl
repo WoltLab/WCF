@@ -101,47 +101,47 @@
 	</div>
 	
 	<woltlab-core-notice type="info" style="display: none;">{lang}wcf.global.noItems{/lang}</woltlab-core-notice>
+
+	<script data-relocate="true">
+		var showOnlyMatches = elById('showOnlyMatches');
+		var showGuiSupportingPipsOnly = elById('showGuiSupportingPipsOnly');
+
+		function updateDisplayedPips() {
+			var pipList = elById('projectPipList');
+			var hasVisiblePips = false;
+
+			elBySelAll('tbody > tr', pipList, function(element) {
+				if (showOnlyMatches.checked && !elDataBool(element, 'is-used')) {
+					elHide(element);
+				}
+				else if (showGuiSupportingPipsOnly.checked && !elDataBool(element, 'is-supported')) {
+					elHide(element);
+				}
+				else {
+					hasVisiblePips = true;
+					elShow(element);
+				}
+			});
+
+			var info = pipList.nextElementSibling;
+			if (hasVisiblePips) {
+				elShow(pipList);
+				elHide(info);
+			}
+			else {
+				elHide(pipList);
+				elShow(info);
+			}
+		}
+
+		showOnlyMatches.addEventListener('change', updateDisplayedPips);
+		showGuiSupportingPipsOnly.addEventListener('change', updateDisplayedPips);
+
+		updateDisplayedPips();
+	</script>
 {else}
 	<woltlab-core-notice type="error">{unsafe:$project->validate()}</woltlab-core-notice>
 {/if}
-
-<script data-relocate="true">
-	var showOnlyMatches = elById('showOnlyMatches');
-	var showGuiSupportingPipsOnly = elById('showGuiSupportingPipsOnly');
-	
-	function updateDisplayedPips() {
-		var pipList = elById('projectPipList');
-		var hasVisiblePips = false;
-		
-		elBySelAll('tbody > tr', pipList, function(element) {
-			if (showOnlyMatches.checked && !elDataBool(element, 'is-used')) {
-				elHide(element);
-			}
-			else if (showGuiSupportingPipsOnly.checked && !elDataBool(element, 'is-supported')) {
-				elHide(element);
-			}
-			else {
-				hasVisiblePips = true;
-				elShow(element);
-			}
-		});
-		
-		var info = pipList.nextElementSibling;
-		if (hasVisiblePips) {
-			elShow(pipList);
-			elHide(info);
-		}
-		else {
-			elHide(pipList);
-			elShow(info);
-		}
-	}
-	
-	showOnlyMatches.addEventListener('change', updateDisplayedPips);
-	showGuiSupportingPipsOnly.addEventListener('change', updateDisplayedPips);
-	
-	updateDisplayedPips();
-</script>
 
 {include file='__devtoolsProjectInstallationJavaScript'}
 {include file='footer'}
