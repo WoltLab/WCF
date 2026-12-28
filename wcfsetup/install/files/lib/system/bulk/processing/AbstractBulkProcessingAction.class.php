@@ -54,6 +54,12 @@ abstract class AbstractBulkProcessingAction extends AbstractObjectTypeProcessor 
     }
 
     #[\Override]
+    public function getWorkerLimit(): int
+    {
+        return 100;
+    }
+
+    #[\Override]
     public function getAdditionalParameters(): array
     {
         return [];

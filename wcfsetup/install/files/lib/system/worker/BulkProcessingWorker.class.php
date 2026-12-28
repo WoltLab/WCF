@@ -19,11 +19,6 @@ use wcf\system\WCF;
 final class BulkProcessingWorker extends AbstractWorker
 {
     /**
-     * @inheritDoc
-     */
-    protected $limit = 100;
-
-    /**
      * @var array<string, mixed>
      */
     protected array $bulkProcessingData;
@@ -53,8 +48,10 @@ final class BulkProcessingWorker extends AbstractWorker
 
         $this->action = $objectType->getProcessor();
         if (!$this->action->canRunInWorker()) {
-            throw new SystemException("action '" . $this->bulkProcessingData['action'] . "' cannot run in worker");
+            throw new SystemException("action '" . $objectType->action . "' cannot run in worker");
         }
+
+        $this->limit = $this->action->getWorkerLimit();
 
         $this->action->loadAdditionalParameters($this->bulkProcessingData['additionalParameters']);
     }

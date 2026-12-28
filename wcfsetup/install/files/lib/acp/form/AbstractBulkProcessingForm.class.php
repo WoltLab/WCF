@@ -123,7 +123,11 @@ abstract class AbstractBulkProcessingForm extends AbstractForm
                 throw new \LogicException("Duplicate action with name '" . $objectType->action . "'");
             }
 
-            if ($objectType->validateOptions() && $objectType->validatePermissions()) {
+            if (
+                $objectType->validateOptions()
+                && $objectType->validatePermissions()
+                && $objectType->getProcessor()->isAvailable()
+            ) {
                 $this->actions[$objectType->action] = $objectType;
             }
         }
@@ -186,7 +190,7 @@ abstract class AbstractBulkProcessingForm extends AbstractForm
             if ($bulkProcessingData === null) {
                 $bulkProcessingData = [];
             }
-            $bulkProcessingID = \count($bulkProcessingData) + 1;
+            $bulkProcessingID = \bin2hex(\random_bytes(16));
 
             $bulkProcessingData[$bulkProcessingID] = [
                 'objectTypeID' => $action->objectTypeID,

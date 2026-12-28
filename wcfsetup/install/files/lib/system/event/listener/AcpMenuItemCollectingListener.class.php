@@ -313,6 +313,7 @@ final class AcpMenuItemCollectingListener
             WCF::getSession()->hasPermission('admin.user.canEditUser')
             || WCF::getSession()->hasPermission('admin.user.canDeleteUser')
             || WCF::getSession()->hasPermission('admin.user.canMailUser')
+            || WCF::getSession()->hasPermission('admin.user.canEditMailAddress')
         ) {
             $event->register(new AcpMenuItem(
                 'wcf.acp.menu.link.user.bulkProcessing',

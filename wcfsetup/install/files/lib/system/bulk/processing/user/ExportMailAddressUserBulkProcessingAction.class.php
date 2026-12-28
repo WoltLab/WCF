@@ -2,22 +2,32 @@
 
 namespace wcf\system\bulk\processing\user;
 
+use wcf\acp\action\UserBulkProcessingExportAction;
 use wcf\data\DatabaseObjectList;
-use wcf\system\WCF;
-use wcf\util\StringUtil;
+use wcf\data\user\UserList;
+use wcf\system\bulk\processing\IFormBuilderBulkProcessingAction;
+use wcf\system\form\builder\IFormDocument;
+use wcf\system\user\UserEmailAddressExporter;
 
 /**
  * Bulk processing action implementation for exporting mail addresses of users.
  *
- * @author  Matthias Schmidt
- * @copyright   2001-2019 WoltLab GmbH
+ * The file is not created by `executeAction()` but offered for download by
+ * `UserBulkProcessingExportAction`.
+ *
+ * @author  Matthias Schmidt, Marcel Werk
+ * @copyright   2001-2026 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @implements IFormBuilderBulkProcessingAction<UserList>
+ * @see UserBulkProcessingExportAction
  */
-class ExportMailAddressUserBulkProcessingAction extends AbstractUserBulkProcessingAction
+class ExportMailAddressUserBulkProcessingAction extends AbstractUserBulkProcessingAction implements
+    IFormBuilderBulkProcessingAction
 {
     /**
      * type of the file the email addresses will be saved in (csv or xml)
-     * @var string
+     * @var 'csv'|'xml'
      */
     public $fileType = 'csv';
 
@@ -33,46 +43,32 @@ class ExportMailAddressUserBulkProcessingAction extends AbstractUserBulkProcessi
      */
     public $textSeparator = '"';
 
-    /**
-     * indicates whether output was generated (i.e. executeAction was called)
-     * @var bool
-     */
-    private $executed = false;
-
     #[\Override]
     public function executeAction(DatabaseObjectList $objectList)
     {
-        $this->executed = true;
+        throw new \LogicException('The export is offered for download.');
+    }
 
-        // send content type
-        \header('Content-Type: text/' . $this->fileType . '; charset=UTF-8');
-        \header('Content-Disposition: attachment; filename="export.' . $this->fileType . '"');
-
-        if ($this->fileType === 'xml') {
-            echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<users>\n";
-        }
-
-        foreach ($objectList as $user) {
-            if ($this->fileType === 'xml') {
-                echo "<user><username><![CDATA[" . StringUtil::escapeCDATA($user->username) . "]]></username><email><![CDATA[" . StringUtil::escapeCDATA($user->email) . "]]></email></user>\n";
-            } else {
-                echo $this->textSeparator . \str_replace($this->textSeparator, $this->textSeparator . $this->textSeparator, $user->username) . $this->textSeparator . $this->separator . $this->textSeparator . \str_replace($this->textSeparator, $this->textSeparator . $this->textSeparator, $user->email) . $this->textSeparator . "\n";
-            }
-        }
-
-        if ($this->fileType === 'xml') {
-            echo "</users>";
-        }
+    /**
+     * @since 6.3
+     */
+    public function getExporter(): UserEmailAddressExporter
+    {
+        return new UserEmailAddressExporter($this->fileType, $this->separator, $this->textSeparator);
     }
 
     #[\Override]
-    public function getHTML()
+    public function getFormNodes(): array
     {
-        return WCF::getTPL()->render('wcf', 'exportMailAddressUserBulkProcessing', [
-            'fileType' => $this->fileType,
-            'separator' => $this->separator,
-            'textSeparator' => $this->textSeparator,
-        ]);
+        return UserEmailAddressExporter::getFormFields();
+    }
+
+    #[\Override]
+    public function readFormData(IFormDocument $form): void
+    {
+        $this->fileType = $form->getFormField('fileType')->getSaveValue();
+        $this->separator = (string)$form->getFormField('separator')->getSaveValue();
+        $this->textSeparator = (string)$form->getFormField('textSeparator')->getSaveValue();
     }
 
     #[\Override]
@@ -86,27 +82,20 @@ class ExportMailAddressUserBulkProcessingAction extends AbstractUserBulkProcessi
     }
 
     #[\Override]
-    public function readFormParameters()
+    public function getAdditionalParameters(): array
     {
-        if (isset($_POST['fileType']) && $_POST['fileType'] === 'xml') {
-            $this->fileType = $_POST['fileType'];
-        }
-        if (isset($_POST['separator'])) {
-            $this->separator = $_POST['separator'];
-        }
-        if (isset($_POST['textSeparator'])) {
-            $this->textSeparator = $_POST['textSeparator'];
-        }
+        return [
+            'fileType' => $this->fileType,
+            'separator' => $this->separator,
+            'textSeparator' => $this->textSeparator,
+        ];
     }
 
     #[\Override]
-    public function reset()
+    public function loadAdditionalParameters(array $data): void
     {
-        if (!$this->executed) {
-            return;
-        }
-        $this->executed = false;
-
-        exit;
+        $this->fileType = $data['fileType'];
+        $this->separator = $data['separator'];
+        $this->textSeparator = $data['textSeparator'];
     }
 }

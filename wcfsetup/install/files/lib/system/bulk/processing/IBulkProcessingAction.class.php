@@ -76,6 +76,14 @@ interface IBulkProcessingAction
     public function canRunInWorker(): bool;
 
     /**
+     * Returns the number of objects that are processed by a single request of
+     * the worker.
+     *
+     * @since 6.3
+     */
+    public function getWorkerLimit(): int;
+
+    /**
      * Returns the additional action parameters that should be serialized.
      *
      * @return mixed[]

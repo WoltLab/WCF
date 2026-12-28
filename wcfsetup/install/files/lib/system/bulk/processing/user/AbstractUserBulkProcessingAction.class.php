@@ -27,6 +27,25 @@ abstract class AbstractUserBulkProcessingAction extends AbstractBulkProcessingAc
     }
 
     /**
+     * Restricts the given list to the users returned by `getAccessibleUsers()`.
+     *
+     * @since 6.3
+     */
+    protected function addAccessibleUsersCondition(UserList $userList): void
+    {
+        $accessibleGroupIDs = \array_keys(UserGroup::getAccessibleGroups([], [UserGroup::OWNER]));
+
+        $userList->getConditionBuilder()->add(
+            'user_table.userID NOT IN (
+                SELECT  userID
+                FROM    wcf1_user_to_group
+                WHERE   groupID NOT IN (?)
+            )',
+            [$accessibleGroupIDs !== [] ? $accessibleGroupIDs : [0]]
+        );
+    }
+
+    /**
      * Returns all users who the active user can access due to their user group
      * association.
      *

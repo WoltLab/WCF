@@ -3252,14 +3252,18 @@ freigeschaltet. {if LANGUAGE_USE_INFORMAL_VARIANT}Du kannst{else}Sie können{/if
 		<item name="wcf.acp.user.notificationPresetSettings.applyChangesToExistingUsers.description"><![CDATA[Die hier eingestellten Änderungen der Vorgabewerte für Benachrichtigungen werden auch in bestehende Benutzerkonten übernommen. Die entsprechenden Einstellungen der Benutzer werden dabei überschrieben.<br><br>Hinweis: Es werden nur die Einstellungen überschrieben, die mit dem Absenden des Formulars geändert werden.]]></item>
 		<item name="wcf.acp.user.bulkProcessing"><![CDATA[Benutzer-Massenbearbeitung]]></item>
 		<item name="wcf.acp.user.bulkProcessing.action"><![CDATA[Aktion]]></item>
+		<item name="wcf.acp.user.bulkProcessing.affectedUsers"><![CDATA[Betroffene Benutzer]]></item>
 		<item name="wcf.acp.user.bulkProcessing.assignToUserGroups"><![CDATA[Benutzergruppen zuweisen]]></item>
+		<item name="wcf.acp.user.bulkProcessing.button.execute"><![CDATA[Jetzt ausführen]]></item>
+		<item name="wcf.acp.user.bulkProcessing.button.export"><![CDATA[Export herunterladen]]></item>
 		<item name="wcf.acp.user.bulkProcessing.conditions"><![CDATA[Bedingungen]]></item>
+		<item name="wcf.acp.user.bulkProcessing.conditions.error.noMatches"><![CDATA[Es gibt keine Benutzer, die den ausgewählten Bedingungen entsprechen und die {if LANGUAGE_USE_INFORMAL_VARIANT}du{else}Sie{/if} bearbeiten {if LANGUAGE_USE_INFORMAL_VARIANT}darfst{else}dürfen{/if}.]]></item>
+		<item name="wcf.acp.user.bulkProcessing.confirmation.warning"><![CDATA[Die Aktion wird nach der Bestätigung auf {#$affectedObjectCount} Benutzer ausgeführt und kann nicht rückgängig gemacht werden.]]></item>
 		<item name="wcf.acp.user.bulkProcessing.delete"><![CDATA[Benutzer löschen]]></item>
 		<item name="wcf.acp.user.bulkProcessing.exportMailAddress"><![CDATA[E-Mail-Adressen exportieren]]></item>
 		<item name="wcf.acp.user.bulkProcessing.removeFromUserGroups"><![CDATA[Aus Benutzergruppen entfernen]]></item>
 		<item name="wcf.acp.user.bulkProcessing.sendMail"><![CDATA[E-Mail an Benutzer senden]]></item>
 		<item name="wcf.acp.user.bulkProcessing.success"><![CDATA[Die gewählte Aktion wurde auf {#$affectedObjectCount} Benutzer ausgeführt.]]></item>
-		<item name="wcf.acp.user.bulkProcessing.warning"><![CDATA[Die Massenbearbeitung von Benutzern führt die unten ausgewählte Aktion <strong>ohne zusätzliche Sicherheitsabfrage</strong> bei allen Benutzern aus, die unter die eingestellten Bedingungen fallen.]]></item>
 		<item name="wcf.acp.user.profileMenu.sort"><![CDATA[Benutzerprofil-Menü Sortierung]]></item>
 		<item name="wcf.acp.user.action.sendMail"><![CDATA[E-Mail senden]]></item>
 		<item name="wcf.acp.user.action.permissions"><![CDATA[Berechtigungen anzeigen]]></item>
@@ -3541,6 +3545,8 @@ Erlaubte Dateiendungen: {', '|implode:$attachmentHandler->getFormattedAllowedExt
 		<item name="wcf.objectFilter.user.integerProperty.summary"><![CDATA[{$title}: {if $from !== null && $to !== null}zwischen {#$from} und {#$to}{elseif $from !== null}mindestens {#$from}{else}höchstens {#$to}{/if}]]></item>
 		<item name="wcf.objectFilter.user.language"><![CDATA[Sprache]]></item>
 		<item name="wcf.objectFilter.user.language.summary"><![CDATA[Verwendet eine der Sprachen: {$values}]]></item>
+		<item name="wcf.objectFilter.user.lastActivityTime"><![CDATA[Letzte Aktivität]]></item>
+		<item name="wcf.objectFilter.user.lastActivityTime.summary"><![CDATA[Zuletzt aktiv {if $from !== null && $to !== null}zwischen dem {$from} und dem {$to}{elseif $from !== null}am oder nach dem {$from}{else}am oder vor dem {$to}{/if}]]></item>
 		<item name="wcf.objectFilter.user.mobileBrowser"><![CDATA[Mobiler Browser]]></item>
 		<item name="wcf.objectFilter.user.mobileBrowser.summary.no"><![CDATA[Verwendet keinen mobilen Browser]]></item>
 		<item name="wcf.objectFilter.user.mobileBrowser.summary.yes"><![CDATA[Verwendet einen mobilen Browser]]></item>
@@ -6002,6 +6008,7 @@ Erlaubte Dateiendungen: {', '|implode:$allowedFileExtensions}]]></item>
 	<item name="wcf.acp.pip.userOption.options.contentPattern.error.invalid"/>
 	<item name="wcf.acp.pip.userOption.options.messageObjectType"/>
 	<item name="wcf.acp.pip.userOption.options.messageObjectType.description"/>
+	<item name="wcf.acp.user.bulkProcessing.warning"/>
 	<item name="wcf.user.condition.conditionGroup.userOptions"/>
 	<item name="wcf.acp.user.merge.markedUsers"/>
 	<item name="wcf.acp.user.revertChanges.markedUsers"/>

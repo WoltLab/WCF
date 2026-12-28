@@ -232,6 +232,7 @@ return new class {
                 $event->register(new \wcf\system\object\filter\builder\AdObjectFilterBuilder());
                 $event->register(new \wcf\system\object\filter\builder\NoticeObjectFilterBuilder());
                 $event->register(new \wcf\system\object\filter\builder\TrophyObjectFilterBuilder());
+                $event->register(new \wcf\system\object\filter\builder\UserBulkProcessingObjectFilterBuilder());
                 $event->register(new \wcf\system\object\filter\builder\UserGroupAssignmentObjectFilterBuilder());
             }
         );

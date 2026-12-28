@@ -84,7 +84,7 @@ class UserMailForm extends AbstractFormBuilderForm
         if ($userMailData === null) {
             $userMailData = [];
         }
-        $mailID = \count($userMailData);
+        $mailID = \bin2hex(\random_bytes(16));
         $userMailData[$mailID] = [
             'action' => $this->action,
             'userIDs' => $formData['userIDs'] ?? [],

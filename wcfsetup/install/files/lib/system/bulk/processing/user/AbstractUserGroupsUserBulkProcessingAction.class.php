@@ -6,8 +6,10 @@ use wcf\data\DatabaseObject;
 use wcf\data\DatabaseObjectList;
 use wcf\data\user\group\UserGroup;
 use wcf\data\user\User;
-use wcf\system\exception\UserInputException;
-use wcf\system\WCF;
+use wcf\data\user\UserList;
+use wcf\system\bulk\processing\IFormBuilderBulkProcessingAction;
+use wcf\system\form\builder\field\MultipleSelectionFormField;
+use wcf\system\form\builder\IFormDocument;
 use wcf\util\ArrayUtil;
 
 /**
@@ -17,8 +19,11 @@ use wcf\util\ArrayUtil;
  * @author  Matthias Schmidt
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ *
+ * @implements IFormBuilderBulkProcessingAction<UserList>
  */
-abstract class AbstractUserGroupsUserBulkProcessingAction extends AbstractUserBulkProcessingAction
+abstract class AbstractUserGroupsUserBulkProcessingAction extends AbstractUserBulkProcessingAction implements
+    IFormBuilderBulkProcessingAction
 {
     /**
      * list of available user groups
@@ -66,47 +71,36 @@ abstract class AbstractUserGroupsUserBulkProcessingAction extends AbstractUserBu
     abstract protected function executeUserAction(User $user);
 
     #[\Override]
-    public function getHTML()
+    public function getObjectList()
     {
-        return WCF::getTPL()->render('wcf', 'userGroupListUserBulkProcessing', [
-            'availableUserGroups' => $this->availableUserGroups,
-            'inputName' => $this->inputName,
-            'selectedUserGroupIDs' => $this->userGroupIDs,
-        ]);
+        $userList = parent::getObjectList();
+
+        $this->addAccessibleUsersCondition($userList);
+
+        return $userList;
+    }
+
+    #[\Override]
+    public function getFormNodes(): array
+    {
+        return [
+            MultipleSelectionFormField::create($this->inputName)
+                ->label('wcf.acp.user.groups')
+                ->options($this->availableUserGroups)
+                ->required(),
+        ];
+    }
+
+    #[\Override]
+    public function readFormData(IFormDocument $form): void
+    {
+        $this->userGroupIDs = ArrayUtil::toIntegerArray($form->getFormField($this->inputName)->getValue());
     }
 
     #[\Override]
     public function isAvailable()
     {
         return $this->availableUserGroups !== [];
-    }
-
-    #[\Override]
-    public function readFormParameters()
-    {
-        if (isset($_POST[$this->inputName])) {
-            $this->userGroupIDs = ArrayUtil::toIntegerArray($_POST[$this->inputName]);
-        }
-    }
-
-    #[\Override]
-    public function reset()
-    {
-        $this->userGroupIDs = [];
-    }
-
-    #[\Override]
-    public function validate()
-    {
-        if ($this->userGroupIDs === []) {
-            throw new UserInputException($this->inputName);
-        }
-
-        foreach ($this->userGroupIDs as $groupID) {
-            if (!isset($this->availableUserGroups[$groupID])) {
-                throw new UserInputException($this->inputName, 'noValidSelection');
-            }
-        }
     }
 
     #[\Override]
@@ -126,6 +120,6 @@ abstract class AbstractUserGroupsUserBulkProcessingAction extends AbstractUserBu
     #[\Override]
     public function loadAdditionalParameters(array $data): void
     {
-        $this->userGroupIDs = $data['userGroupIDs'] ?? 0;
+        $this->userGroupIDs = $data['userGroupIDs'] ?? [];
     }
 }

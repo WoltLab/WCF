@@ -3175,14 +3175,18 @@ Your account on {@PAGE_TITLE|phrase} [URL:{link isEmail=true}{/link}] has been a
 		<item name="wcf.acp.user.notificationPresetSettings.applyChangesToExistingUsers.description"><![CDATA[Any changes to default notification settings will be applied to existing users. This will override any settings changed by the users themselves.<br><br>Notice: Only those settings that have been changed will be considered and cause the user’s choices to be overridden.]]></item>
 		<item name="wcf.acp.user.bulkProcessing"><![CDATA[User Bulk Processing]]></item>
 		<item name="wcf.acp.user.bulkProcessing.action"><![CDATA[Action]]></item>
+		<item name="wcf.acp.user.bulkProcessing.affectedUsers"><![CDATA[Affected Users]]></item>
 		<item name="wcf.acp.user.bulkProcessing.assignToUserGroups"><![CDATA[Assign to User Groups]]></item>
+		<item name="wcf.acp.user.bulkProcessing.button.execute"><![CDATA[Execute Now]]></item>
+		<item name="wcf.acp.user.bulkProcessing.button.export"><![CDATA[Download Export]]></item>
 		<item name="wcf.acp.user.bulkProcessing.conditions"><![CDATA[Conditions]]></item>
+		<item name="wcf.acp.user.bulkProcessing.conditions.error.noMatches"><![CDATA[No users match the selected conditions, or you do not have the permission to process them.]]></item>
+		<item name="wcf.acp.user.bulkProcessing.confirmation.warning"><![CDATA[The action will be executed for {#$affectedObjectCount} user{if $affectedObjectCount != 1}s{/if} as soon as you confirm it. This cannot be undone.]]></item>
 		<item name="wcf.acp.user.bulkProcessing.delete"><![CDATA[Delete Users]]></item>
 		<item name="wcf.acp.user.bulkProcessing.exportMailAddress"><![CDATA[Export Email Addresses]]></item>
 		<item name="wcf.acp.user.bulkProcessing.removeFromUserGroups"><![CDATA[Remove from User Groups]]></item>
 		<item name="wcf.acp.user.bulkProcessing.sendMail"><![CDATA[Send Email to Users]]></item>
 		<item name="wcf.acp.user.bulkProcessing.success"><![CDATA[The selected action has been executed and affected {#$affectedObjectCount} user{if $affectedObjectCount != 1}s{/if}.]]></item>
-		<item name="wcf.acp.user.bulkProcessing.warning"><![CDATA[<strong>Attention</strong>: The bulk processing executes all actions below on all users matching the selected conditions without any further confirmation prompt!]]></item>
 		<item name="wcf.acp.user.profileMenu.sort"><![CDATA[User Profile Menu Show Order]]></item>
 		<item name="wcf.acp.user.action.sendMail"><![CDATA[Send Email]]></item>
 		<item name="wcf.acp.user.action.permissions"><![CDATA[Show Permissions]]></item>
@@ -3464,6 +3468,8 @@ Allowed extensions: {', '|implode:$attachmentHandler->getFormattedAllowedExtensi
 		<item name="wcf.objectFilter.user.integerProperty.summary"><![CDATA[{$title}: {if $from !== null && $to !== null}between {#$from} and {#$to}{elseif $from !== null}at least {#$from}{else}at most {#$to}{/if}]]></item>
 		<item name="wcf.objectFilter.user.language"><![CDATA[Language]]></item>
 		<item name="wcf.objectFilter.user.language.summary"><![CDATA[Uses one of the languages: {$values}]]></item>
+		<item name="wcf.objectFilter.user.lastActivityTime"><![CDATA[Last Activity]]></item>
+		<item name="wcf.objectFilter.user.lastActivityTime.summary"><![CDATA[Last active {if $from !== null && $to !== null}between {$from} and {$to}{elseif $from !== null}on or after {$from}{else}on or before {$to}{/if}]]></item>
 		<item name="wcf.objectFilter.user.mobileBrowser"><![CDATA[Mobile Browser]]></item>
 		<item name="wcf.objectFilter.user.mobileBrowser.summary.no"><![CDATA[Does not use a mobile browser]]></item>
 		<item name="wcf.objectFilter.user.mobileBrowser.summary.yes"><![CDATA[Uses a mobile browser]]></item>
@@ -6004,6 +6010,7 @@ Allowed extensions: {', '|implode:$allowedFileExtensions}]]></item>
 	<item name="wcf.acp.pip.userOption.options.contentPattern.error.invalid"/>
 	<item name="wcf.acp.pip.userOption.options.messageObjectType"/>
 	<item name="wcf.acp.pip.userOption.options.messageObjectType.description"/>
+	<item name="wcf.acp.user.bulkProcessing.warning"/>
 	<item name="wcf.user.condition.conditionGroup.userOptions"/>
 	<item name="wcf.acp.user.merge.markedUsers"/>
 	<item name="wcf.acp.user.revertChanges.markedUsers"/>

@@ -3,14 +3,10 @@
 namespace wcf\system\worker;
 
 use wcf\acp\page\UserListPage;
+use wcf\command\user\SendMailToUsers;
 use wcf\data\user\User;
-use wcf\system\background\BackgroundQueueHandler;
 use wcf\system\database\util\PreparedStatementConditionBuilder;
-use wcf\system\email\Email;
 use wcf\system\email\Mailbox;
-use wcf\system\email\mime\MimePartFacade;
-use wcf\system\email\mime\RecipientAwareTextMimePart;
-use wcf\system\email\UserMailbox;
 use wcf\system\exception\SystemException;
 use wcf\system\request\LinkHandler;
 use wcf\system\WCF;
@@ -116,29 +112,6 @@ class MailWorker extends AbstractWorker
     #[\Override]
     public function execute()
     {
-        $email = new Email();
-        $email->setMessageID($this->mailData['message-id']);
-        $email->setSubject($this->mailData['subject']);
-        $from = new Mailbox(
-            $this->mailData['from'],
-            (!empty($this->mailData['fromName']) ? $this->mailData['fromName'] : null)
-        );
-        $email->setSender($from);
-        $email->setReplyTo($from);
-        $variables = [
-            'text' => $this->mailData['text'],
-            'enableHTML' => $this->mailData['enableHTML'] !== 0 ? true : false,
-        ];
-        if ($this->mailData['enableHTML'] !== 0) {
-            $email->setBody(new RecipientAwareTextMimePart('text/html', 'email_mailWorker', 'wcf', $variables));
-        } else {
-            $email->setBody(new MimePartFacade([
-                new RecipientAwareTextMimePart('text/html', 'email_mailWorker', 'wcf', $variables),
-                new RecipientAwareTextMimePart('text/plain', 'email_mailWorker', 'wcf', $variables),
-            ]));
-        }
-
-        // get users
         $sql = "SELECT      user_option.*, user.*
                 FROM        wcf1_user user
                 LEFT JOIN   wcf1_user_option_value user_option
@@ -147,28 +120,17 @@ class MailWorker extends AbstractWorker
                 ORDER BY    user.userID";
         $statement = WCF::getDB()->prepare($sql, $this->limit, $this->limit * $this->loopCount);
         $statement->execute($this->conditions->getParameters());
-        while ($row = $statement->fetchArray()) {
-            $user = new User(null, $row);
-            $adminCanMail = $user->adminCanMail;
-            if ($adminCanMail === null || $adminCanMail !== 0) {
-                $this->sendMail($email, $user);
-            }
-        }
-    }
 
-    /**
-     * Sends the given blueprint (Email without recipients) to the given user.
-     *
-     * @return void
-     */
-    protected function sendMail(Email $blueprint, User $user)
-    {
-        $email = clone $blueprint;
-        $email->addRecipient(new UserMailbox($user));
-        $jobs = $email->getJobs();
-        foreach ($jobs as $job) {
-            BackgroundQueueHandler::getInstance()->performJob($job);
-        }
+        $fromName = $this->mailData['fromName'] ?? '';
+
+        new SendMailToUsers(
+            $statement->fetchObjects(User::class),
+            new Mailbox($this->mailData['from'], $fromName !== '' ? $fromName : null),
+            $this->mailData['subject'],
+            $this->mailData['text'],
+            $this->mailData['enableHTML'] !== 0,
+            $this->mailData['message-id'],
+        )();
     }
 
     #[\Override]

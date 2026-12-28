@@ -18,7 +18,7 @@
 				dialogTitle: '{jslang}{$pageTitle}{/jslang}',
 				className: 'wcf\\system\\worker\\MailWorker',
 				parameters: {
-					mailID: {$mailID},
+					mailID: "{$mailID}",
 				},
 			});
 		});

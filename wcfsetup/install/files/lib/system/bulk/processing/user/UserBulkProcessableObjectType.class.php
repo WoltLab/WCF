@@ -10,6 +10,7 @@ use wcf\system\bulk\processing\AbstractBulkProcessableObjectType;
  * @author  Matthias Schmidt
  * @copyright   2001-2019 WoltLab GmbH
  * @license GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
+ * @deprecated  6.3 The user bulk processing uses the filters of `wcf\system\object\filter\builder\UserBulkProcessingObjectFilterBuilder`.
  */
 class UserBulkProcessableObjectType extends AbstractBulkProcessableObjectType
 {

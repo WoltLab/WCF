@@ -12,12 +12,9 @@ use wcf\data\user\UserList;
 use wcf\http\Helper;
 use wcf\system\exception\IllegalLinkException;
 use wcf\system\exception\PermissionDeniedException;
-use wcf\system\form\builder\field\dependency\ValueFormFieldDependency;
-use wcf\system\form\builder\field\RadioButtonFormField;
-use wcf\system\form\builder\field\TextFormField;
 use wcf\system\form\builder\Psr15DialogForm;
+use wcf\system\user\UserEmailAddressExporter;
 use wcf\system\WCF;
-use wcf\util\StringUtil;
 
 /**
  * Exports the email addresses of one or more users. The file is assembled on
@@ -50,18 +47,17 @@ final class UserEmailAddressExportAction implements RequestHandlerInterface
             }
 
             $data = $form->getData()['data'];
-            $fileType = (string)$data['fileType'];
-            if ($fileType === 'xml') {
-                $content = $this->getXml($users);
-            } else {
-                $content = $this->getCsv($users, (string)$data['separator'], (string)$data['textSeparator']);
-            }
+            $exporter = new UserEmailAddressExporter(
+                $data['fileType'],
+                (string)($data['separator'] ?? ''),
+                (string)($data['textSeparator'] ?? ''),
+            );
 
             return new JsonResponse([
                 'result' => [
-                    'filename' => 'export.' . $fileType,
-                    'mimeType' => 'text/' . $fileType,
-                    'content' => $content,
+                    'filename' => $exporter->getFilename(),
+                    'mimeType' => $exporter->getMimeType(),
+                    'content' => $exporter->export($users)->getContents(),
                 ],
             ]);
         } else {
@@ -103,74 +99,13 @@ final class UserEmailAddressExportAction implements RequestHandlerInterface
         return $users;
     }
 
-    /**
-     * @param array<int, User> $users
-     */
-    private function getCsv(array $users, string $separator, string $textSeparator): string
-    {
-        $escape = static fn(string $value) => $textSeparator
-            . \str_replace($textSeparator, $textSeparator . $textSeparator, $value)
-            . $textSeparator;
-
-        $content = '';
-        foreach ($users as $user) {
-            $content .= $escape($user->username) . $separator . $escape($user->email) . "\n";
-        }
-
-        return $content;
-    }
-
-    /**
-     * @param array<int, User> $users
-     */
-    private function getXml(array $users): string
-    {
-        $content = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<users>\n";
-        foreach ($users as $user) {
-            $content .= \sprintf(
-                "<user><username><![CDATA[%s]]></username><email><![CDATA[%s]]></email></user>\n",
-                StringUtil::escapeCDATA($user->username),
-                StringUtil::escapeCDATA($user->email)
-            );
-        }
-        $content .= '</users>';
-
-        return $content;
-    }
-
     private function getForm(): Psr15DialogForm
     {
         $form = new Psr15DialogForm(
             static::class,
             WCF::getLanguage()->get('wcf.acp.user.exportEmailAddress')
         );
-        $form->appendChildren([
-            RadioButtonFormField::create('fileType')
-                ->label('wcf.acp.user.exportEmailAddress.fileType')
-                ->addClass('floated')
-                ->phraseChoices([
-                    'csv' => 'wcf.acp.user.exportEmailAddress.fileType.csv',
-                    'xml' => 'wcf.acp.user.exportEmailAddress.fileType.xml',
-                ])
-                ->value('csv')
-                ->required(),
-            TextFormField::create('separator')
-                ->label('wcf.acp.user.exportEmailAddress.separator')
-                ->value(',')
-                ->addDependency(
-                    ValueFormFieldDependency::create('fileType')
-                        ->fieldId('fileType')
-                        ->values(['csv'])
-                ),
-            TextFormField::create('textSeparator')
-                ->label('wcf.acp.user.exportEmailAddress.textSeparator')
-                ->value('"')
-                ->addDependency(
-                    ValueFormFieldDependency::create('fileType')
-                        ->fieldId('fileType')
-                        ->values(['csv'])
-                ),
-        ]);
+        $form->appendChildren(UserEmailAddressExporter::getFormFields());
         $form->build();
 
         return $form;

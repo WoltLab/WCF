@@ -169,6 +169,7 @@
 			<name>com.woltlab.wcf.bulkProcessableObject</name>
 			<interfacename>wcf\system\bulk\processing\IBulkProcessableObjectType</interfacename>
 		</definition>
+		<!-- deprecated since 6.3, object types of this definition are no longer evaluated -->
 		<definition>
 			<name>com.woltlab.wcf.bulkProcessing.user.condition</name>
 			<interfacename>wcf\system\condition\IObjectListCondition</interfacename>

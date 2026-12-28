@@ -34,7 +34,7 @@
 				dialogTitle: '{jslang}{$pageTitle}{/jslang}',
 				className: "wcf\\system\\worker\\BulkProcessingWorker",
 				parameters: {
-					bulkProcessingID: {$bulkProcessingID},
+					bulkProcessingID: "{$bulkProcessingID}",
 				},
 			});
 		});
