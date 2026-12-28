@@ -1,114 +1,61 @@
 /**
  * Handles the JavaScript part of the devtools project pip entry list.
  *
- * @author  Matthias Schmidt
- * @copyright  2001-2019 WoltLab GmbH
+ * @author  Matthias Schmidt, Alexander Ebert
+ * @copyright  2001-2026 WoltLab GmbH
  * @license  GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "../../../../../../Ajax", "WoltLabSuite/Core/Language", "../../../../../../Ui/Confirmation", "WoltLabSuite/Core/Component/Snackbar"], function (require, exports, tslib_1, Ajax, Language_1, Confirmation_1, Snackbar_1) {
+define(["require", "exports", "WoltLabSuite/Core/Api/Devtools/Projects/DeletePipEntry", "WoltLabSuite/Core/Component/Confirmation", "WoltLabSuite/Core/Component/Snackbar", "WoltLabSuite/Core/Helper/PromiseMutex", "WoltLabSuite/Core/Language"], function (require, exports, DeletePipEntry_1, Confirmation_1, Snackbar_1, PromiseMutex_1, Language_1) {
     "use strict";
-    Ajax = tslib_1.__importStar(Ajax);
-    class DevtoolsProjectPipEntryList {
-        entryType;
-        pip;
-        projectId;
-        supportsDeleteInstruction;
-        table;
-        /**
-         * Initializes the devtools project pip entry list handler.
-         */
-        constructor(tableId, projectId, pip, entryType, supportsDeleteInstruction) {
-            const table = document.getElementById(tableId);
-            if (table === null) {
-                throw new Error(`Unknown element with id '${tableId}'.`);
-            }
-            else if (!(table instanceof HTMLTableElement)) {
-                throw new Error(`Element with id '${tableId}' is no table.`);
-            }
-            this.table = table;
-            this.projectId = projectId;
-            this.pip = pip;
-            this.entryType = entryType;
-            this.supportsDeleteInstruction = supportsDeleteInstruction;
-            this.table.querySelectorAll(".jsDeleteButton").forEach((button) => {
-                button.addEventListener("click", (ev) => this._confirmDeletePipEntry(ev));
-            });
-        }
-        /**
-         * Returns the data used to setup the AJAX request object.
-         */
-        _ajaxSetup() {
+    Object.defineProperty(exports, "__esModule", { value: true });
+    exports.setup = setup;
+    async function confirmDelete(supportsDeleteInstruction) {
+        const confirmation = (0, Confirmation_1.confirmationFactory)()
+            .custom((0, Language_1.getPhrase)("wcf.acp.devtools.project.pip.entry.delete.confirmMessage"))
+            .asDangerous()
+            .withPrimaryLabel((0, Language_1.getPhrase)("wcf.dialog.button.primary.delete"));
+        if (!supportsDeleteInstruction) {
             return {
-                data: {
-                    actionName: "deletePipEntry",
-                    className: "wcf\\data\\devtools\\project\\DevtoolsProjectAction",
-                },
+                result: await confirmation.withoutMessage(),
+                addDeleteInstruction: false,
             };
         }
-        /**
-         * Handles successful AJAX request.
-         */
-        _ajaxSuccess(data) {
-            (0, Snackbar_1.showDefaultSuccessSnackbar)();
-            this.table.querySelectorAll("tbody > tr").forEach((pipEntry) => {
-                if (pipEntry.dataset.identifier === data.returnValues.identifier) {
-                    pipEntry.remove();
-                }
-            });
-            // Reload page if the table is now empty.
-            if (this.table.querySelector("tbody > tr") === null) {
-                window.location.reload();
-            }
+        const { result, dialog } = await confirmation.withFormElements((dialog) => {
+            dialog.content.innerHTML = `
+      <dl>
+        <dt></dt>
+        <dd>
+          <label>
+            <input type="checkbox" name="addDeleteInstruction" checked>
+            ${(0, Language_1.getPhrase)("wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction")}
+          </label>
+          <small>${(0, Language_1.getPhrase)("wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction.description")}</small>
+        </dd>
+      </dl>
+    `;
+        });
+        return {
+            result,
+            addDeleteInstruction: dialog.content.querySelector('input[name="addDeleteInstruction"]').checked,
+        };
+    }
+    async function deleteEntry(table, row, options) {
+        const { result, addDeleteInstruction } = await confirmDelete(options.supportsDeleteInstruction);
+        if (!result) {
+            return;
         }
-        /**
-         * Shows the confirmation dialog when deleting a pip entry.
-         */
-        _confirmDeletePipEntry(event) {
-            event.preventDefault();
-            const button = event.currentTarget;
-            const pipEntry = button.closest("tr");
-            let template = "";
-            if (this.supportsDeleteInstruction) {
-                template = `
-<dl>
-  <dt></dt>
-  <dd>
-    <label>
-      <input type="checkbox" name="addDeleteInstruction" checked> ${(0, Language_1.getPhrase)("wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction")}
-    </label>
-    <small>${(0, Language_1.getPhrase)("wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction.description")}</small>
-  </dd>
-</dl>`;
-            }
-            (0, Confirmation_1.show)({
-                confirm: (parameters, content) => this.deletePipEntry(parameters, content),
-                message: (0, Language_1.getPhrase)("wcf.acp.devtools.project.pip.entry.delete.confirmMessage"),
-                template,
-                parameters: {
-                    pipEntry: pipEntry,
-                },
-            });
-        }
-        /**
-         * Sends the AJAX request to delete a pip entry.
-         */
-        deletePipEntry(parameters, content) {
-            let addDeleteInstruction = false;
-            if (this.supportsDeleteInstruction) {
-                const input = content.querySelector("input[name=addDeleteInstruction]");
-                addDeleteInstruction = input.checked;
-            }
-            const pipEntry = parameters.pipEntry;
-            Ajax.api(this, {
-                objectIDs: [this.projectId],
-                parameters: {
-                    addDeleteInstruction,
-                    entryType: this.entryType,
-                    identifier: pipEntry.dataset.identifier,
-                    pip: this.pip,
-                },
-            });
+        await (0, DeletePipEntry_1.deletePipEntry)(options.projectId, options.pluginName, options.entryType, row.dataset.identifier, addDeleteInstruction);
+        row.remove();
+        (0, Snackbar_1.showDefaultSuccessSnackbar)();
+        // The notice for an empty list is rendered by the server.
+        if (table.tBodies[0].rows.length === 0) {
+            window.location.reload();
         }
     }
-    return DevtoolsProjectPipEntryList;
+    function setup(tableId, options) {
+        const table = document.getElementById(tableId);
+        table.querySelectorAll(".jsDeleteButton").forEach((button) => {
+            button.addEventListener("click", (0, PromiseMutex_1.promiseMutex)(() => deleteEntry(table, button.closest("tr"), options)));
+        });
+    }
 });

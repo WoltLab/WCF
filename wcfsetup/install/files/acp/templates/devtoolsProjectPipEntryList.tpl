@@ -134,14 +134,21 @@
 	<woltlab-core-notice type="info">{lang}wcf.global.noItems{/lang}</woltlab-core-notice>
 {/if}
 
-<script data-relocate="true">
-	require(['WoltLabSuite/Core/Acp/Ui/Devtools/Project/Pip/Entry/List'], function(DevtoolsProjectPipEntryList) {
-		{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction'}
-		{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction.description'}
-		{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.confirmMessage'}
-
-		new DevtoolsProjectPipEntryList('devtoolsProjectPipEntryList', {$project->projectID}, '{unsafe:$pip|encodeJS}', '{if $entryType !== null}{unsafe:$entryType|encodeJS}{/if}', {if $pipObject->getPip()->supportsDeleteInstruction()}true{else}false{/if});
-	});
-</script>
+{if !$entryList->getEntries()|empty}
+	<script data-relocate="true">
+		require(['WoltLabSuite/Core/Acp/Ui/Devtools/Project/Pip/Entry/List'], ({ setup }) => {
+			{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction'}
+			{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction.description'}
+			{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.confirmMessage'}
+			
+			setup('devtoolsProjectPipEntryList', {
+				projectId: {$project->projectID},
+				pluginName: '{unsafe:$pip|encodeJS}',
+				entryType: {if $entryType !== null}'{unsafe:$entryType|encodeJS}'{else}null{/if},
+				supportsDeleteInstruction: {if $pipObject->getPip()->supportsDeleteInstruction()}true{else}false{/if},
+			});
+		});
+	</script>
+{/if}
 
 {include file='footer'}

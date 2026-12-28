@@ -1,58 +1,44 @@
 /**
  * Handles installing a project as a package.
  *
- * @author  Matthias Schmidt
- * @copyright  2001-2019 WoltLab GmbH
+ * @author  Matthias Schmidt, Alexander Ebert
+ * @copyright  2001-2026 WoltLab GmbH
  * @license  GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
 
-import * as Ajax from "../../../../../Ajax";
-import { getPhrase } from "WoltLabSuite/Core/Language";
-import * as UiConfirmation from "../../../../../Ui/Confirmation";
 import { startDevtoolsInstallation } from "WoltLabSuite/Core/Acp/Component/Package/Installation";
+import { installProject } from "WoltLabSuite/Core/Api/Devtools/Projects/InstallProject";
+import { confirmationFactory } from "WoltLabSuite/Core/Component/Confirmation";
+import { promiseMutex } from "WoltLabSuite/Core/Helper/PromiseMutex";
+import { getPhrase } from "WoltLabSuite/Core/Language";
+import { unescapeHTML } from "WoltLabSuite/Core/StringUtil";
 
-let _projectId: number;
-let _projectName: string;
-
-/**
- * Starts the package installation.
- */
-function installPackage(): void {
-  Ajax.apiOnce({
-    data: {
-      actionName: "installPackage",
-      className: "wcf\\data\\devtools\\project\\DevtoolsProjectAction",
-      objectIDs: [_projectId],
-    },
-    success: (data) => {
-      void startDevtoolsInstallation(data.returnValues.queueID, _projectId);
-    },
-  });
-}
-
-/**
- * Shows the confirmation to start package installation.
- */
-function showConfirmation(event: Event): void {
-  event.preventDefault();
-
-  UiConfirmation.show({
-    confirm: () => installPackage(),
-    message: getPhrase("wcf.acp.devtools.project.installPackage.confirmMessage", {
-      packageIdentifier: _projectName,
+async function installPackage(projectId: number, projectName: string): Promise<void> {
+  const question = unescapeHTML(
+    getPhrase("wcf.acp.devtools.project.installPackage.confirmMessage", {
+      packageIdentifier: projectName,
     }),
-    messageIsHtml: true,
-  });
+  );
+  if (!(await confirmationFactory().custom(question).withoutMessage())) {
+    return;
+  }
+
+  const { queueID } = await installProject(projectId);
+
+  await startDevtoolsInstallation(queueID, projectId);
 }
 
 /**
  * Initializes the confirmation to install a project as a package.
  */
 export function init(projectId: number, projectName: string): void {
-  _projectId = projectId;
-  _projectName = projectName;
+  const showConfirmation = promiseMutex(() => installPackage(projectId, projectName));
 
-  document.querySelectorAll(".jsDevtoolsInstallPackage").forEach((element: HTMLElement) => {
-    element.addEventListener("click", (ev) => showConfirmation(ev));
+  document.querySelectorAll<HTMLElement>(".jsDevtoolsInstallPackage").forEach((element) => {
+    element.addEventListener("click", (event) => {
+      event.preventDefault();
+
+      showConfirmation();
+    });
   });
 }

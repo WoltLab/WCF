@@ -1,54 +1,34 @@
 /**
  * Handles installing a project as a package.
  *
- * @author  Matthias Schmidt
- * @copyright  2001-2019 WoltLab GmbH
+ * @author  Matthias Schmidt, Alexander Ebert
+ * @copyright  2001-2026 WoltLab GmbH
  * @license  GNU Lesser General Public License <http://opensource.org/licenses/lgpl-license.php>
  */
-define(["require", "exports", "tslib", "../../../../../Ajax", "WoltLabSuite/Core/Language", "../../../../../Ui/Confirmation", "WoltLabSuite/Core/Acp/Component/Package/Installation"], function (require, exports, tslib_1, Ajax, Language_1, UiConfirmation, Installation_1) {
+define(["require", "exports", "WoltLabSuite/Core/Acp/Component/Package/Installation", "WoltLabSuite/Core/Api/Devtools/Projects/InstallProject", "WoltLabSuite/Core/Component/Confirmation", "WoltLabSuite/Core/Helper/PromiseMutex", "WoltLabSuite/Core/Language", "WoltLabSuite/Core/StringUtil"], function (require, exports, Installation_1, InstallProject_1, Confirmation_1, PromiseMutex_1, Language_1, StringUtil_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.init = init;
-    Ajax = tslib_1.__importStar(Ajax);
-    UiConfirmation = tslib_1.__importStar(UiConfirmation);
-    let _projectId;
-    let _projectName;
-    /**
-     * Starts the package installation.
-     */
-    function installPackage() {
-        Ajax.apiOnce({
-            data: {
-                actionName: "installPackage",
-                className: "wcf\\data\\devtools\\project\\DevtoolsProjectAction",
-                objectIDs: [_projectId],
-            },
-            success: (data) => {
-                void (0, Installation_1.startDevtoolsInstallation)(data.returnValues.queueID, _projectId);
-            },
-        });
-    }
-    /**
-     * Shows the confirmation to start package installation.
-     */
-    function showConfirmation(event) {
-        event.preventDefault();
-        UiConfirmation.show({
-            confirm: () => installPackage(),
-            message: (0, Language_1.getPhrase)("wcf.acp.devtools.project.installPackage.confirmMessage", {
-                packageIdentifier: _projectName,
-            }),
-            messageIsHtml: true,
-        });
+    async function installPackage(projectId, projectName) {
+        const question = (0, StringUtil_1.unescapeHTML)((0, Language_1.getPhrase)("wcf.acp.devtools.project.installPackage.confirmMessage", {
+            packageIdentifier: projectName,
+        }));
+        if (!(await (0, Confirmation_1.confirmationFactory)().custom(question).withoutMessage())) {
+            return;
+        }
+        const { queueID } = await (0, InstallProject_1.installProject)(projectId);
+        await (0, Installation_1.startDevtoolsInstallation)(queueID, projectId);
     }
     /**
      * Initializes the confirmation to install a project as a package.
      */
     function init(projectId, projectName) {
-        _projectId = projectId;
-        _projectName = projectName;
+        const showConfirmation = (0, PromiseMutex_1.promiseMutex)(() => installPackage(projectId, projectName));
         document.querySelectorAll(".jsDevtoolsInstallPackage").forEach((element) => {
-            element.addEventListener("click", (ev) => showConfirmation(ev));
+            element.addEventListener("click", (event) => {
+                event.preventDefault();
+                showConfirmation();
+            });
         });
     }
 });

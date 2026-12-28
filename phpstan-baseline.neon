@@ -331,12 +331,6 @@ parameters:
 			path: wcfsetup/install/files/lib/data/custom/option/CustomOption.class.php
 
 		-
-			message: '#^Call to function in_array\(\) requires parameter \#3 to be set\.$#'
-			identifier: function.strict
-			count: 2
-			path: wcfsetup/install/files/lib/data/devtools/project/DevtoolsProjectAction.class.php
-
-		-
 			message: '#^Construct empty\(\) is not allowed\. Use more strict comparison\.$#'
 			identifier: empty.notAllowed
 			count: 2
