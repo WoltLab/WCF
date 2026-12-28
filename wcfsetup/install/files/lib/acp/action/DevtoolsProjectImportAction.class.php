@@ -90,6 +90,7 @@ final class DevtoolsProjectImportAction implements RequestHandlerInterface
             ->description('wcf.acp.devtools.project.quickSetup.path.description')
             ->placeholder(\WCF_DIR)
             ->required()
+            ->autoFocus()
             ->addValidator(new FormFieldValidator('notFound', static function (TextFormField $field) {
                 $path = $field->getSaveValue();
                 if ($path !== null && $path !== '' && !\is_dir($path)) {

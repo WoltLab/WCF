@@ -136,15 +136,15 @@
 
 {if !$entryList->getEntries()|empty}
 	<script data-relocate="true">
-		require(['WoltLabSuite/Core/Acp/Ui/Devtools/Project/Pip/Entry/List'], ({ setup }) => {
+		require(["WoltLabSuite/Core/Acp/Ui/Devtools/Project/Pip/Entry/List"], ({ setup }) => {
 			{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction'}
 			{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.addDeleteInstruction.description'}
 			{jsphrase name='wcf.acp.devtools.project.pip.entry.delete.confirmMessage'}
 			
-			setup('devtoolsProjectPipEntryList', {
+			setup("devtoolsProjectPipEntryList", {
 				projectId: {$project->projectID},
-				pluginName: '{unsafe:$pip|encodeJS}',
-				entryType: {if $entryType !== null}'{unsafe:$entryType|encodeJS}'{else}null{/if},
+				pluginName: "{unsafe:$pip|encodeJS}",
+				entryType: {if $entryType !== null}"{unsafe:$entryType|encodeJS}"{else}null{/if},
 				supportsDeleteInstruction: {if $pipObject->getPip()->supportsDeleteInstruction()}true{else}false{/if},
 			});
 		});

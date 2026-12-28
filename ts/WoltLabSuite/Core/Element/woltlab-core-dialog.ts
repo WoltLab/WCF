@@ -90,10 +90,12 @@ export class WoltlabCoreDialogElement extends HTMLElement {
     adoptPageOverlayContainer(this.#dialog);
     scrollDisable();
 
+    // The primary button has `autofocus` too, but must not take precedence over
+    // the first element.
     const focusCandidates = tabbable(this.#dialog);
-    if (focusCandidates.length > 0) {
-      focusCandidates[0].focus();
-    }
+    const focusTarget =
+      focusCandidates.find((element) => element.autofocus && this.#content.contains(element)) ?? focusCandidates[0];
+    focusTarget?.focus();
 
     // Elements can become focusable without changing their size.
     this.#contentMutationObserver.observe(this.#content, {
