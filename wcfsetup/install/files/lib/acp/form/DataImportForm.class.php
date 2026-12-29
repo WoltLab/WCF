@@ -302,6 +302,7 @@ class DataImportForm extends AbstractForm
             'fileSystemPath' => $this->fileSystemPath,
             'userMergeMode' => $this->userMergeMode,
             'additionalData' => $this->additionalData,
+            'selectedData' => $this->selectedData,
         ]);
 
         WCF::getTPL()->assign([

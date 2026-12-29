@@ -176,6 +176,7 @@ class ImportCLICommand implements ICLICommand
             'dbUser' => $this->dbUser,
             'exporterName' => $this->exporterName,
             'fileSystemPath' => $this->fileSystemPath,
+            'selectedData' => $this->selectedData,
             'userMergeMode' => $this->userMergeMode,
         ]);
 

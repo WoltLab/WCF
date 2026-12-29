@@ -19,7 +19,7 @@ class ImportWorker extends AbstractWorker
 {
     /**
      * import data
-     * @var array<string, string|int>
+     * @var array<string, mixed>
      */
     protected $importData;
 
@@ -69,6 +69,8 @@ class ImportWorker extends AbstractWorker
             $this->importData['fileSystemPath'],
             $this->importData['additionalData']
         );
+        // Exporters may depend on the selected data while exporting, not only for the queue.
+        $this->exporter->validateSelectedData($this->importData['selectedData'] ?? []);
         $this->exporter->init();
 
         ImportHandler::getInstance()->setUserMergeMode($this->importData['userMergeMode']);
