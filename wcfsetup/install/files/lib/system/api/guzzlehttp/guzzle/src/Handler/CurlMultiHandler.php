@@ -416,14 +416,13 @@ final class CurlMultiHandler
      * multiplexed connection and open connections nothing can join. An
      * HTTP/2 or HTTP/3 request on a handler that multiplexes is rejected,
      * as is any configuration under which the guarantee cannot be verified
-     * (custom handle factories control the native handle), cannot be
-     * hardened (challenge-response authentication retries and Expect
-     * 417 retries re-enter connection selection as internal follows, which
-     * disarm CURLOPT_FRESH_CONNECT), or must not be hardened (required
-     * persistent sharing forbids fresh connections). On runtimes whose
-     * matcher can hand an HTTP/1.x transfer an idle multiplexed connection
-     * (below libcurl 7.77.0, and 8.11.0-8.12.1), accepted transfers force a
-     * fresh connection.
+     * (custom handle factories control the native handle), cannot be hardened
+     * (challenge-response authentication retries re-enter connection selection
+     * as internal follows, which disarm CURLOPT_FRESH_CONNECT), or must not be
+     * hardened (required persistent sharing forbids fresh connections). On
+     * runtimes whose matcher can hand an HTTP/1.x transfer an idle multiplexed
+     * connection (below libcurl 7.77.0, and 8.11.0-8.12.1), accepted transfers
+     * force a fresh connection.
      */
     private function applyMultiplexNone(
         #[\SensitiveParameter]
@@ -467,11 +466,7 @@ final class CurlMultiHandler
 
         if (Psr7\Utils::caselessContains($easy->request->getHeaderLine('Expect'), '100-continue')) {
             // libcurl arms its Expect handling by a caseless substring scan
-            // of the header value (Curl_compareheader), so any value
-            // containing 100-continue can make a 417 response retry as an
-            // internal follow, which disarms CURLOPT_FRESH_CONNECT; requests
-            // without the header are safe because the factory suppresses
-            // libcurl's automatic Expect.
+            // of the header value (Curl_compareheader).
             throw new InvalidArgumentException('The "multiplex" request option cannot be Multiplexing::NONE for a request carrying an "Expect: 100-continue" header on a CurlMultiHandler that permits multiplexing; remove the explicitly supplied "Expect" header, set the "expect" request option to false to prevent it being added automatically, or set the "multiplex" client or CurlMultiHandler constructor option to Multiplexing::NONE.');
         }
 
@@ -642,6 +637,7 @@ final class CurlMultiHandler
             if ($this->multiHandle !== null) {
                 \curl_multi_close($this->multiHandle);
                 $this->multiHandle = null;
+                $this->active = 0;
             }
             $this->proxyTunnelOwner = $signature;
 
@@ -900,7 +896,7 @@ final class CurlMultiHandler
         while (!$this->closed && !$this->closing && ($this->handles || !$queue->isEmpty())) {
             // If there are no transfers, then sleep for the next delay,
             // unless ready queue work could change what is pending.
-            if (!$this->active && $this->delays && $queue->isEmpty()) {
+            if ($this->hasOnlyDelayedTransfers() && $queue->isEmpty()) {
                 Clock::sleep($this->timeToNext());
             }
             $this->tick();
@@ -930,9 +926,9 @@ final class CurlMultiHandler
             && !$this->closing
             && $this->hasRequest($id, $waitToken)
         ) {
-            // If the transfer is delayed, then sleep until it is due, unless
-            // ready queue work could cancel or replace it first.
-            if (!$this->active && isset($this->delays[$id]) && $queue->isEmpty()) {
+            // If every transfer is delayed, then sleep until the next is due,
+            // unless ready queue work could cancel or replace the target first.
+            if ($this->hasOnlyDelayedTransfers() && $queue->isEmpty()) {
                 Clock::sleep($this->timeToNext());
             }
             $this->tickFor($id, $waitToken);
@@ -1165,12 +1161,30 @@ final class CurlMultiHandler
     private function executeMulti(): int
     {
         ++$this->multiExecDepth;
+        $reject = null;
 
         try {
             return \curl_multi_exec($this->getMultiHandle(), $this->active);
+        } catch (\Throwable $e) {
+            // PHP 8.6 aborts the transfers whose callbacks it skipped.
+            if (\PHP_VERSION_ID < 80600) {
+                $reject = $this->cancelInterruptedTransfers($e);
+            }
+
+            throw $e;
         } finally {
             --$this->multiExecDepth;
-            $this->finishDeferredWork();
+
+            try {
+                $this->finishDeferredWork();
+            } finally {
+                if ($reject !== null) {
+                    // Queued so that a wait the throwable interrupts rejects
+                    // its own promise with it first, and only after the cleanup
+                    // above, whose removals can run the queue.
+                    P\Utils::queue()->add($reject);
+                }
+            }
         }
     }
 
@@ -1324,6 +1338,46 @@ final class CurlMultiHandler
         }
 
         return $failure;
+    }
+
+    /**
+     * Cancels the transfers that were running when a throwable left
+     * curl_multi_exec(): PHP runs none of their callbacks while it is pending,
+     * and before 8.6 can tell libcurl that they handled the data
+     * (https://github.com/php/php-src/pull/22745).
+     *
+     * @return Closure(): void Rejects their promises, for the caller to queue
+     */
+    private function cancelInterruptedTransfers(\Throwable $previous): Closure
+    {
+        $entries = [];
+
+        foreach ($this->handles as $id => $entry) {
+            if (empty($entry['attached'])) {
+                continue;
+            }
+
+            unset($this->handles[$id]);
+            $this->deferredCancels[$id] = ['easy' => $entry['easy'], 'attached' => true];
+            $entries[] = $entry;
+        }
+
+        return static function () use ($entries, $previous): void {
+            $message = 'A throwable interrupted the cURL multi handler before it finished the transfer; PHP skips cURL callbacks while a throwable is pending.';
+
+            foreach ($entries as $entry) {
+                if (!P\State::isPending($entry['deferred'])) {
+                    continue;
+                }
+
+                $response = $entry['easy']->response;
+                $failure = $response !== null
+                    ? new ResponseException($message, $entry['easy']->request, $response, $previous)
+                    : new RequestException($message, $entry['easy']->request, 0, $previous);
+
+                $entry['deferred']->reject($failure);
+            }
+        };
     }
 
     private function disposeEasyHandle(
@@ -1590,6 +1644,14 @@ final class CurlMultiHandler
             --$this->messageProcessingDepth;
             $this->finishDeferredWork();
         }
+    }
+
+    /**
+     * The last cURL count can include pushes and miss newly attached transfers.
+     */
+    private function hasOnlyDelayedTransfers(): bool
+    {
+        return !$this->active && $this->delays !== [] && \count($this->delays) === \count($this->handles);
     }
 
     /**

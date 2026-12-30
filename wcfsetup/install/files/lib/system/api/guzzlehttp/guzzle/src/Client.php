@@ -111,6 +111,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: bool|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -139,6 +140,9 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *         http?: string|null,
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
+     *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
      *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
@@ -269,6 +273,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -297,6 +302,9 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *         http?: string|null,
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
+     *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
      *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
@@ -364,6 +372,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -392,6 +401,9 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *         http?: string|null,
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
+     *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
      *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
@@ -477,6 +489,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -506,6 +519,9 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -533,6 +549,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      */
     public function requestAsync(
         string $method,
+        #[\SensitiveParameter]
         $uri = '',
         #[\SensitiveParameter]
         array $options = []
@@ -605,6 +622,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -634,6 +652,9 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -661,6 +682,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
      */
     public function request(
         string $method,
+        #[\SensitiveParameter]
         $uri = '',
         #[\SensitiveParameter]
         array $options = []
@@ -694,6 +716,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
     }
 
     private function buildUri(
+        #[\SensitiveParameter]
         UriInterface $uri,
         #[\SensitiveParameter]
         array $config
@@ -807,8 +830,12 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
     /**
      * @param mixed $uri
      */
-    private static function createUri($uri, UriFactoryInterface $uriFactory, ?int $idnOptions = null): UriInterface
-    {
+    private static function createUri(
+        #[\SensitiveParameter]
+        $uri,
+        UriFactoryInterface $uriFactory,
+        ?int $idnOptions = null
+    ): UriInterface {
         if ($uri instanceof UriInterface) {
             return $uri;
         }
@@ -888,8 +915,9 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
 
         // We can only trust the HTTP_PROXY environment variable in a CLI
         // process due to the fact that PHP has no reliable mechanism to
-        // get environment variables that start with "HTTP_".
-        if (\PHP_SAPI === 'cli' && ($proxy = Env::get('HTTP_PROXY'))) {
+        // get environment variables that start with "HTTP_". $_SERVER is not
+        // read, as HTTP servers running on the CLI put request headers there.
+        if (\PHP_SAPI === 'cli' && \is_string($proxy = $_ENV['HTTP_PROXY'] ?? \getenv('HTTP_PROXY', true)) && $proxy) {
             $defaults['proxy']['http'] = $proxy;
         }
 
@@ -1010,6 +1038,7 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
         self::assertTlsFileOptionTypes($options, 'cert');
         self::assertIfPresentAndNotString($options, 'cert_type');
         self::assertIfPresentAndNotNumber($options, 'connect_timeout');
+        self::assertIfPresentAndNotArray($options, 'crypto_groups', 'non-empty-array<array-key, string>');
         self::assertIfPresentAndNotInt($options, 'crypto_method');
         self::assertIfPresentAndNotInt($options, 'crypto_method_max');
         self::assertIfPresentAndNotBoolOrResource($options, 'debug');
@@ -1040,6 +1069,8 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
         self::assertIfPresentAndNotCallable($options, 'progress');
         self::assertIfPresentAndNotProtocolArray($options, 'protocols');
         self::assertProxyOptionTypes($options);
+        self::assertIfPresentAndNotArray($options, 'proxy_tls', 'array{verify?: bool|string}');
+        self::assertIfPresentAndNotBoolOrString($options['proxy_tls'] ?? [], 'verify', 'proxy_tls.verify');
         self::assertIfPresentAndNotNumber($options, 'read_timeout');
         self::assertIfPresentAndNotInt($options, 'retries');
 
@@ -1355,10 +1386,11 @@ class Client implements ClientInterface, \Psr\Http\Client\ClientInterface
     private static function assertIfPresentAndNotBoolOrString(
         #[\SensitiveParameter]
         array $options,
-        string $option
+        string $option,
+        ?string $path = null
     ): void {
         if (\array_key_exists($option, $options) && !\is_bool($options[$option]) && !\is_string($options[$option])) {
-            self::invalidRequestOptionType($option, 'bool|string', $options[$option]);
+            self::invalidRequestOptionType($path ?? $option, 'bool|string', $options[$option]);
         }
     }
 

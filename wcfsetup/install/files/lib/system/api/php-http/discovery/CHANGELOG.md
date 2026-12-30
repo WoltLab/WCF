@@ -1,5 +1,15 @@
 # Change Log
 
+## 1.22.0 - 2026-12-22
+
+- Drop support for Composer 2.0 and 2.1. The plugin now requires `composer-plugin-api` ^1.0 || ^2.2.
+- Only `install` works with Composer 1.0, discovery is no longer supported - but packagist refuses composer 1 anyways.
+- Discover CakePHP's native PSR-18 HTTP client. Like the other native clients, it takes precedence over HTTPlug adapters in PSR-18 discovery.
+
+## 1.21.0 - 2026-11-29
+
+- Discover guzzle 8
+
 ## 1.20.0 - 2024-10-02
 
 - [#268](https://github.com/php-http/discovery/pull/268) - Do not attempt to update lock file when it is not existing.

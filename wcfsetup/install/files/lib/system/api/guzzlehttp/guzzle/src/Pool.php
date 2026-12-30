@@ -72,6 +72,7 @@ class Pool implements PromisorInterface
      *         cert_type?: string,
      *         connect_timeout?: int|float,
      *         cookies?: false|CookieJarInterface,
+     *         crypto_groups?: non-empty-array<array-key, string>,
      *         crypto_method?: int,
      *         crypto_method_max?: int,
      *         debug?: bool|resource,
@@ -100,6 +101,9 @@ class Pool implements PromisorInterface
      *             http?: string|null,
      *             https?: string|null,
      *             no?: string|array<array-key, string>|null
+     *         },
+     *         proxy_tls?: array{
+     *             verify?: bool|string
      *         },
      *         query?: array<array-key, mixed>|string,
      *         read_timeout?: int|float,
@@ -206,6 +210,7 @@ class Pool implements PromisorInterface
      *         cert_type?: string,
      *         connect_timeout?: int|float,
      *         cookies?: false|CookieJarInterface,
+     *         crypto_groups?: non-empty-array<array-key, string>,
      *         crypto_method?: int,
      *         crypto_method_max?: int,
      *         debug?: bool|resource,
@@ -234,6 +239,9 @@ class Pool implements PromisorInterface
      *             http?: string|null,
      *             https?: string|null,
      *             no?: string|array<array-key, string>|null
+     *         },
+     *         proxy_tls?: array{
+     *             verify?: bool|string
      *         },
      *         query?: array<array-key, mixed>|string,
      *         read_timeout?: int|float,
@@ -272,13 +280,19 @@ class Pool implements PromisorInterface
         array $options = []
     ): array {
         $res = [];
+        $order = [];
+        $requestGenerator = static function () use ($requests, &$order): \Generator {
+            foreach ($requests as $key => $request) {
+                $order[$key] = null;
+                yield $key => $request;
+            }
+        };
         self::cmpCallback($options, 'fulfilled', $res);
         self::cmpCallback($options, 'rejected', $res);
-        $pool = new static($client, $requests, $options);
+        $pool = new static($client, $requestGenerator(), $options);
         $pool->promise()->wait();
-        \ksort($res);
 
-        return $res;
+        return \array_replace($order, $res);
     }
 
     /**
@@ -334,6 +348,7 @@ class Pool implements PromisorInterface
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -362,6 +377,9 @@ class Pool implements PromisorInterface
      *         http?: string|null,
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
+     *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
      *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
@@ -410,6 +428,7 @@ class Pool implements PromisorInterface
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -438,6 +457,9 @@ class Pool implements PromisorInterface
      *         http?: string|null,
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
+     *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
      *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,

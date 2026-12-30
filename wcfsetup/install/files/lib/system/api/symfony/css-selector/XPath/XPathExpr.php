@@ -23,6 +23,9 @@ namespace Symfony\Component\CssSelector\XPath;
  */
 class XPathExpr
 {
+    private array $nextConditions = [];
+    private string $nameTest = '*';
+
     public function __construct(
         private string $path = '',
         private string $element = '*',
@@ -40,18 +43,45 @@ class XPathExpr
     }
 
     /**
+     * Returns the type of the element, also when addNameTest() moved it to the condition.
+     */
+    public function getElementType(): string
+    {
+        return '*' === $this->element ? $this->nameTest : $this->element;
+    }
+
+    /**
+     * Adds a condition on position() and last() among the siblings of the same type.
+     *
+     * @return $this
+     */
+    public function addConditionOfType(string $condition): static
+    {
+        if ('*' === $this->element && '*' !== $this->nameTest) {
+            // after the name test, position() and last() would count the siblings of any type
+            return $this->addCondition(self::positionsToSiblings($condition, $this->nameTest));
+        }
+
+        return $this->addStarPrefix()->addCondition($condition);
+    }
+
+    /**
      * @return $this
      */
     public function addCondition(string $condition, string $operator = 'and'): static
     {
-        $this->condition = '' !== $this->condition ? \sprintf('(%s) %s (%s)', $this->condition, $operator, $condition) : $condition;
+        if ($this->nextConditions || '' !== $this->condition) {
+            $this->nextConditions[] = ') '.$operator.' ('.$condition.')';
+        } else {
+            $this->condition = $condition;
+        }
 
         return $this;
     }
 
     public function getCondition(): string
     {
-        return $this->condition;
+        return str_repeat('(', \count($this->nextConditions)).$this->condition.implode('', $this->nextConditions);
     }
 
     /**
@@ -62,11 +92,13 @@ class XPathExpr
         if ('*' !== $this->element) {
             if ('*/' === $this->path) {
                 // after the name test, position() and last() would count the siblings of any type
-                $this->condition = self::positionsToSiblings($this->condition, $this->element);
+                $this->condition = self::positionsToSiblings($this->getCondition(), $this->element);
+                $this->nextConditions = [];
             }
 
             // name() returns the prefix used by the document, which may not be the prefix of the selector
             $this->addCondition(str_contains($this->element, ':') ? 'self::'.$this->element : 'name() = '.Translator::getXpathLiteral($this->element));
+            $this->nameTest = $this->element;
             $this->element = '*';
         }
 
@@ -92,15 +124,17 @@ class XPathExpr
      */
     public function join(string $combiner, self $expr): static
     {
-        $path = $this->__toString().$combiner;
+        $condition = $this->getCondition();
+        $this->path .= $this->element.('' === $condition ? '' : '['.$condition.']').$combiner;
 
         if ('*/' !== $expr->path) {
-            $path .= $expr->path;
+            $this->path .= $expr->path;
         }
 
-        $this->path = $path;
         $this->element = $expr->element;
+        $this->nameTest = $expr->nameTest;
         $this->condition = $expr->condition;
+        $this->nextConditions = $expr->nextConditions;
 
         return $this;
     }
@@ -142,7 +176,8 @@ class XPathExpr
     public function __toString(): string
     {
         $path = $this->path.$this->element;
-        $condition = '' === $this->condition ? '' : '['.$this->condition.']';
+        $condition = $this->getCondition();
+        $condition = '' === $condition ? '' : '['.$condition.']';
 
         return $path.$condition;
     }

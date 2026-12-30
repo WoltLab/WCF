@@ -3,7 +3,6 @@
 namespace Http\Discovery\Composer;
 
 use Composer\Composer;
-use Composer\DependencyResolver\Pool;
 use Composer\EventDispatcher\EventSubscriberInterface;
 use Composer\Factory;
 use Composer\Installer;
@@ -47,6 +46,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         'php-http/async-client-implementation' => [
             'symfony/http-client:>=6.3' => ['guzzlehttp/promises', 'psr/http-factory-implementation', 'php-http/httplug'],
             'symfony/http-client' => ['guzzlehttp/promises', 'php-http/message-factory', 'psr/http-factory-implementation', 'php-http/httplug'],
+            'php-http/guzzle8-adapter' => [],
             'php-http/guzzle7-adapter' => [],
             'php-http/guzzle6-adapter' => [],
             'php-http/curl-client' => [],
@@ -55,6 +55,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         'php-http/client-implementation' => [
             'symfony/http-client:>=6.3' => ['psr/http-factory-implementation', 'php-http/httplug'],
             'symfony/http-client' => ['php-http/message-factory', 'psr/http-factory-implementation', 'php-http/httplug'],
+            'php-http/guzzle8-adapter' => [],
             'php-http/guzzle7-adapter' => [],
             'php-http/guzzle6-adapter' => [],
             'php-http/cakephp-adapter' => [],
@@ -68,6 +69,8 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             'symfony/http-client' => ['psr/http-factory-implementation', 'psr/http-client'],
             'guzzlehttp/guzzle' => [],
             'kriswallsmith/buzz:^1' => [],
+            'cakephp/http:>=4' => [],
+            'cakephp/cakephp:>=4' => [],
         ],
         'psr/http-message-implementation' => [
             'php-http/discovery' => ['psr/http-factory-implementation'],
@@ -91,6 +94,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
      */
     private const STICKYNESS_RULES = [
         'symfony/http-client' => 'symfony/framework-bundle',
+        'php-http/guzzle8-adapter' => 'guzzlehttp/guzzle:^8',
         'php-http/guzzle7-adapter' => 'guzzlehttp/guzzle:^7',
         'php-http/guzzle6-adapter' => 'guzzlehttp/guzzle:^6',
         'php-http/guzzle5-adapter' => 'guzzlehttp/guzzle:^5',
@@ -144,6 +148,11 @@ class Plugin implements PluginInterface, EventSubscriberInterface
 
     public function postUpdate(Event $event)
     {
+        // Composer 1 is only supported for installing from a lock file, auto-installation needs the API of Composer 2.2
+        if (version_compare(PluginInterface::PLUGIN_API_VERSION, '2.2.0', '<')) {
+            return;
+        }
+
         $composer = $event->getComposer();
         $repo = $composer->getRepositoryManager()->getLocalRepository();
         $requires = [
@@ -191,7 +200,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
         $event->stopPropagation();
 
         $dispatcher = $composer->getEventDispatcher();
-        $disableScripts = !method_exists($dispatcher, 'setRunScripts') || !((array) $dispatcher)["\0*\0runScripts"];
+        $disableScripts = !((array) $dispatcher)["\0*\0runScripts"];
         $composer = Factory::create($event->getIO(), null, false, $disableScripts);
 
         /** @var Installer $installer */
@@ -211,9 +220,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             $composer->getEventDispatcher(),
             $composer->getAutoloadGenerator()
         );
-        if (method_exists($installer, 'setPlatformRequirementFilter')) {
-            $installer->setPlatformRequirementFilter(((array) $trace['object'])["\0*\0platformRequirementFilter"]);
-        }
+        $installer->setPlatformRequirementFilter(((array) $trace['object'])["\0*\0platformRequirementFilter"]);
 
         if (0 !== $installer->run()) {
             file_put_contents(Factory::getComposerFile(), $composerJsonContents);
@@ -221,7 +228,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
             return;
         }
 
-        $versionSelector = new VersionSelector(ClassDiscovery::safeClassExists(RepositorySet::class) ? new RepositorySet() : new Pool());
+        $versionSelector = new VersionSelector(new RepositorySet());
         $updateComposerJson = false;
 
         foreach ($composer->getRepositoryManager()->getLocalRepository()->getPackages() as $package) {
@@ -243,7 +250,7 @@ class Plugin implements PluginInterface, EventSubscriberInterface
     public function getMissingRequires(InstalledRepositoryInterface $repo, array $requires, bool $isProject, array $pinnedAbstractions): array
     {
         $allPackages = [];
-        $devPackages = method_exists($repo, 'getDevPackageNames') ? array_fill_keys($repo->getDevPackageNames(), true) : [];
+        $devPackages = array_fill_keys($repo->getDevPackageNames(), true);
 
         // One must require "php-http/discovery"
         // to opt-in for auto-installation of virtual package implementations
@@ -459,9 +466,7 @@ EOPHP
         $lock = substr(Factory::getComposerFile(), 0, -4).'lock';
         $composerJson = file_get_contents(Factory::getComposerFile());
         $lockFile = new JsonFile($lock, null, $io);
-        $locker = ClassDiscovery::safeClassExists(RepositorySet::class)
-            ? new Locker($io, $lockFile, $composer->getInstallationManager(), $composerJson)
-            : new Locker($io, $lockFile, $composer->getRepositoryManager(), $composer->getInstallationManager(), $composerJson);
+        $locker = new Locker($io, $lockFile, $composer->getInstallationManager(), $composerJson);
 
         if (!$locker->isLocked()) {
             return;

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Jose\Component\Signature\Serializer;
 
-use InvalidArgumentException;
+use Jose\Component\Core\Exception\InvalidSerializationException;
+use Jose\Component\Core\Exception\UnrecognizedSerializationException;
 use Jose\Component\Core\Util\Base64UrlSafe;
 use Jose\Component\Core\Util\BoundedJsonDecoder;
 use Jose\Component\Core\Util\JsonConverter;
+use Jose\Component\Core\Util\SerializationFields;
 use Jose\Component\Signature\JWS;
 use Override;
 use SensitiveParameter;
@@ -58,42 +60,37 @@ final readonly class JSONFlattenedSerializer extends Serializer
     public function unserialize(#[SensitiveParameter] string $input): JWS
     {
         $json = new BoundedJsonDecoder();
-        $data = $json->decode($input);
-        if (! is_array($data)) {
-            throw new InvalidArgumentException('Unsupported input.');
+        $data = $json->decodeSerialization($input);
+        if (! is_array($data) || ! isset($data['signature'])) {
+            throw new UnrecognizedSerializationException('Unsupported input.');
         }
-        if (! isset($data['signature'])) {
-            throw new InvalidArgumentException('Unsupported input.');
-        }
-        $signature = Base64UrlSafe::decodeNoPadding($data['signature']);
+        $signature = Base64UrlSafe::decodeNoPadding(SerializationFields::requiredString($data, 'signature'));
 
-        if (isset($data['protected'])) {
-            $encodedProtectedHeader = $data['protected'];
-            $protectedHeader = $json->decode(Base64UrlSafe::decodeNoPadding($data['protected']));
+        $encodedProtectedHeader = SerializationFields::string($data, 'protected');
+        if ($encodedProtectedHeader !== null) {
+            $protectedHeader = $json->decode(Base64UrlSafe::decodeNoPadding($encodedProtectedHeader));
             if (! is_array($protectedHeader)) {
-                throw new InvalidArgumentException('Bad protected header.');
+                throw new InvalidSerializationException('Bad protected header.');
             }
         } else {
-            $encodedProtectedHeader = null;
             $protectedHeader = [];
         }
         if (isset($data['header'])) {
             if (! is_array($data['header'])) {
-                throw new InvalidArgumentException('Bad header.');
+                throw new InvalidSerializationException('Bad header.');
             }
             $header = $data['header'];
         } else {
             $header = [];
         }
 
-        if (isset($data['payload'])) {
-            $encodedPayload = $data['payload'];
+        $encodedPayload = SerializationFields::string($data, 'payload');
+        if ($encodedPayload !== null) {
             $payload = $this->isPayloadEncoded($protectedHeader) ? Base64UrlSafe::decodeNoPadding(
                 $encodedPayload
             ) : $encodedPayload;
         } else {
             $payload = null;
-            $encodedPayload = null;
         }
 
         $jws = new JWS($payload, $encodedPayload, $encodedPayload === null);

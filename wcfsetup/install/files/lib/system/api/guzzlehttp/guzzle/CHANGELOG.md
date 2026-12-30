@@ -3,6 +3,170 @@
 Please refer to [UPGRADING](UPGRADING.md) guide for upgrading to a major version.
 
 
+## 8.9.1 - 2026-12-26
+
+### Fixed
+
+- Ignore the weekday in cookie `Expires` dates
+
+
+## 8.9.0 - 2026-12-26
+
+### Changed
+
+- Adjusted `guzzlehttp/promises` version constraint to `^3.3`
+- Adjusted `guzzlehttp/psr7` version constraint to `^3.8`
+- Redact the URL credentials in the cURL handlers' `sink` directory error
+- Redact the URL credentials in `FileCookieJar` error messages
+- Redact the URL credentials in the stream handler's missing CA bundle error
+- Redact response headers in handler exception traces on PHP 8.2+
+- Redact the request URI in client exception traces on PHP 8.2+
+- Return `Pool::batch()` results in request order instead of sorted by key
+
+
+## 8.8.2 - 2026-12-26
+
+### Fixed
+
+- Run ready cURL multi handler transfers before sleeping for delayed requests
+- Stop the cURL multi handler busy-waiting on a delay after a proxy change
+- Stop the stream handler keeping exceptions that `on_stats` throws
+- Fix `CookieJar` keeping duplicates of a cookie that is set again unchanged
+- Stop the cURL handlers re-applying `delay` when retrying a failed rewind
+- Read cookie `Expires` dates without a time zone as UTC
+
+### Changed
+
+- Adjusted `guzzlehttp/promises` version constraint to `^3.2.2`
+
+
+## 8.8.1 - 2026-12-17
+
+### Security
+
+- Stop reading `HTTP_PROXY` from `$_SERVER`, where CLI servers put the `Proxy` header (GHSA-jxpx-53gf-mvvw)
+
+
+## 8.8.0 - 2026-12-15
+
+### Added
+
+- Add `proxy_tls` request option to control proxy certificate verification
+
+### Changed
+
+- Close stream handler connections when response creation or `on_headers` fails
+- Keep retried response bodies out of the `sink` during Digest authentication
+- Verify a stream handler TLS proxy against the proxy host name
+- Leave the `sink` untouched when a Digest response fails before its body
+- Wrap stream handler `progress` callback exceptions as the cURL handlers do
+- Reject HTTPS requests through a stream handler TLS proxy before connecting
+- Reject credentials in a stream handler raw transport proxy URL
+- Allow upper-case transport schemes in stream handler proxy URLs
+- Accept a CA directory for the `verify` option on the stream handler
+- Verify a stream handler IPv6 literal host against its bare address
+- Decode `x-gzip` responses in the stream handler
+- Use the system resolver for `force_ip_resolve` in the stream handler
+- Apply `force_ip_resolve` to the proxy connection in the stream handler
+- Report the caller's request on stream handler rejections
+- Allow the raw cURL `CURLOPT_PATH_AS_IS` option on libcurl 7.84.0 or newer
+- Check the libcurl version for `CURLOPT_SSL_OPTIONS` before reading the body
+- Adjusted `guzzlehttp/psr7` version constraint to `^3.6.2`
+
+### Fixed
+
+- Trim trailing whitespace from stream handler reason phrases
+- Reject a port of more than five characters in a stream handler HTTP proxy URL
+- Stop the stream handler mistaking a missing TLS file path for a network error
+- Keep URI credentials out of the request line on the stream handler
+- Send a plus sign in URI credentials unchanged on the stream handler
+
+
+## 8.7.1 - 2026-12-15
+
+### Fixed
+
+- Remove every `Content-Encoding` casing from decoded responses
+- Stop the stream handler writing debug output for an empty `debug` value
+- Fix the stream handler giving up after a refused address without a timeout
+
+
+## 8.7.0 - 2026-12-10
+
+### Added
+
+- Add `crypto_groups` request option to restrict TLS key exchange groups
+
+### Changed
+
+- Classify cURL responses cut off inside the header block as `NetworkException`
+- Classify unanswered stream handler requests as `NetworkException`
+- Reject stream handler response headers cut off by a closed connection
+- Stop the cURL handlers returning an earlier response when the next is cut off
+- Reject whitespace between a response header name and the colon
+- Allow TLS 1.3 for stream handler HTTPS requests sent through a proxy
+- Redact the request body in stream handler exception traces on PHP 8.2+
+- Redact the URL credentials in the cURL handlers' `on_stats` handler statistics
+- Stop the cURL handlers keeping an earlier response when the next never arrives
+- Stop treating the `101` of libcurl's cleartext HTTP/2 upgrade as the response
+- Redact the URL credentials in the stream handler's `debug` output
+- Fail `CurlMultiHandler` transfers in flight when a throwable interrupts them
+
+### Fixed
+
+- Stop libcurl resending streamed request bodies without rewinding them
+- Fix the stream handler returning an interim response as the final response
+- Stop reusing cURL connections after a 417 response to `Expect: 100-continue`
+- Stop reusing cURL connections when a 2xx response precedes the request body
+- Free `CurlHandler` transfers when a raw cURL callback throws
+
+
+## 8.6.5 - 2026-12-09
+
+### Fixed
+
+- Fix every later request failing with cURL error 65 on libcurl 8.14 and 8.15
+- Reject a TLS 1.3 `crypto_method` on the stream handler when PHP lacks TLS 1.3
+- Stop the stream handler mistaking `getaddrinfo` in a URL for a DNS failure
+- Hide the request URI query in stream handler errors when PHP rewrites the URL
+
+
+## 8.6.4 - 2026-12-07
+
+### Security
+
+- Prevent folded or malformed response header lines from being parsed as headers (GHSA-q8xj-qg45-4pvq)
+
+
+## 8.6.3 - 2026-12-07
+
+### Fixed
+
+- Stop the cURL handlers replaying requests when a response header block is cut off
+- Decode stream handler gzip and deflate bodies regardless of case
+- Stop the cURL handlers adding a stale `Content-Length` to decoded responses
+- Stop the cURL handlers replaying unanswered tunneled requests
+
+### Changed
+
+- Adjusted `guzzlehttp/psr7` version constraint to `^3.6.1`
+
+
+## 8.6.2 - 2026-12-01
+
+### Fixed
+
+- Stop libcurl replaying `Expect: 100-continue` requests after a 417 response
+- Ignore `Name` and `Value` attributes when parsing `Set-Cookie` headers
+
+
+## 8.6.1 - 2026-12-01
+
+### Security
+
+- Prevent stream handler proxy credentials from reaching tunneled origins (GHSA-fhrc-5gm6-wm85)
+
+
 ## 8.6.0 - 2026-11-22
 
 ### Changed

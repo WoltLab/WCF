@@ -12,14 +12,17 @@ use InvalidArgumentException;
 use LogicException;
 use function ord;
 use SpomkyLabs\Pki\ASN1\Element;
+use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\Integer;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSAAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\X509\Certificate\Extension\Extension;
 use SpomkyLabs\Pki\X509\Certificate\Extensions;
+use SpomkyLabs\Pki\X509\Certificate\TBSCertificate;
 use SpomkyLabs\Pki\X509\Certificate\UniqueIdentifier;
 use function sprintf;
 use function strval;
@@ -63,7 +66,6 @@ final class AttributeCertificateInfo
      * @param Holder $holder AC holder
      * @param AttCertIssuer $issuer AC issuer
      * @param AttCertValidityPeriod $attrCertValidityPeriod Validity
-     * @param Attributes $attributes Attributes
      */
     private function __construct(
         private Holder $holder,
@@ -115,13 +117,14 @@ final class AttributeCertificateInfo
         }
         $holder = Holder::fromASN1($seq->at($idx++)->asSequence());
         $issuer = AttCertIssuer::fromASN1($seq->at($idx++));
-        $signature = AlgorithmIdentifier::fromASN1($seq->at($idx++)->asSequence());
+        $algoSeq = $seq->at($idx++)
+            ->asSequence();
+        MLDSAAlgorithmIdentifier::refuseSignatureParameters($algoSeq);
+        $signature = AlgorithmIdentifier::fromASN1($algoSeq);
         if (! $signature instanceof SignatureAlgorithmIdentifier) {
             throw new UnexpectedValueException('Unsupported signature algorithm ' . $signature->oid() . '.');
         }
-        $serial = $seq->at($idx++)
-            ->asInteger()
-            ->number();
+        $serial = TBSCertificate::serialNumberFromASN1($seq->at($idx++)->asInteger());
         $validity = AttCertValidityPeriod::fromASN1($seq->at($idx++)->asSequence());
         $attribs = Attributes::fromASN1($seq->at($idx++)->asSequence());
         $obj = self::create($holder, $issuer, $validity, $attribs);
@@ -131,7 +134,13 @@ final class AttributeCertificateInfo
             $obj->issuerUniqueID = UniqueIdentifier::fromASN1($seq->at($idx++)->asBitString());
         }
         if ($seq->has($idx, Element::TYPE_SEQUENCE)) {
-            $obj->extensions = Extensions::fromASN1($seq->at($idx)->asSequence());
+            $obj->extensions = Extensions::fromASN1($seq->at($idx++)->asSequence());
+        }
+        // The optional fields are found by looking at the next index only, so an element the template does not
+        // define placed before them hides them: the extensions, and with them targeting and every critical
+        // extension, would be silently dropped.
+        if ($idx !== count($seq)) {
+            throw new DecodeException(sprintf('AttributeCertificateInfo has an unexpected element at index %d.', $idx));
         }
         return $obj;
     }
@@ -399,9 +408,7 @@ final class AttributeCertificateInfo
     ): AttributeCertificate {
         $crypto ??= Crypto::getDefault();
         $aci = clone $this;
-        if (! isset($aci->serialNumber)) {
-            $aci->serialNumber = self::generateSerialNumber(self::DEFAULT_RANDOM_SERIAL_SIZE);
-        }
+        $aci->serialNumber ??= self::generateSerialNumber(self::DEFAULT_RANDOM_SERIAL_SIZE);
         $aci->signature = $algo;
         $data = $aci->toASN1()
             ->toDER();

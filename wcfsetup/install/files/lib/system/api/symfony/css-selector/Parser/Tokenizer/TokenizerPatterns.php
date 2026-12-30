@@ -46,25 +46,20 @@ class TokenizerPatterns
         $this->nonAsciiPattern = '[^\x00-\x7F]';
         $this->nmCharPattern = '[_a-z0-9-]|'.$this->escapePattern.'|'.$this->nonAsciiPattern;
         $this->nmStartPattern = '[_a-z]|'.$this->escapePattern.'|'.$this->nonAsciiPattern;
-        $this->identifierPattern = '-?(?:'.$this->nmStartPattern.')(?:'.$this->nmCharPattern.')*';
+        $this->identifierPattern = '(?:--(?!>)|-?(?:'.$this->nmStartPattern.'))(?:'.$this->nmCharPattern.')*';
         $this->hashPattern = '#((?:'.$this->nmCharPattern.')+)';
         $this->numberPattern = '[+-]?(?:[0-9]*\.[0-9]+|[0-9]+)';
         $this->quotedStringPattern = '([^\n\r\f\\\\%s]|'.$this->stringEscapePattern.')*';
     }
 
-    public function getNewLineEscapePattern(): string
+    public function getUnescapePattern(): string
     {
-        return '~'.$this->newLineEscapePattern.'~';
+        return '~'.$this->unicodeEscapePattern.'|'.$this->simpleEscapePattern.'~i';
     }
 
-    public function getSimpleEscapePattern(): string
+    public function getStringUnescapePattern(): string
     {
-        return '~'.$this->simpleEscapePattern.'~';
-    }
-
-    public function getUnicodeEscapePattern(): string
-    {
-        return '~'.$this->unicodeEscapePattern.'~i';
+        return '~'.$this->unicodeEscapePattern.'|'.$this->newLineEscapePattern.'|'.$this->simpleEscapePattern.'~i';
     }
 
     public function getIdentifierPattern(): string

@@ -5,10 +5,14 @@
 - All code must remain compatible with PHP 7.4. Run PHPStan and PHP-CS-Fixer
   only under a PHP 7.4.x runtime; never run either tool under any other PHP
   major.minor version.
+- Do not accommodate PHP's deprecated `mbstring.func_overload` setting, which
+  Guzzle does not support. Count and slice bytes with plain `strlen()` and
+  `substr()`.
 - Use fully qualified `#[\SensitiveParameter]` on concrete executable
   parameters when their established role normally carries a secret,
   credential-bearing aggregate, or confidential Guzzle-owned container, and
-  the active frame can throw or invoke throwing code.
+  the active frame can throw or invoke throwing code. A request URI and an array
+  of response headers count as credential-bearing aggregates.
 - Repeat the attribute on every qualifying owned caller, callee, concrete trait
   method, and closure parameter. Do not add it to interfaces, abstract-only
   declarations, pure/no-realistic-throw helpers, assignment-only sites,
@@ -28,8 +32,17 @@
   than throwing, so it cannot obscure the original exception.
 - Anchor validation patterns to the true end of input with the `D` modifier or
   `\z`; a bare `$` accepts a trailing newline.
+- Do not add checks for requests that only another PSR-7 implementation can
+  build: what it accepts is its own responsibility. Before adding a check,
+  confirm that Guzzle's own PSR-7 classes let the input through. Leave the
+  existing checks, such as the one for line breaks in header values, as they
+  are.
 - Never embed raw control bytes in exception messages and other diagnostics;
   escape or redact the offending value first.
+- Convert only an `\Exception` into a Guzzle exception, apart from what the cURL
+  extension throws for an option value; any other throwable is a bug and reaches
+  the caller as itself. Catch `\Throwable` only to clean up, to reject a promise
+  with it, inside a libcurl callback, or around such a cURL extension call.
 - Helper classes that expose only public static methods are `final` and have a
   private constructor.
 - Resist native PHP serialization when a class holds live state (streams,
@@ -52,14 +65,18 @@
   other locale-sensitive case functions; use the locale-independent
   `GuzzleHttp\Psr7\Utils::asciiToLower()`, `asciiToUpper()`,
   `caselessEquals()`, and `caselessContains()` helpers instead.
+- Write a call to a cURL function that `tests/bootstrap.php` shadows in the
+  `GuzzleHttp\Handler` namespace, such as `curl_setopt()`, without a leading
+  backslash where tests record or fake it.
 - Changes in behavior need a `CHANGELOG.md` entry in the unreleased section of
   the target branch and an `UPGRADING.md` note when the behavior differs between
-  major versions.
+  major versions. An entry is one line, added last in its section; a pull
+  request's first entry is also its title.
 
 ## Contributor references
 
 - Read the [exception guidelines](docs/contributing/exception-guidelines.md)
-  before deciding which exception a change should throw.
+  before deciding which exception a change should throw or catch.
 - Read the
   [cURL connection reuse reference](docs/contributing/curl-connection-reuse.md)
   before working on the cURL handlers or connection reuse and sharing behavior.

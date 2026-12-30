@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace SpomkyLabs\Pki\X509\AttributeCertificate\Validation;
 
 use function count;
+use const E_USER_DEPRECATED;
 use function in_array;
+use RuntimeException;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\X509\AttributeCertificate\AttributeCertificate;
 use SpomkyLabs\Pki\X509\AttributeCertificate\Validation\Exception\ACValidationException;
@@ -18,6 +20,7 @@ use SpomkyLabs\Pki\X509\CertificationPath\Exception\PathValidationException;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\PathValidationConfig;
 use SpomkyLabs\Pki\X509\CertificationPath\PathValidation\SignaturePolicy;
 use function sprintf;
+use UnexpectedValueException;
 
 /**
  * Implements attribute certificate validation conforming to RFC 5755.
@@ -78,12 +81,13 @@ final class ACValidator
      */
     public function validate(): AttributeCertificate
     {
-        $this->validateHolder();
+        $holder = $this->validateHolder();
         $issuer = $this->verifyIssuer();
         $this->validateIssuerProfile($issuer);
         $this->validateTime();
         $this->validateTargeting();
         $this->validateExtensions();
+        $this->announceIgnoredObjectDigest($holder);
         return $this->ac;
     }
 
@@ -127,10 +131,54 @@ final class ACValidator
         } catch (PathValidationException $e) {
             throw new ACValidationException("Failed to validate holder PKC's certification path.", 0, $e);
         }
-        if (! $this->ac->isHeldBy($holder)) {
+        if ($this->config->objectDigestInfoChecked() === true) {
+            $this->validateHolderWithObjectDigest($holder);
+        } elseif (! $this->isHeldBy($holder)) {
             throw new ACValidationException("Name mismatch of AC's holder PKC.");
         }
         return $holder;
+    }
+
+    /**
+     * Check that every option of the AC holder identifies the holder PKC, the objectDigestInfo included.
+     *
+     * A holder that has no option other than the objectDigestInfo is identified by the digest alone.
+     */
+    private function validateHolderWithObjectDigest(Certificate $holder): void
+    {
+        $info = $this->ac->acinfo()
+            ->holder();
+        $named = $info->hasBaseCertificateID() || $info->hasEntityName();
+        if (($named || ! $info->hasObjectDigestInfo()) && ! $this->isHeldBy($holder)) {
+            throw new ACValidationException("Name mismatch of AC's holder PKC.");
+        }
+        if ($info->hasObjectDigestInfo() && ! $info->objectDigestInfo()->identifiesPKC($holder)) {
+            throw new ACValidationException("Object digest of AC's holder doesn't identify the holder PKC.");
+        }
+    }
+
+    /**
+     * Announce that an attribute certificate is accepted only because the objectDigestInfo of its holder is ignored.
+     *
+     * Called once every other check has passed, so that only an attribute certificate the default of 2.0.0 would
+     * refuse is reported.
+     */
+    private function announceIgnoredObjectDigest(Certificate $holder): void
+    {
+        if ($this->config->objectDigestInfoChecked() !== null) {
+            return;
+        }
+        $info = $this->ac->acinfo()
+            ->holder();
+        if ($info->hasObjectDigestInfo() && ! $info->objectDigestInfo()->identifiesPKC($holder)) {
+            @trigger_error(
+                'The objectDigestInfo of the attribute certificate holder does not match the holder certificate, or '
+                . 'cannot be checked, and is ignored. Accepting such an attribute certificate is deprecated: it will '
+                . 'be refused by default in 2.0.0. Call ACValidationConfig::withObjectDigestInfoChecked(true) to '
+                . 'refuse it now, or withObjectDigestInfoChecked(false) to keep ignoring the digest.',
+                E_USER_DEPRECATED
+            );
+        }
     }
 
     /**
@@ -148,27 +196,36 @@ final class ACValidator
         } catch (PathValidationException $e) {
             throw new ACValidationException("Failed to validate issuer PKC's certification path.", 0, $e);
         }
-        if (! $this->ac->isIssuedBy($issuer)) {
+        if (! $this->isIssuedBy($issuer)) {
             throw new ACValidationException("Name mismatch of AC's issuer PKC.");
         }
         $pubkey_info = $issuer->tbsCertificate()
             ->subjectPublicKeyInfo();
         // The certification paths above are validated under a policy that names the acceptable signature algorithms
-        // and the smallest acceptable RSA modulus. The attribute certificate's own signature is the one that
-        // carries the authorisation, so the same policy has to reach it: the crypto engine will otherwise verify an
-        // MD5 signature, and the attribute authority's own key is never a working key of either path, so its size
+        // and the keys strong enough to sign. The attribute certificate's own signature is the one that carries the
+        // authorisation, so the same policy has to reach it: the crypto engine will otherwise verify an MD5
+        // signature, and the attribute authority's own key is never a working key of either path, so its strength
         // was never measured.
         $config = $this->config->pathValidationConfig();
         $algo = $this->ac->signatureAlgorithm();
         if (! SignaturePolicy::isAlgorithmAllowed($algo, $config->allowedSignatureAlgorithms())) {
             throw new ACValidationException(sprintf('Signature algorithm %s is not allowed.', $algo->name()));
         }
-        $minimum = $config->minimumRSAKeySize();
-        $bits = SignaturePolicy::rsaKeySizeBelowMinimum($pubkey_info, $minimum);
-        if ($bits !== null) {
-            throw new ACValidationException(
-                sprintf('RSA key size %d is below the minimum of %d bits.', $bits, $minimum)
+        try {
+            $refusal = SignaturePolicy::keyRefusal(
+                $pubkey_info,
+                $config->minimumRSAKeySize(),
+                $config->minimumECKeySize()
             );
+        } catch (RuntimeException $e) {
+            throw new ACValidationException(
+                'Failed to read the attribute authority public key: ' . $e->getMessage(),
+                0,
+                $e
+            );
+        }
+        if ($refusal !== null) {
+            throw new ACValidationException($refusal);
         }
         if (! $this->ac->verify($pubkey_info, $this->crypto)) {
             throw new ACValidationException('Failed to verify signature.');
@@ -191,6 +248,34 @@ final class ACValidator
             $config = $config->withMaxLength(count($path));
         }
         return $config;
+    }
+
+    /**
+     * Check whether the holder of the attribute certificate identifies the given certificate.
+     *
+     * @throws ACValidationException If a name of the holder cannot be matched with the certificate.
+     */
+    private function isHeldBy(Certificate $holder): bool
+    {
+        try {
+            return $this->ac->isHeldBy($holder);
+        } catch (UnexpectedValueException $e) {
+            throw new ACValidationException("Failed to match AC's holder PKC: " . $e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * Check whether the issuer of the attribute certificate identifies the given certificate.
+     *
+     * @throws ACValidationException If a name of the issuer cannot be matched with the certificate.
+     */
+    private function isIssuedBy(Certificate $issuer): bool
+    {
+        try {
+            return $this->ac->isIssuedBy($issuer);
+        } catch (UnexpectedValueException $e) {
+            throw new ACValidationException("Failed to match AC's issuer PKC: " . $e->getMessage(), 0, $e);
+        }
     }
 
     /**

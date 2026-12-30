@@ -53,6 +53,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -81,6 +82,9 @@ trait ClientTrait
      *         http?: string|null,
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
+     *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
      *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
@@ -140,6 +144,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -169,6 +174,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -195,6 +203,7 @@ trait ClientTrait
      * @throws GuzzleException
      */
     public function get(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -233,6 +242,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -262,6 +272,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -288,6 +301,7 @@ trait ClientTrait
      * @throws GuzzleException
      */
     public function head(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -326,6 +340,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -355,6 +370,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -381,6 +399,7 @@ trait ClientTrait
      * @throws GuzzleException
      */
     public function put(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -419,6 +438,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -448,6 +468,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -474,6 +497,7 @@ trait ClientTrait
      * @throws GuzzleException
      */
     public function post(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -512,6 +536,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -541,6 +566,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -567,6 +595,7 @@ trait ClientTrait
      * @throws GuzzleException
      */
     public function patch(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -605,6 +634,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -634,6 +664,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -660,6 +693,7 @@ trait ClientTrait
      * @throws GuzzleException
      */
     public function delete(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -699,6 +733,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -727,6 +762,9 @@ trait ClientTrait
      *         http?: string|null,
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
+     *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
      *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
@@ -786,6 +824,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -815,6 +854,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -841,6 +883,7 @@ trait ClientTrait
      * @return PromiseInterface<ResponseInterface, mixed>
      */
     public function getAsync(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -879,6 +922,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -908,6 +952,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -934,6 +981,7 @@ trait ClientTrait
      * @return PromiseInterface<ResponseInterface, mixed>
      */
     public function headAsync(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -972,6 +1020,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -1001,6 +1050,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -1027,6 +1079,7 @@ trait ClientTrait
      * @return PromiseInterface<ResponseInterface, mixed>
      */
     public function putAsync(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -1065,6 +1118,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -1094,6 +1148,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -1120,6 +1177,7 @@ trait ClientTrait
      * @return PromiseInterface<ResponseInterface, mixed>
      */
     public function postAsync(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -1158,6 +1216,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -1187,6 +1246,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -1213,6 +1275,7 @@ trait ClientTrait
      * @return PromiseInterface<ResponseInterface, mixed>
      */
     public function patchAsync(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []
@@ -1251,6 +1314,7 @@ trait ClientTrait
      *     cert_type?: string,
      *     connect_timeout?: int|float,
      *     cookies?: false|CookieJarInterface,
+     *     crypto_groups?: non-empty-array<array-key, string>,
      *     crypto_method?: int,
      *     crypto_method_max?: int,
      *     debug?: bool|resource,
@@ -1280,6 +1344,9 @@ trait ClientTrait
      *         https?: string|null,
      *         no?: string|array<array-key, string>|null
      *     },
+     *     proxy_tls?: array{
+     *         verify?: bool|string
+     *     },
      *     query?: array<array-key, mixed>|string,
      *     read_timeout?: int|float,
      *     retries?: int,
@@ -1306,6 +1373,7 @@ trait ClientTrait
      * @return PromiseInterface<ResponseInterface, mixed>
      */
     public function deleteAsync(
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $options = []

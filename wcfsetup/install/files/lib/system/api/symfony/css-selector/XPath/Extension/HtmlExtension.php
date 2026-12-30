@@ -28,6 +28,9 @@ use Symfony\Component\CssSelector\XPath\XPathExpr;
  */
 class HtmlExtension extends AbstractExtension
 {
+    private const INPUT_TYPE = "translate(@type, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')";
+    private const NON_HIDDEN_INPUT = "(name(.) = 'input' and not(".self::INPUT_TYPE." = 'hidden'))";
+
     // Each disabled fieldset ancestor disables the element, except the one whose first legend
     // child the element sits in. Those excepted fieldsets are exactly the parents of the
     // ancestors-or-self that are a first legend child of a disabled fieldset, one for one, so
@@ -66,11 +69,13 @@ class HtmlExtension extends AbstractExtension
 
     public function translateChecked(XPathExpr $xpath): XPathExpr
     {
+        $type = self::INPUT_TYPE;
+
         return $xpath->addCondition(
             "(@selected and name(.) = 'option') or "
             .'(@checked '
             ."and (name(.) = 'input' or name(.) = 'command')"
-            ."and (@type = 'checkbox' or @type = 'radio'))"
+            ."and ($type = 'checkbox' or $type = 'radio'))"
         );
     }
 
@@ -85,7 +90,7 @@ class HtmlExtension extends AbstractExtension
             '('
                 .'@disabled and'
                 .'('
-                    ."(name(.) = 'input' and @type != 'hidden')"
+                    .self::NON_HIDDEN_INPUT
                     ." or name(.) = 'button'"
                     ." or name(.) = 'select'"
                     ." or name(.) = 'textarea'"
@@ -95,13 +100,14 @@ class HtmlExtension extends AbstractExtension
                     ." or name(.) = 'option'"
                 .')'
             .') or ('
-                ."(name(.) = 'input' and @type != 'hidden')"
+                .self::NON_HIDDEN_INPUT
                 ." or name(.) = 'button'"
                 ." or name(.) = 'select'"
                 ." or name(.) = 'textarea'"
                 ." or name(.) = 'fieldset'"
             .')'
             .' and '.self::DISABLING_FIELDSET
+            ." or (name(.) = 'option' and ancestor::optgroup[@disabled])"
         );
     }
 
@@ -122,7 +128,7 @@ class HtmlExtension extends AbstractExtension
                 .' and not(@disabled)'
             .') or ('
                 .'('
-                    ."(name(.) = 'input' and @type != 'hidden')"
+                    .self::NON_HIDDEN_INPUT
                     ." or name(.) = 'button'"
                     ." or name(.) = 'select'"
                     ." or name(.) = 'textarea'"
@@ -144,10 +150,8 @@ class HtmlExtension extends AbstractExtension
     public function translateLang(XPathExpr $xpath, FunctionNode $function): XPathExpr
     {
         $arguments = $function->getArguments();
-        foreach ($arguments as $token) {
-            if (!($token->isString() || $token->isIdentifier())) {
-                throw new ExpressionErrorException('Expected a single string or identifier for :lang(), got '.implode(', ', $arguments));
-            }
+        if (1 !== \count($arguments) || !($arguments[0]->isString() || $arguments[0]->isIdentifier())) {
+            throw new ExpressionErrorException('Expected a single string or identifier for :lang(), got '.implode(', ', $arguments));
         }
 
         return $xpath->addCondition(\sprintf(

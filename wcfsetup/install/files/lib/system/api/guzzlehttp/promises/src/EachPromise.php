@@ -44,6 +44,8 @@ class EachPromise implements PromisorInterface
 
     private bool $stepWhileLocked = false;
 
+    private bool $currentDeferred = false;
+
     /**
      * Configuration hash can include the following key value pairs:
      *
@@ -113,7 +115,9 @@ class EachPromise implements PromisorInterface
                 });
             }
         } catch (\Throwable $e) {
-            $this->aggregate->reject($e);
+            if (!State::isRejected($this->aggregate)) {
+                $this->aggregate->reject($e);
+            }
         }
 
         return $this->aggregate;
@@ -138,7 +142,13 @@ class EachPromise implements PromisorInterface
                     }
                 }
                 // Refill and re-sweep; give up only when nothing remains.
-                $this->refillPending();
+                try {
+                    $this->refillPending();
+                } catch (\Throwable $e) {
+                    if (!State::isRejected($this->aggregate)) {
+                        throw $e;
+                    }
+                }
                 if (State::isSettled($this->aggregate) || !$this->pending) {
                     return;
                 }
@@ -192,6 +202,7 @@ class EachPromise implements PromisorInterface
 
     private function addPending(): bool
     {
+        $this->currentDeferred = false;
         if (!$this->iterable || !$this->iterable->valid()) {
             return false;
         }
@@ -205,24 +216,10 @@ class EachPromise implements PromisorInterface
 
         $this->pending[$idx] = $promise->then(
             function ($value) use ($idx, $key): void {
-                if ($this->onFulfilled) {
-                    ($this->onFulfilled)(
-                        $value,
-                        $key,
-                        $this->aggregate
-                    );
-                }
-                $this->step($idx);
+                $this->step($idx, $key, $value, true);
             },
             function ($reason) use ($idx, $key): void {
-                if ($this->onRejected) {
-                    ($this->onRejected)(
-                        $reason,
-                        $key,
-                        $this->aggregate
-                    );
-                }
-                $this->step($idx);
+                $this->step($idx, $key, $reason, false);
             }
         );
 
@@ -243,40 +240,64 @@ class EachPromise implements PromisorInterface
 
         try {
             $this->iterable->next();
+            $this->currentDeferred = true;
             $this->mutex = false;
         } catch (\Throwable $e) {
-            $this->aggregate->reject($e);
+            if (!State::isSettled($this->aggregate)) {
+                $this->aggregate->reject($e);
+            }
             $this->mutex = false;
 
+            return false;
+        }
+
+        // Advancing can settle the aggregate; admit nothing more.
+        if (State::isSettled($this->aggregate)) {
             return false;
         }
 
         // Run the completion check that locked steps skipped.
         if ($this->stepWhileLocked) {
             $this->stepWhileLocked = false;
-            if (!State::isSettled($this->aggregate)) {
-                $this->checkIfFinished();
-            }
+            $this->checkIfFinished();
         }
 
         return true;
     }
 
-    private function step(int $idx): void
+    /**
+     * @param TKey           $key
+     * @param TValue|TReason $value
+     */
+    private function step(int $idx, $key, $value, bool $fulfilled): void
     {
-        // If the promise was already resolved, then ignore this step.
-        if (State::isSettled($this->aggregate)) {
-            return;
-        }
+        try {
+            $callback = $fulfilled ? $this->onFulfilled : $this->onRejected;
+            if ($callback) {
+                $callback($value, $key, $this->aggregate);
+            }
 
-        unset($this->pending[$idx]);
+            // If the promise was already resolved, then ignore this step.
+            if (State::isSettled($this->aggregate)) {
+                return;
+            }
 
-        // Only refill pending promises if we are not locked, preventing the
-        // EachPromise to recursively invoke the provided iterator, which
-        // cause a fatal error: "Cannot resume an already running generator"
-        if ($this->advanceIterator() && !$this->checkIfFinished()) {
-            // Add more pending promises if possible.
-            $this->refillPending();
+            unset($this->pending[$idx]);
+
+            // Only refill pending promises if we are not locked, preventing the
+            // EachPromise to recursively invoke the provided iterator, which
+            // cause a fatal error: "Cannot resume an already running generator"
+            if (($this->currentDeferred || $this->advanceIterator()) && !$this->checkIfFinished()) {
+                // Add more pending promises if possible.
+                $this->refillPending();
+            }
+        } catch (\Throwable $e) {
+            if (!State::isSettled($this->aggregate)) {
+                $this->aggregate->reject($e);
+            } elseif (!State::isRejected($this->aggregate)) {
+                // Only an earlier failure may hide this one.
+                throw $e;
+            }
         }
     }
 

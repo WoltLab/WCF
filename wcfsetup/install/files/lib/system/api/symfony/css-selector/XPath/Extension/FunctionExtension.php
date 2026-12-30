@@ -53,18 +53,20 @@ class FunctionExtension extends AbstractExtension
             throw new ExpressionErrorException(\sprintf('Invalid series: "%s".', implode('", "', $function->getArguments())), 0, $e);
         }
 
-        $xpath->addStarPrefix();
         if ($addNameTest) {
-            $xpath->addNameTest();
+            $xpath->addStarPrefix()->addNameTest();
+            $addCondition = $xpath->addCondition(...);
+        } else {
+            $addCondition = $xpath->addConditionOfType(...);
         }
 
         if (0 === $a) {
-            return $xpath->addCondition('position() = '.($last ? 'last() - '.($b - 1) : $b));
+            return $addCondition('position() = '.($last ? 'last() - '.($b - 1) : $b));
         }
 
         if ($a < 0) {
             if ($b < 1) {
-                return $xpath->addCondition('false()');
+                return $addCondition('false()');
             }
 
             $sign = '<=';
@@ -89,7 +91,7 @@ class FunctionExtension extends AbstractExtension
             $conditions[] = \sprintf('(%s) mod %d = 0', $expr, $a);
         }
 
-        return $xpath->addCondition(implode(' and ', $conditions));
+        return $addCondition(implode(' and ', $conditions));
 
         // todo: handle an+b, odd, even
         // an+b means every-a, plus b, e.g., 2n+1 means odd
@@ -105,8 +107,15 @@ class FunctionExtension extends AbstractExtension
         return $this->translateNthChild($xpath, $function, true);
     }
 
+    /**
+     * @throws ExpressionErrorException
+     */
     public function translateNthOfType(XPathExpr $xpath, FunctionNode $function): XPathExpr
     {
+        if ('*' === $xpath->getElementType()) {
+            throw new ExpressionErrorException('"*:nth-of-type()" is not implemented.');
+        }
+
         return $this->translateNthChild($xpath, $function, false, false);
     }
 
@@ -115,8 +124,8 @@ class FunctionExtension extends AbstractExtension
      */
     public function translateNthLastOfType(XPathExpr $xpath, FunctionNode $function): XPathExpr
     {
-        if ('*' === $xpath->getElement()) {
-            throw new ExpressionErrorException('"*:nth-of-type()" is not implemented.');
+        if ('*' === $xpath->getElementType()) {
+            throw new ExpressionErrorException('"*:nth-last-of-type()" is not implemented.');
         }
 
         return $this->translateNthChild($xpath, $function, true, false);
@@ -128,10 +137,8 @@ class FunctionExtension extends AbstractExtension
     public function translateContains(XPathExpr $xpath, FunctionNode $function): XPathExpr
     {
         $arguments = $function->getArguments();
-        foreach ($arguments as $token) {
-            if (!($token->isString() || $token->isIdentifier())) {
-                throw new ExpressionErrorException('Expected a single string or identifier for :contains(), got '.implode(', ', $arguments));
-            }
+        if (1 !== \count($arguments) || !($arguments[0]->isString() || $arguments[0]->isIdentifier())) {
+            throw new ExpressionErrorException('Expected a single string or identifier for :contains(), got '.implode(', ', $arguments));
         }
 
         return $xpath->addCondition(\sprintf(
@@ -146,10 +153,8 @@ class FunctionExtension extends AbstractExtension
     public function translateLang(XPathExpr $xpath, FunctionNode $function): XPathExpr
     {
         $arguments = $function->getArguments();
-        foreach ($arguments as $token) {
-            if (!($token->isString() || $token->isIdentifier())) {
-                throw new ExpressionErrorException('Expected a single string or identifier for :lang(), got '.implode(', ', $arguments));
-            }
+        if (1 !== \count($arguments) || !($arguments[0]->isString() || $arguments[0]->isIdentifier())) {
+            throw new ExpressionErrorException('Expected a single string or identifier for :lang(), got '.implode(', ', $arguments));
         }
 
         return $xpath->addCondition(\sprintf(
