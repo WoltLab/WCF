@@ -82,7 +82,7 @@
 					{/if}
 				</div>
 	{/foreach}
-		</ul>
+		</div>
 	</section>
 	
 	<footer class="contentFooter">
