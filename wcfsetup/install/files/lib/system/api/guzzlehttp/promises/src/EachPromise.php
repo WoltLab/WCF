@@ -37,6 +37,9 @@ class EachPromise implements PromisorInterface
     /** @var bool */
     private $stepWhileLocked = false;
 
+    /** @var bool */
+    private $currentDeferred = false;
+
     /**
      * Configuration hash can include the following key value pairs:
      *
@@ -101,7 +104,7 @@ class EachPromise implements PromisorInterface
             $this->refillPending();
             if (!$this->pending) {
                 Utils::queue()->add(function (): void {
-                    if (!$this->aggregate || Is::settled($this->aggregate)) {
+                    if (!$this->aggregate || State::isSettled($this->aggregate)) {
                         return;
                     }
 
@@ -136,13 +139,13 @@ class EachPromise implements PromisorInterface
                 while ($promise = current($this->pending)) {
                     next($this->pending);
                     $promise->wait();
-                    if (Is::settled($this->aggregate)) {
+                    if (State::isSettled($this->aggregate)) {
                         return;
                     }
                 }
                 // Refill and re-sweep; give up only when nothing remains.
                 $this->refillPending();
-                if (Is::settled($this->aggregate) || !$this->pending) {
+                if (State::isSettled($this->aggregate) || !$this->pending) {
                     return;
                 }
             }
@@ -173,7 +176,7 @@ class EachPromise implements PromisorInterface
             ? ($this->concurrency)(count($this->pending))
             : $this->concurrency;
         // The callable can settle the aggregate; admit nothing more.
-        if (Is::settled($this->aggregate)) {
+        if (State::isSettled($this->aggregate)) {
             return;
         }
         $concurrency = max($concurrency - count($this->pending), 0);
@@ -195,6 +198,7 @@ class EachPromise implements PromisorInterface
 
     private function addPending(): bool
     {
+        $this->currentDeferred = false;
         if (!$this->iterable || !$this->iterable->valid()) {
             return false;
         }
@@ -246,20 +250,26 @@ class EachPromise implements PromisorInterface
 
         try {
             $this->iterable->next();
+            $this->currentDeferred = true;
             $this->mutex = false;
         } catch (\Throwable $e) {
-            $this->aggregate->reject($e);
+            if (!State::isSettled($this->aggregate)) {
+                $this->aggregate->reject($e);
+            }
             $this->mutex = false;
 
+            return false;
+        }
+
+        // Advancing can settle the aggregate; admit nothing more.
+        if (State::isSettled($this->aggregate)) {
             return false;
         }
 
         // Run the completion check that locked steps skipped.
         if ($this->stepWhileLocked) {
             $this->stepWhileLocked = false;
-            if (!Is::settled($this->aggregate)) {
-                $this->checkIfFinished();
-            }
+            $this->checkIfFinished();
         }
 
         return true;
@@ -268,7 +278,7 @@ class EachPromise implements PromisorInterface
     private function step(int $idx): void
     {
         // If the promise was already resolved, then ignore this step.
-        if (Is::settled($this->aggregate)) {
+        if (State::isSettled($this->aggregate)) {
             return;
         }
 
@@ -277,7 +287,7 @@ class EachPromise implements PromisorInterface
         // Only refill pending promises if we are not locked, preventing the
         // EachPromise to recursively invoke the provided iterator, which
         // cause a fatal error: "Cannot resume an already running generator"
-        if ($this->advanceIterator() && !$this->checkIfFinished()) {
+        if (($this->currentDeferred || $this->advanceIterator()) && !$this->checkIfFinished()) {
             // Add more pending promises if possible.
             $this->refillPending();
         }

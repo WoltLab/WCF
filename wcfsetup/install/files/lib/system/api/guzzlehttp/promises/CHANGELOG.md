@@ -1,6 +1,53 @@
 # CHANGELOG
 
 
+## 2.6.5 - 2026-12-26
+
+### Fixed
+
+- Fixed `Each::ofLimitAll()` throwing when a second promise is rejected
+
+
+## 2.6.3 - 2026-12-25
+
+### Fixed
+
+- Fixed quadratic memory use of chains of pending promises
+- Fixed `EachPromise` skipping an item when its concurrency limit drops
+- Fixed `EachPromise` throwing when settled while its iterator advances
+- Fixed quadratic memory use when cancelling chains of promises
+- Fixed `Utils::some()` returning winners in key order
+- Fixed `Utils::some()` losing winners when keys repeat
+- Fixed `Utils::some()` rejecting when the count is zero
+
+
+## 2.6.2 - 2026-11-21
+
+### Fixed
+
+- Fixed `LogicException` when a callback settles its own promise
+
+
+## 2.6.1 - 2026-11-19
+
+### Fixed
+
+- Fixed `Promise` losing its handlers when a thenable's `then()` throws
+- Fixed `Create::promiseFor()` throwing when a thenable's `then()` throws
+- Fixed quadratic handler forwarding through chains of pending promises
+
+
+## 2.6.0 - 2026-10-18
+
+### Added
+
+- Added `State` promise state checks as a replacement for `Is`
+
+### Deprecated
+
+- Deprecated `Is` because PHP 8.6 deprecates `is` as a class name
+
+
 ## 2.5.3 - 2026-08-24
 
 ### Added

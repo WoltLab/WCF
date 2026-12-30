@@ -81,13 +81,8 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
      */
     public static function add64(SplFixedArray $x, SplFixedArray $y): SplFixedArray
     {
-        $l = ($x[1] + $y[1]) & 0xffffffff;
-        return self::new64(
-            (int) ($x[0] + $y[0] + (
-                ($l < $x[1]) ? 1 : 0
-            )),
-            $l
-        );
+        $low = $x[1] + $y[1];
+        return self::new64($x[0] + $y[0] + ($low >> 32), $low);
     }
 
     /**
@@ -104,7 +99,8 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
         SplFixedArray $y,
         SplFixedArray $z
     ): SplFixedArray {
-        return self::add64($x, self::add64($y, $z));
+        $low = $x[1] + $y[1] + $z[1];
+        return self::new64($x[0] + $y[0] + $z[0] + ($low >> 32), $low);
     }
 
     /**
@@ -161,34 +157,10 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
             return $x;
         }
 
-        $l0 = 0;
-        /** @var int $c */
-        $c = 64 - $c;
-
-        if ($c < 32) {
-            $h0 = ((int) ($x[0]) << $c) | (
-                (
-                    (int) ($x[1]) & ((1 << $c) - 1)
-                        <<
-                    (32 - $c)
-                ) >> (32 - $c)
-            );
-            $l0 = (int) ($x[1]) << $c;
-        } else {
-            $h0 = (int) ($x[1]) << ($c - 32);
-        }
-
-        $h1 = 0;
-        $c1 = 64 - $c;
-
-        if ($c1 < 32) {
-            $h1 = (int) ($x[0]) >> $c1;
-            $l1 = ((int) ($x[1]) >> $c1) | ((int) ($x[0]) & ((1 << $c1) - 1)) << (32 - $c1);
-        } else {
-            $l1 = (int) ($x[0]) >> ($c1 - 32);
-        }
-
-        return self::new64($h0 | $h1, $l0 | $l1);
+        $hi = (int) $x[0];
+        $lo = (int) $x[1];
+        $left = 32 - $c;
+        return self::new64(($hi >> $c) | ($lo << $left), ($lo >> $c) | ($hi << $left));
     }
 
     /**
@@ -287,27 +259,31 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
      */
     protected static function context(): SplFixedArray
     {
-        $ctx    = new SplFixedArray(6);
-        $ctx[0] = new SplFixedArray(8);   // h
-        $ctx[1] = new SplFixedArray(2);   // t
-        $ctx[2] = new SplFixedArray(2);   // f
-        $ctx[3] = new SplFixedArray(256); // buf
-        $ctx[4] = 0;                      // buflen
-        $ctx[5] = 0;                      // last_node (uint8_t)
+        $h = new SplFixedArray(8);
+        $t = new SplFixedArray(2);
+        $f = new SplFixedArray(2);
+        $buf = new SplFixedArray(256);
 
         for ($i = 8; $i--;) {
-            $ctx[0][$i] = self::$iv[$i];
+            $h[$i] = self::$iv[$i];
         }
         for ($i = 256; $i--;) {
-            $ctx[3][$i] = 0;
+            $buf[$i] = 0;
         }
 
         $zero = self::new64(0, 0);
-        $ctx[1][0] = $zero;
-        $ctx[1][1] = $zero;
-        $ctx[2][0] = $zero;
-        $ctx[2][1] = $zero;
+        $t[0] = $zero;
+        $t[1] = $zero;
+        $f[0] = $zero;
+        $f[1] = $zero;
 
+        $ctx    = new SplFixedArray(6);
+        $ctx[0] = $h;
+        $ctx[1] = $t;
+        $ctx[2] = $f;
+        $ctx[3] = $buf;
+        $ctx[4] = 0; // buflen
+        $ctx[5] = 0; // last_node (uint8_t)
         return $ctx;
     }
 
@@ -344,14 +320,14 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
         $v[15] = self::xor64($ctx[2][1], self::$iv[7]);
 
         for ($r = 0; $r < 12; ++$r) {
-            $v = self::G($r, 0, 0, 4, 8, 12, $v, $m);
-            $v = self::G($r, 1, 1, 5, 9, 13, $v, $m);
-            $v = self::G($r, 2, 2, 6, 10, 14, $v, $m);
-            $v = self::G($r, 3, 3, 7, 11, 15, $v, $m);
-            $v = self::G($r, 4, 0, 5, 10, 15, $v, $m);
-            $v = self::G($r, 5, 1, 6, 11, 12, $v, $m);
-            $v = self::G($r, 6, 2, 7, 8, 13, $v, $m);
-            $v = self::G($r, 7, 3, 4, 9, 14, $v, $m);
+            self::G($r, 0, 0, 4, 8, 12, $v, $m);
+            self::G($r, 1, 1, 5, 9, 13, $v, $m);
+            self::G($r, 2, 2, 6, 10, 14, $v, $m);
+            self::G($r, 3, 3, 7, 11, 15, $v, $m);
+            self::G($r, 4, 0, 5, 10, 15, $v, $m);
+            self::G($r, 5, 1, 6, 11, 12, $v, $m);
+            self::G($r, 6, 2, 7, 8, 13, $v, $m);
+            self::G($r, 7, 3, 4, 9, 14, $v, $m);
         }
 
         for ($i = 8; $i--;) {
@@ -386,17 +362,43 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
         SplFixedArray $v,
         SplFixedArray $m
     ): SplFixedArray {
-        $v[$a] = self::add364($v[$a], $v[$b], $m[self::SIGMA[$r][$i << 1]]);
-        $v[$d] = self::rotr64(self::xor64($v[$d], $v[$a]), 32);
-        $v[$c] = self::add64($v[$c], $v[$d]);
-        $v[$b] = self::rotr64(self::xor64($v[$b], $v[$c]), 24);
-        $v[$a] = self::add364($v[$a], $v[$b], $m[self::SIGMA[$r][($i << 1) + 1]]);
-        $v[$d] = self::rotr64(self::xor64($v[$d], $v[$a]), 16);
-        $v[$c] = self::add64($v[$c], $v[$d]);
-        $v[$b] = self::rotr64(self::xor64($v[$b], $v[$c]), 63);
+        // Keep the working words packed until the end of the G round.
+        $aWord = ($v[$a][0] << 32) | $v[$a][1];
+        $bWord = ($v[$b][0] << 32) | $v[$b][1];
+        $cWord = ($v[$c][0] << 32) | $v[$c][1];
+        $dWord = ($v[$d][0] << 32) | $v[$d][1];
+
+        // Add the halves separately to carry without overflowing a PHP integer.
+        $messageWord = $m[self::SIGMA[$r][$i << 1]];
+        $low = ($aWord & 0xffffffff) + ($bWord & 0xffffffff) + $messageWord[1];
+        $aWord = ((($aWord >> 32) + ($bWord >> 32) + $messageWord[0] + ($low >> 32)) << 32)
+            | ($low & 0xffffffff);
+        $word = $dWord ^ $aWord;
+        $dWord = ($word << 32) | (($word >> 32) & 0xffffffff);
+        $low = ($cWord & 0xffffffff) + ($dWord & 0xffffffff);
+        $cWord = ((($cWord >> 32) + ($dWord >> 32) + ($low >> 32)) << 32)
+            | ($low & 0xffffffff);
+        $word = $bWord ^ $cWord;
+        $bWord = ($word << 40) | (($word >> 24) & 0xffffffffff);
+
+        $messageWord = $m[self::SIGMA[$r][($i << 1) + 1]];
+        $low = ($aWord & 0xffffffff) + ($bWord & 0xffffffff) + $messageWord[1];
+        $aWord = ((($aWord >> 32) + ($bWord >> 32) + $messageWord[0] + ($low >> 32)) << 32)
+            | ($low & 0xffffffff);
+        $word = $dWord ^ $aWord;
+        $dWord = ($word << 48) | (($word >> 16) & 0xffffffffffff);
+        $low = ($cWord & 0xffffffff) + ($dWord & 0xffffffff);
+        $cWord = ((($cWord >> 32) + ($dWord >> 32) + ($low >> 32)) << 32)
+            | ($low & 0xffffffff);
+        $word = $bWord ^ $cWord;
+        $bWord = ($word << 1) | (($word >> 63) & 0x1);
+
+        $v[$a] = self::new64($aWord >> 32, $aWord);
+        $v[$b] = self::new64($bWord >> 32, $bWord);
+        $v[$c] = self::new64($cWord >> 32, $cWord);
+        $v[$d] = self::new64($dWord >> 32, $dWord);
         return $v;
     }
-
     /**
      * @internal You should not use this directly from another application
      *
@@ -621,7 +623,7 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
     public static function stringToSplFixedArray(string $str = ''): SplFixedArray
     {
         $values = unpack('C*', $str);
-        return SplFixedArray::fromArray(array_values($values));
+        return SplFixedArray::fromArray($values, false);
     }
 
     /**
@@ -680,7 +682,7 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
         $ctx4 = (int) $ctx[4];
 
         # size_t buflen;
-        $str .= implode('', array(
+        $str .= implode('', [
             self::intToChr($ctx4 & 0xff),
             self::intToChr(($ctx4 >> 8) & 0xff),
             self::intToChr(($ctx4 >> 16) & 0xff),
@@ -689,7 +691,7 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
             self::intToChr(($ctx4 >> 40) & 0xff),
             self::intToChr(($ctx4 >> 48) & 0xff),
             self::intToChr(($ctx4 >> 56) & 0xff)
-        ));
+        ]);
         # uint8_t last_node;
         return $str . self::intToChr($ctx[5]) . str_repeat("\x00", 23);
     }
@@ -712,14 +714,14 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
         # uint64_t h[8];
         for ($i = 0; $i < 8; ++$i) {
             $ctx[0][$i] = SplFixedArray::fromArray(
-                array(
+                [
                     self::load_4(
                         self::substr($string, (($i << 3) + 4), 4)
                     ),
                     self::load_4(
                         self::substr($string, (($i << 3)), 4)
                     )
-                )
+                ]
             );
         }
 
@@ -727,16 +729,16 @@ abstract class ParagonIE_Sodium_Core_BLAKE2b extends ParagonIE_Sodium_Core_Util
         # uint64_t f[2];
         for ($i = 1; $i < 3; ++$i) {
             $ctx[$i][1] = SplFixedArray::fromArray(
-                array(
+                [
                     self::load_4(self::substr($string, 76 + (($i - 1) << 4), 4)),
                     self::load_4(self::substr($string, 72 + (($i - 1) << 4), 4))
-                )
+                ]
             );
             $ctx[$i][0] = SplFixedArray::fromArray(
-                array(
+                [
                     self::load_4(self::substr($string, 68 + (($i - 1) << 4), 4)),
                     self::load_4(self::substr($string, 64 + (($i - 1) << 4), 4))
-                )
+                ]
             );
         }
 

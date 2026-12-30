@@ -10,8 +10,12 @@ use SpomkyLabs\Pki\ASN1\Component\Length;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Feature\ElementBase;
+use SpomkyLabs\Pki\ASN1\Type\Primitive\EOC;
 use SpomkyLabs\Pki\ASN1\Type\TaggedType;
 use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
+use SpomkyLabs\Pki\ASN1\Util\ElementBudget;
+use function sprintf;
+use Throwable;
 
 /**
  * Intermediate class to store tagged DER data.
@@ -20,9 +24,18 @@ use SpomkyLabs\Pki\ASN1\Type\UnspecifiedType;
  * syntax of data structure.
  *
  * May be encoded back to complete DER encoding.
+ *
+ * A decoded tagged element keeps the element budget of the input it was decoded from until its content is decoded:
+ * the first decoding of that content by `implicit()` or `explicit()` is charged to the input. Each later decoding of
+ * it, and each decoding of the content of a tagged element made with `create()`, has a budget of its own.
  */
 class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTagging
 {
+    /**
+     * Null in an element unserialized from an earlier version, whose content has a budget of its own.
+     */
+    private ?ElementBudget $budget = null;
+
     /**
      * @param Identifier $_identifier Pre-parsed identifier
      * @param string $_data DER data
@@ -49,7 +62,9 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         int $_valueLength,
         bool $indefinite_length
     ): static {
-        return new static($_identifier, $_data, $_offset, $_valueOffset, $_valueLength, $indefinite_length);
+        $type = new static($_identifier, $_data, $_offset, $_valueOffset, $_valueLength, $indefinite_length);
+        $type->budget = ElementBudget::none();
+        return $type;
     }
 
     public function typeClass(): int
@@ -66,17 +81,50 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
     {
         $identifier = $this->_identifier->withClass($class)
             ->withTag($tag);
-        $cls = self::determineImplClass($identifier);
-        $idx = $this->_offset;
-        /** @var ElementBase $element */
-        $element = $cls::decodeFromDER($identifier, $this->_data, $idx);
+        $previous = ElementBudget::enter($this->budget);
+        try {
+            ElementBudget::charge();
+            $cls = self::determineImplClass($identifier);
+            $idx = $this->_offset;
+            /** @var ElementBase $element */
+            $element = $cls::decodeFromDER($identifier, $this->_data, $idx);
+        } catch (DecodeException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            // the content is decoded here as it is by Element::fromDER(), whose contract is that malformed input is
+            // only ever reported as a DecodeException; the type decoders and constructors may throw their own types
+            throw new DecodeException(sprintf('Failed to decode implicitly tagged element: %s', $e->getMessage()), 0, $e);
+        } finally {
+            ElementBudget::leave($previous);
+        }
+        $this->budget = ElementBudget::none();
         return $element->asUnspecified();
     }
 
     public function explicit(): UnspecifiedType
     {
-        $idx = $this->_valueOffset;
-        return Element::fromDER($this->_data, $idx)->asUnspecified();
+        // explicit tagging wraps exactly one element in a constructed encoding (X.690 sect. 8.14.2). The content is
+        // decoded on its own, so that the inner element cannot run past the tag, and must be consumed in full: a
+        // second element would otherwise be invisible here while every other decoder sees it.
+        if (! $this->_identifier->isConstructed()) {
+            throw new DecodeException('Explicitly tagged element must be constructed.');
+        }
+        $content = $this->encodedAsDER();
+        $idx = 0;
+        $previous = ElementBudget::enter($this->budget);
+        try {
+            $element = Element::fromDER($content, $idx);
+        } finally {
+            ElementBudget::leave($previous);
+        }
+        $this->budget = ElementBudget::none();
+        if ($element instanceof EOC) {
+            throw new DecodeException('Explicitly tagged element must not hold an end-of-contents.');
+        }
+        if ($idx !== mb_strlen($content, '8bit')) {
+            throw new DecodeException('Explicitly tagged element must hold exactly one element.');
+        }
+        return $element->asUnspecified();
     }
 
     protected static function decodeFromDER(Identifier $identifier, string $data, int &$offset): ElementBase
@@ -101,6 +149,7 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
         }
         // late static binding since ApplicationType and PrivateType extend this class
         $type = static::create($identifier, $data, $offset, $value_offset, $value_length, $length->isIndefinite());
+        $type->budget = ElementBudget::hold();
         $offset = $idx;
         return $type;
     }
@@ -121,7 +170,9 @@ class DERTaggedType extends TaggedType implements ExplicitTagging, ImplicitTaggi
             }
             $element = Element::fromDER($data, $idx);
             $idx ??= $end;
-            if ($element->isType(Element::TYPE_EOC)) {
+            // only the universal, primitive, empty element of tag 0 ends the content (X.690 sect. 8.1.5); a tag 0
+            // element of another class is an ordinary element. The caller relies on the terminator being two octets.
+            if ($element instanceof EOC) {
                 return $idx;
             }
         }

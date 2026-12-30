@@ -753,12 +753,9 @@ abstract class ParagonIE_Sodium_Crypto
             }
         }
 
-        /** @var SplFixedArray $in */
-        $in = ParagonIE_Sodium_Core_BLAKE2b::stringToSplFixedArray($message);
-
         /** @var SplFixedArray $ctx */
         $ctx = ParagonIE_Sodium_Core_BLAKE2b::init($k, $outlen);
-        ParagonIE_Sodium_Core_BLAKE2b::update($ctx, $in, $in->count());
+        self::generichashUpdateChunks($ctx, $message);
 
         /** @var SplFixedArray $out */
         $out = new SplFixedArray($outlen);
@@ -884,9 +881,20 @@ abstract class ParagonIE_Sodium_Crypto
         // This ensures that ParagonIE_Sodium_Core_BLAKE2b::$iv is initialized
         ParagonIE_Sodium_Core_BLAKE2b::pseudoConstructor();
         $context = ParagonIE_Sodium_Core_BLAKE2b::stringToContext($ctx);
-        $in = ParagonIE_Sodium_Core_BLAKE2b::stringToSplFixedArray($message);
-        ParagonIE_Sodium_Core_BLAKE2b::update($context, $in, $in->count());
+        self::generichashUpdateChunks($context, $message);
         return ParagonIE_Sodium_Core_BLAKE2b::contextToString($context);
+    }
+
+    private static function generichashUpdateChunks(SplFixedArray $context, string $message): void
+    {
+        // Convert a bounded chunk to byte integers at a time.
+        $length = strlen($message);
+        for ($offset = 0; $offset < $length; $offset += 8192) {
+            $chunk = $length <= 8192 ? $message : substr($message, $offset, 8192);
+            $input = ParagonIE_Sodium_Core_BLAKE2b::stringToSplFixedArray($chunk);
+            ParagonIE_Sodium_Core_BLAKE2b::update($context, $input, $input->count());
+            unset($input);
+        }
     }
 
     /**
@@ -1313,10 +1321,10 @@ abstract class ParagonIE_Sodium_Crypto
         # memcpy(STATE_INONCE(state), out + crypto_core_hchacha20_INPUTBYTES,
         #        crypto_secretstream_xchacha20poly1305_INONCEBYTES);
         # memset(state->_pad, 0, sizeof state->_pad);
-        return array(
+        return [
             $state->toString(),
             $out
-        );
+        ];
     }
 
     /**
@@ -1609,7 +1617,7 @@ abstract class ParagonIE_Sodium_Crypto
             // DO REKEY
             self::secretstream_xchacha20poly1305_rekey($state);
         }
-        return array($out, $tag);
+        return [$out, $tag];
     }
 
     /**

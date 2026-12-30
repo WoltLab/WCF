@@ -6,6 +6,7 @@ namespace SpomkyLabs\Pki\X509\Certificate\Extension;
 
 use function array_key_exists;
 use function count;
+use const E_USER_DEPRECATED;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
@@ -14,6 +15,7 @@ use SpomkyLabs\Pki\ASN1\Type\Primitive\ObjectIdentifier;
 use SpomkyLabs\Pki\ASN1\Type\Primitive\OctetString;
 use function sprintf;
 use Stringable;
+use function strlen;
 
 /**
  * Base class for certificate extensions.
@@ -244,6 +246,11 @@ abstract class Extension implements Stringable
 
     /**
      * Initialize from ASN.1.
+     *
+     * The extnValue of a known extension holds the DER encoding of exactly one value. The decoder of each
+     * extension reads the first value only and ignores any data after it. Such data is deprecated: it raises a
+     * deprecation notice naming the extension, and will be refused in 2.0.0. The value of an unknown extension is
+     * kept as it is.
      */
     public static function fromASN1(Sequence $seq): self
     {
@@ -258,7 +265,12 @@ abstract class Extension implements Stringable
             ->asObjectIdentifier()
             ->oid();
         $critical = false;
-        if ($seq->has($idx, Element::TYPE_BOOLEAN)) {
+        // critical sits between extnID and extnValue: a BOOLEAN placed anywhere else would never be read, and an
+        // unknown critical extension would pass for a non-critical one
+        if ($count === 3 && ! $seq->has($idx, Element::TYPE_BOOLEAN)) {
+            throw new DecodeException(sprintf('Extension has an unexpected element at index %d.', $idx));
+        }
+        if ($count === 3) {
             $critical = $seq->at($idx++)
                 ->asBoolean()
                 ->value();
@@ -268,7 +280,17 @@ abstract class Extension implements Stringable
             ->string();
         if (array_key_exists($extnID, self::MAP_OID_TO_CLASS)) {
             $cls = self::MAP_OID_TO_CLASS[$extnID];
-            return $cls::fromDER($data, $critical);
+            $extension = $cls::fromDER($data, $critical);
+            $end = 0;
+            Element::fromDER($data, $end);
+            if ($end !== strlen($data)) {
+                @trigger_error(sprintf(
+                    'Data after the value of extension %s is deprecated and will be refused in 2.0.0. Only the '
+                    . 'first value is read.',
+                    $extnID
+                ), E_USER_DEPRECATED);
+            }
+            return $extension;
         }
         return UnknownExtension::fromRawString($extnID, $critical, $data);
     }

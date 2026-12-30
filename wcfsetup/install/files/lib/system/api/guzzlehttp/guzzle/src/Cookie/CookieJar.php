@@ -175,7 +175,7 @@ class CookieJar implements CookieJarInterface
         }
 
         $maxAge = $cookie->getMaxAge();
-        if ($maxAge !== null && $maxAge <= 0) {
+        if (($maxAge !== null && $maxAge <= 0) || $cookie->isExpired()) {
             if ($cookie->getDomain() !== null) {
                 $this->removeCookie($cookie);
             }
@@ -184,6 +184,7 @@ class CookieJar implements CookieJarInterface
         }
 
         // Resolve conflicts with previously set cookies
+        $unchanged = false;
         foreach ($this->cookies as $i => $c) {
             // Two cookies are identical, when their path, and domain are
             // identical.
@@ -195,27 +196,27 @@ class CookieJar implements CookieJarInterface
                 continue;
             }
 
-            // The previously set cookie is a discard cookie and this one is
-            // not so allow the new cookie to be set
-            if (!$cookie->getDiscard() && $c->getDiscard()) {
+            // A stored cookie can be mutated into a duplicate, so drop later matches
+            if ($unchanged) {
                 unset($this->cookies[$i]);
                 continue;
             }
 
-            // If the new cookie's expiration is further into the future, then
-            // replace the old cookie
-            if ($cookie->getExpires() > $c->getExpires()) {
+            // Replace the old cookie when its value, expiry or flags changed
+            if ($cookie->getValue() !== $c->getValue()
+                || $cookie->getExpires() !== $c->getExpires()
+                || $cookie->getDiscard() !== $c->getDiscard()
+                || $cookie->getSecure() !== $c->getSecure()
+                || $cookie->getHttpOnly() !== $c->getHttpOnly()
+            ) {
                 unset($this->cookies[$i]);
                 continue;
             }
 
-            // If the value has changed, we better change it
-            if ($cookie->getValue() !== $c->getValue()) {
-                unset($this->cookies[$i]);
-                continue;
-            }
+            $unchanged = true;
+        }
 
-            // The cookie exists, so no need to continue
+        if ($unchanged) {
             return false;
         }
 

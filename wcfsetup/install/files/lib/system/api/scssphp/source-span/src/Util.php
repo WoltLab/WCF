@@ -70,9 +70,7 @@ final class Util
             throw new \InvalidArgumentException('The list contains no null elements.');
         }
 
-        // @phpstan-ignore parameterByRef.type
         $list[$index] = $element;
-        \assert(array_is_list($list));
     }
 
     /**
@@ -90,9 +88,7 @@ final class Util
             throw new \InvalidArgumentException('The list contains no matching elements.');
         }
 
-        // @phpstan-ignore parameterByRef.type
         $list[$index] = null;
-        \assert(array_is_list($list));
     }
 
     /**

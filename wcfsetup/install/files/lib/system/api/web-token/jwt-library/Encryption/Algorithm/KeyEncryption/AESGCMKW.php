@@ -67,6 +67,9 @@ abstract class AESGCMKW implements KeyWrapping
 
         $tag = Base64UrlSafe::decodeNoPadding($completeHeader['tag']);
         $iv = Base64UrlSafe::decodeNoPadding($completeHeader['iv']);
+        if (mb_strlen($tag, '8bit') !== 16) {
+            throw new RuntimeException('Unable to decrypt the CEK');
+        }
 
         $mode = sprintf('aes-%d-gcm', $this->getKeySize());
         $cek = openssl_decrypt($encrypted_cek, $mode, $kek, OPENSSL_RAW_DATA, $iv, $tag, '');
@@ -94,8 +97,12 @@ abstract class AESGCMKW implements KeyWrapping
         if (! is_string($k)) {
             throw new InvalidArgumentException('The key parameter "k" is invalid.');
         }
+        $k = Base64UrlSafe::decodeNoPadding($k);
+        if (mb_strlen($k, '8bit') * 8 < $this->getKeySize()) {
+            throw new InvalidArgumentException('Invalid key length.');
+        }
 
-        return Base64UrlSafe::decodeNoPadding($k);
+        return $k;
     }
 
     abstract protected function getKeySize(): int;

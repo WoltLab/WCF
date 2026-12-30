@@ -13,9 +13,8 @@ use function implode;
 use function in_array;
 use InvalidArgumentException;
 use LogicException;
+use function mb_strlen;
 use function ord;
-use const PHP_INT_MAX;
-use const PHP_INT_MIN;
 use SpomkyLabs\Pki\ASN1\Element;
 use SpomkyLabs\Pki\ASN1\Exception\DecodeException;
 use SpomkyLabs\Pki\ASN1\Type\Constructed\Sequence;
@@ -24,6 +23,7 @@ use SpomkyLabs\Pki\ASN1\Type\Tagged\ExplicitlyTaggedType;
 use SpomkyLabs\Pki\ASN1\Type\Tagged\ImplicitlyTaggedType;
 use SpomkyLabs\Pki\CryptoBridge\Crypto;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\AlgorithmIdentifier;
+use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Asymmetric\MLDSAAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\AlgorithmIdentifier\Feature\SignatureAlgorithmIdentifier;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PrivateKeyInfo;
 use SpomkyLabs\Pki\CryptoTypes\Asymmetric\PublicKeyInfo;
@@ -132,6 +132,15 @@ final class TBSCertificate
      */
     public const DEFAULT_RANDOM_SERIAL_SIZE = 20;
 
+    /**
+     * Longest serial number that is decoded, in content octets.
+     *
+     * RFC 5280 section 4.1.2.2 caps serial numbers at 20 octets; the margin admits issuers that exceed it. The
+     * serial number is converted to a base 10 string before any signature is checked, at a cost that grows faster
+     * than its length.
+     */
+    private const MAX_SERIAL_NUMBER_SIZE = 64;
+
     public static function create(
         Name $subject,
         PublicKeyInfo $subjectPublicKeyInfo,
@@ -154,23 +163,26 @@ final class TBSCertificate
             ++$idx;
             $number = $seq->getTagged(0)
                 ->asExplicit()
-                ->asInteger()
-                ->getValue();
-            // calling intNumber() straight away would let brick/math's IntegerOverflowException escape the
-            // decoding contract; a version that does not fit in an int cannot be a supported version anyway
-            if ($number->isLessThan(PHP_INT_MIN) || $number->isGreaterThan(PHP_INT_MAX)) {
+                ->asInteger();
+            // a version that does not fit in an int cannot be a supported version, and intNumber() refuses it
+            // without converting it
+            try {
+                $version = $number->intNumber();
+            } catch (DecodeException $e) {
                 throw new UnexpectedValueException(
-                    sprintf('Unsupported certificate version %s.', $number->toBase(10))
+                    sprintf('Unsupported certificate version: %s', $e->getMessage()),
+                    0,
+                    $e
                 );
             }
-            $version = $number->toInt();
         } else {
             $version = self::VERSION_1;
         }
-        $serial = $seq->at($idx++)
-            ->asInteger()
-            ->number();
-        $algo = AlgorithmIdentifier::fromASN1($seq->at($idx++)->asSequence());
+        $serial = self::serialNumberFromASN1($seq->at($idx++)->asInteger());
+        $algoSeq = $seq->at($idx++)
+            ->asSequence();
+        MLDSAAlgorithmIdentifier::refuseSignatureParameters($algoSeq);
+        $algo = AlgorithmIdentifier::fromASN1($algoSeq);
         if (! $algo instanceof SignatureAlgorithmIdentifier) {
             throw new UnexpectedValueException('Unsupported signature algorithm ' . $algo->name() . '.');
         }
@@ -179,10 +191,10 @@ final class TBSCertificate
         $subject = Name::fromASN1($seq->at($idx++)->asSequence());
         $pki = PublicKeyInfo::fromASN1($seq->at($idx++)->asSequence());
         $tbs_cert = self::create($subject, $pki, $issuer, $validity)
-            ->withVersion($version)
             ->withSerialNumber($serial)
             ->withSignature($algo)
         ;
+        $tbs_cert->version = $version;
         if ($seq->hasTagged(1)) {
             $tbs_cert = $tbs_cert->withIssuerUniqueID(UniqueIdentifier::fromASN1(
                 $seq->getTagged(1)
@@ -200,36 +212,20 @@ final class TBSCertificate
         if ($seq->hasTagged(3)) {
             $tbs_cert = $tbs_cert->withExtensions(Extensions::fromASN1($seq->getTagged(3)->asExplicit()->asSequence()));
         }
-        self::assertOptionalTrailingFields($seq, $idx);
-        return $tbs_cert;
-    }
-
-    /**
-     * Assert that everything past subjectPublicKeyInfo is at most one [1], one [2] and one [3], in that order.
-     *
-     * The fixed fields are read by position and the optional ones by tag, so nothing else looks at the elements in
-     * between or after. An element the template does not define is then carried along unnoticed, and the encoding
-     * no longer means what a conforming decoder reads from it.
-     *
-     * @param int $offset Index of the first element past subjectPublicKeyInfo
-     *
-     * @throws DecodeException If any other element is present.
-     */
-    private static function assertOptionalTrailingFields(Sequence $seq, int $offset): void
-    {
-        $previous = 0;
-        $count = count($seq);
-        for ($i = $offset; $i < $count; ++$i) {
-            $element = $seq->at($i)
-                ->asElement();
-            $tag = $element->isTagged() ? $element->tag() : -1;
-            if ($tag <= $previous || $tag > 3) {
-                throw new DecodeException(
-                    sprintf('TBSCertificate has an unexpected element at index %d.', $i)
-                );
-            }
-            $previous = $tag;
+        // The fixed fields are read by position and the optional ones by tag, so nothing else looks at the elements
+        // in between or after: everything past subjectPublicKeyInfo must be at most one [1], one [2] and one [3], in
+        // that order.
+        $seq->assertTaggedFields('TBSCertificate', $idx, 1, 2, 3);
+        self::deprecateUnknownVersion($version);
+        if ($version === self::VERSION_1 && $seq->hasTagged(0)) {
+            @trigger_error(
+                'A version 1 certificate that encodes its version field is deprecated and will be refused in 2.0.0. '
+                . 'The field must be left out for version 1.',
+                E_USER_DEPRECATED
+            );
         }
+        self::deprecateFieldsOutsideVersion($version, $seq->hasTagged(1) || $seq->hasTagged(2), $seq->hasTagged(3));
+        return $tbs_cert;
     }
 
     /**
@@ -340,10 +336,12 @@ final class TBSCertificate
     /**
      * Get self with given version.
      *
-     * If version is not set, appropriate version is automatically determined during signing.
+     * If version is not set, appropriate version is automatically determined during signing. A value other than
+     * VERSION_1, VERSION_2 or VERSION_3 is deprecated.
      */
     public function withVersion(int $version): self
     {
+        self::deprecateUnknownVersion($version);
         $obj = clone $this;
         $obj->version = $version;
         return $obj;
@@ -369,6 +367,23 @@ final class TBSCertificate
     public function withRandomSerialNumber(int $size = self::DEFAULT_RANDOM_SERIAL_SIZE): self
     {
         return $this->withSerialNumber(self::generateSerialNumber($size));
+    }
+
+    /**
+     * Read a CertificateSerialNumber.
+     *
+     * @internal
+     */
+    public static function serialNumberFromASN1(Integer $serial): string
+    {
+        // a decoded INTEGER is re-encoded as received, without conversion; the identifier and a short form length
+        // take two octets
+        if (mb_strlen($serial->toDER(), '8bit') > 2 + self::MAX_SERIAL_NUMBER_SIZE) {
+            throw new DecodeException(
+                sprintf('Serial number must not be longer than %d octets.', self::MAX_SERIAL_NUMBER_SIZE)
+            );
+        }
+        return $serial->number();
     }
 
     /**
@@ -652,6 +667,9 @@ final class TBSCertificate
     /**
      * Create signed certificate.
      *
+     * A version set explicitly is kept. Signing extensions under version 1 or 2, or unique identifiers under
+     * version 1, is deprecated.
+     *
      * @param SignatureAlgorithmIdentifier $algo Algorithm used for signing
      * @param PrivateKeyInfo $privkey_info Private key used for signing
      * @param null|Crypto $crypto Crypto engine, use default if not set
@@ -662,21 +680,61 @@ final class TBSCertificate
         ?Crypto $crypto = null
     ): Certificate {
         $crypto ??= Crypto::getDefault();
+        if (isset($this->version)) {
+            self::deprecateFieldsOutsideVersion(
+                $this->version,
+                isset($this->issuerUniqueID) || isset($this->subjectUniqueID),
+                count($this->extensions) !== 0
+            );
+        }
         $tbs_cert = clone $this;
-        if (! isset($tbs_cert->version)) {
-            $tbs_cert->version = $tbs_cert->_determineVersion();
-        }
-        if (! isset($tbs_cert->serialNumber)) {
-            // RFC 5280 section 4.1.2.2 requires a positive integer, and a constant serial number removes the
-            // unpredictability that protects issuance against collision attacks while breaking CRL revocation,
-            // which identifies certificates by the (issuer, serial number) pair. Draw one rather than use zero.
-            $tbs_cert->serialNumber = self::generateSerialNumber(self::DEFAULT_RANDOM_SERIAL_SIZE);
-        }
+        $tbs_cert->version ??= $tbs_cert->_determineVersion();
+        // RFC 5280 section 4.1.2.2 requires a positive integer, and a constant serial number removes the
+        // unpredictability that protects issuance against collision attacks while breaking CRL revocation,
+        // which identifies certificates by the (issuer, serial number) pair. Draw one rather than use zero.
+        $tbs_cert->serialNumber ??= self::generateSerialNumber(self::DEFAULT_RANDOM_SERIAL_SIZE);
         $tbs_cert->signature = $algo;
         $data = $tbs_cert->toASN1()
             ->toDER();
         $signature = $crypto->sign($data, $privkey_info, $algo);
         return Certificate::create($tbs_cert, $algo, $signature);
+    }
+
+    /**
+     * RFC 5280 section 4.1.2.1 defines the values 0, 1 and 2 only.
+     */
+    private static function deprecateUnknownVersion(int $version): void
+    {
+        if (in_array($version, [self::VERSION_1, self::VERSION_2, self::VERSION_3], true)) {
+            return;
+        }
+        @trigger_error(sprintf(
+            'A certificate version field of %d is deprecated and will be refused in 2.0.0. Only 0, 1 and 2 are '
+            . 'defined, for versions 1, 2 and 3.',
+            $version
+        ), E_USER_DEPRECATED);
+    }
+
+    /**
+     * RFC 5280 sections 4.1.2.8 and 4.1.2.9 allow unique identifiers in version 2 and 3 only, and extensions in
+     * version 3 only. An unknown version is reported on its own.
+     */
+    private static function deprecateFieldsOutsideVersion(int $version, bool $uniqueIdentifiers, bool $extensions): void
+    {
+        if ($extensions && in_array($version, [self::VERSION_1, self::VERSION_2], true)) {
+            @trigger_error(sprintf(
+                'Extensions in a version %d certificate are deprecated and will be refused in 2.0.0. Only version 3 '
+                . 'certificates may carry extensions.',
+                $version + 1
+            ), E_USER_DEPRECATED);
+        }
+        if ($uniqueIdentifiers && $version === self::VERSION_1) {
+            @trigger_error(
+                'Unique identifiers in a version 1 certificate are deprecated and will be refused in 2.0.0. Only '
+                . 'version 2 and 3 certificates may carry them.',
+                E_USER_DEPRECATED
+            );
+        }
     }
 
     /**

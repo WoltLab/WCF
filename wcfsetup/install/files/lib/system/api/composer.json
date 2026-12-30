@@ -7,8 +7,57 @@
     "platform": {
       "php": "8.1.2",
       "ext-gd": "0"
+    },
+    "audit": {
+      "ignore": {
+        "PKSA-yzqp-9p72-qzk2": "laminas/laminas-diactoros: Backported in 3.7.0-p1",
+        "PKSA-y3xw-khw2-xjb1": "web-token/jwt-library: JWE is unused, no fixed release for PHP 8.1",
+        "PKSA-jdx3-g8fs-b4gf": "web-token/jwt-library: RSA is unused, no fixed release for PHP 8.1"
+      }
     }
   },
+  "repositories": [
+    {
+      "type": "package",
+      "canonical": false,
+      "package": {
+        "name": "laminas/laminas-diactoros",
+        "version": "3.7.0-p1",
+        "type": "library",
+        "license": "BSD-3-Clause",
+        "dist": {
+          "type": "zip",
+          "url": "https://github.com/WoltLab/laminas-diactoros/archive/refs/tags/3.7.0-p1.zip"
+        },
+        "require": {
+          "php": "~8.1.0 || ~8.2.0 || ~8.3.0 || ~8.4.0",
+          "psr/http-factory": "^1.1",
+          "psr/http-message": "^1.1 || ^2.0"
+        },
+        "conflict": {
+          "amphp/amp": "<2.6.4"
+        },
+        "provide": {
+          "psr/http-factory-implementation": "^1.0",
+          "psr/http-message-implementation": "^1.1 || ^2.0"
+        },
+        "autoload": {
+          "files": [
+            "src/functions/create_uploaded_file.php",
+            "src/functions/marshal_headers_from_sapi.php",
+            "src/functions/marshal_method_from_sapi.php",
+            "src/functions/marshal_protocol_version_from_sapi.php",
+            "src/functions/normalize_server.php",
+            "src/functions/normalize_uploaded_files.php",
+            "src/functions/parse_cookie_header.php"
+          ],
+          "psr-4": {
+            "Laminas\\Diactoros\\": "src/"
+          }
+        }
+      }
+    }
+  ],
   "require": {
     "cuyz/valinor": "^2.3.1",
     "dragonmantank/cron-expression": "^3.5.0",
@@ -16,7 +65,7 @@
     "ezyang/htmlpurifier": "^4.19",
     "guzzlehttp/guzzle": "^7.15.5",
     "guzzlehttp/psr7": "^2.13.1",
-    "laminas/laminas-diactoros": "^3.7.0",
+    "laminas/laminas-diactoros": "^3.7.0-p1",
     "laminas/laminas-httphandlerrunner": "^2.13.0",
     "laminas/laminas-progressbar": "^2.14.1",
     "minishlink/web-push": "^9.0.4",

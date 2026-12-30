@@ -72,18 +72,16 @@ abstract class ParagonIE_Sodium_Core_Util
     ): string {
         $hex = '';
         $len = self::strlen($binaryString);
-        for ($i = 0; $i < $len; ++$i) {
-            /** @var array<int, int> $chunk */
-            $chunk = unpack('C', $binaryString[$i]);
-            /** @var int $c */
-            $c = $chunk[1] & 0xf;
-            /** @var int $b */
-            $b = $chunk[1] >> 4;
-            $hex .= pack(
-                'CC',
-                (87 + $b + ((($b - 10) >> 8) & ~38)),
-                (87 + $c + ((($c - 10) >> 8) & ~38))
-            );
+        for ($i = 0; $i < $len; $i += 2) {
+            $hasPair = $i + 1 < $len;
+            /** @var int $word */
+            $word = unpack($hasPair ? 'v' : 'C', $binaryString, $i)[1];
+            $nibbles = (($word & 0x00f0) >> 4) | (($word & 0x000f) << 8)
+                | (($word & 0xf000) << 4) | (($word & 0x0f00) << 16);
+            // The high bit in each lane isolates the digit threshold comparison.
+            $letters = ((($nibbles | 0x80808080) - 0x0a0a0a0a) & 0x80808080);
+            $ascii = $nibbles + 0x30303030 + (($letters - ($letters >> 7)) & 0x27272727);
+            $hex .= pack($hasPair ? 'V' : 'v', $ascii);
         }
         return $hex;
     }
@@ -141,11 +139,14 @@ abstract class ParagonIE_Sodium_Core_Util
 
         $gt = 0;
         $eq = 1;
-        $i = $len;
-        while ($i !== 0) {
+        for ($i = $len; $i !== 0;) {
             --$i;
-            $gt |= ((self::chrToInt($right[$i]) - self::chrToInt($left[$i])) >> 8) & $eq;
-            $eq &= ((self::chrToInt($right[$i]) ^ self::chrToInt($left[$i])) - 1) >> 8;
+            /** @var int $b */
+            $b = unpack('C', $right[$i])[1];
+            /** @var int $a */
+            $a = unpack('C', $left[$i])[1];
+            $gt |= (($b - $a) >> 8) & $eq;
+            $eq &= (($b ^ $a) - 1) >> 8;
         }
         return ($gt + $gt + $eq) - 1;
     }
@@ -192,6 +193,28 @@ abstract class ParagonIE_Sodium_Core_Util
         $c_acc = 0;
         $hex_len = self::strlen($hexString);
         $state = 0;
+        if ($ignore === '' && ($hex_len & 3) === 0) {
+            for ($offset = 0; $offset < $hex_len; $offset += 4) {
+                /** @var int $word */
+                $word = unpack('V', $hexString, $offset)[1];
+                // Keep each byte lane independent during the alphabet checks.
+                $decimal = ($word & 0x7f7f7f7f) ^ 0x30303030;
+                $letters = ($word & 0x5f5f5f5f) | 0x80808080;
+                $isDecimal = 0x80808080 ^ ((($decimal | 0x80808080) - 0x0a0a0a0a) & 0x80808080);
+                $isAlpha = (($letters - 0x41414141) ^ ($letters - 0x47474747)) & 0x80808080;
+                if (((($isDecimal | $isAlpha) ^ 0x80808080) | ($word & 0x80808080)) !== 0) {
+                    throw new SodiumException('hex2bin() only expects hexadecimal characters');
+                }
+                $nibbles = (($isDecimal - ($isDecimal >> 7)) & $decimal)
+                    | (($isAlpha - ($isAlpha >> 7)) & ($letters - 0x37373737));
+                $bin .= pack(
+                    'v',
+                    (($nibbles & 0x0f) << 4) | (($nibbles >> 8) & 0x0f)
+                    | (($nibbles >> 4) & 0xf000) | (($nibbles >> 16) & 0x0f00)
+                );
+            }
+            return $bin;
+        }
         $chunk = unpack('C*', $hexString);
         while ($hex_pos < $hex_len) {
             ++$hex_pos;
@@ -381,10 +404,7 @@ abstract class ParagonIE_Sodium_Core_Util
             return (int) ($a * $b);
         }
 
-        static $defaultSize = null;
-        if (!$defaultSize) {
-            $defaultSize = (PHP_INT_SIZE << 3) - 1;
-        }
+        $defaultSize = (PHP_INT_SIZE << 3) - 1;
         if ($size < 1) {
             $size = $defaultSize;
         }
@@ -398,7 +418,7 @@ abstract class ParagonIE_Sodium_Core_Util
          * -1 in binary looks like 0x1111 ... 1111
          *  0 in binary looks like 0x0000 ... 0000
          */
-        $mask = -(($b >> ($defaultSize)) & 1);
+        $mask = $b >> $defaultSize;
 
         /**
          * Ensure $b is a positive integer, without creating
@@ -414,10 +434,9 @@ abstract class ParagonIE_Sodium_Core_Util
          * This loop always runs 32 times when PHP_INT_SIZE is 4.
          * This loop always runs 64 times when PHP_INT_SIZE is 8.
          */
+        // Accumulate the product from the most significant selected bit.
         for ($i = $size; $i >= 0; --$i) {
-            $c += ($a & -($b & 1));
-            $a <<= 1;
-            $b >>= 1;
+            $c = ($c << 1) + ($a & -(($b >> $i) & 1));
         }
         $c = (int) @($c & -1);
 
@@ -465,7 +484,7 @@ abstract class ParagonIE_Sodium_Core_Util
          * @var int $high
          * @var int $low
          */
-        return array((int) $high, (int) $low);
+        return [(int) $high, (int) $low];
     }
 
     /**

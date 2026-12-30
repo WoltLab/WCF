@@ -318,20 +318,19 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         // Ensure limbs aren't oversized.
         $f = self::fe_normalize($f);
         $g = self::fe_normalize($g);
-        $g1_19 = self::mul($g->e1, 19, 5);
-        $g2_19 = self::mul($g->e2, 19, 5);
-        $g3_19 = self::mul($g->e3, 19, 5);
-        $g4_19 = self::mul($g->e4, 19, 5);
-        $g5_19 = self::mul($g->e5, 19, 5);
-        $g6_19 = self::mul($g->e6, 19, 5);
-        $g7_19 = self::mul($g->e7, 19, 5);
-        $g8_19 = self::mul($g->e8, 19, 5);
-        $g9_19 = self::mul($g->e9, 19, 5);
+        $g1_19 = (($g->e1 << 4) + ($g->e1 << 1) + $g->e1);
+        $g2_19 = (($g->e2 << 4) + ($g->e2 << 1) + $g->e2);
+        $g3_19 = (($g->e3 << 4) + ($g->e3 << 1) + $g->e3);
+        $g4_19 = (($g->e4 << 4) + ($g->e4 << 1) + $g->e4);
+        $g5_19 = (($g->e5 << 4) + ($g->e5 << 1) + $g->e5);
+        $g6_19 = (($g->e6 << 4) + ($g->e6 << 1) + $g->e6);
+        $g7_19 = (($g->e7 << 4) + ($g->e7 << 1) + $g->e7);
+        $g8_19 = (($g->e8 << 4) + ($g->e8 << 1) + $g->e8);
+        $g9_19 = (($g->e9 << 4) + ($g->e9 << 1) + $g->e9);
         $f1_2 = $f->e1 << 1;
         $f3_2 = $f->e3 << 1;
         $f5_2 = $f->e5 << 1;
         $f7_2 = $f->e7 << 1;
-        $f9_2 = $f->e9 << 1;
         $f0g0    = self::mul($f->e0,  $g->e0, 26);
         $f0g1    = self::mul($f->e0,  $g->e1, 25);
         $f0g2    = self::mul($f->e0,  $g->e2, 26);
@@ -342,16 +341,16 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $f0g7    = self::mul($f->e0,  $g->e7, 25);
         $f0g8    = self::mul($f->e0,  $g->e8, 26);
         $f0g9    = self::mul($f->e0,  $g->e9, 26);
-        $f1g0    = self::mul($f->e1,  $g->e0, 26);
+        $f1g0    = self::mul($g->e0, $f->e1, 25);
         $f1g1_2  = self::mul($f1_2,  $g->e1, 25);
-        $f1g2    = self::mul($f->e1,  $g->e2, 26);
+        $f1g2    = self::mul($g->e2, $f->e1, 25);
         $f1g3_2  = self::mul($f1_2,  $g->e3, 25);
-        $f1g4    = self::mul($f->e1,  $g->e4, 26);
+        $f1g4    = self::mul($g->e4, $f->e1, 25);
         $f1g5_2  = self::mul($f1_2,  $g->e5, 25);
-        $f1g6    = self::mul($f->e1,  $g->e6, 26);
+        $f1g6    = self::mul($g->e6, $f->e1, 25);
         $f1g7_2  = self::mul($f1_2,  $g->e7, 25);
-        $f1g8    = self::mul($f->e1,  $g->e8, 26);
-        $f1g9_38 = self::mul($g9_19, $f1_2, 26);
+        $f1g8    = self::mul($g->e8, $f->e1, 25);
+        $f1g9_38 = self::mul($g9_19 << 1, $f->e1, 25);
         $f2g0    = self::mul($f->e2,  $g->e0, 26);
         $f2g1    = self::mul($f->e2,  $g->e1, 25);
         $f2g2    = self::mul($f->e2,  $g->e2, 26);
@@ -362,16 +361,16 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $f2g7    = self::mul($f->e2,  $g->e7, 25);
         $f2g8_19 = self::mul($g8_19, $f->e2, 26);
         $f2g9_19 = self::mul($g9_19, $f->e2, 26);
-        $f3g0    = self::mul($f->e3,  $g->e0, 26);
+        $f3g0    = self::mul($g->e0, $f->e3, 25);
         $f3g1_2  = self::mul($f3_2,  $g->e1, 25);
-        $f3g2    = self::mul($f->e3,  $g->e2, 26);
+        $f3g2    = self::mul($g->e2, $f->e3, 25);
         $f3g3_2  = self::mul($f3_2,  $g->e3, 25);
-        $f3g4    = self::mul($f->e3,  $g->e4, 26);
+        $f3g4    = self::mul($g->e4, $f->e3, 25);
         $f3g5_2  = self::mul($f3_2,  $g->e5, 25);
-        $f3g6    = self::mul($f->e3,  $g->e6, 26);
-        $f3g7_38 = self::mul($g7_19, $f3_2, 26);
+        $f3g6    = self::mul($g->e6, $f->e3, 25);
+        $f3g7_38 = self::mul($g7_19 << 1, $f->e3, 25);
         $f3g8_19 = self::mul($g8_19, $f->e3, 25);
-        $f3g9_38 = self::mul($g9_19, $f3_2, 26);
+        $f3g9_38 = self::mul($g9_19 << 1, $f->e3, 25);
         $f4g0    = self::mul($f->e4,  $g->e0, 26);
         $f4g1    = self::mul($f->e4,  $g->e1, 25);
         $f4g2    = self::mul($f->e4,  $g->e2, 26);
@@ -382,16 +381,16 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $f4g7_19 = self::mul($g7_19, $f->e4, 26);
         $f4g8_19 = self::mul($g8_19, $f->e4, 26);
         $f4g9_19 = self::mul($g9_19, $f->e4, 26);
-        $f5g0    = self::mul($f->e5,  $g->e0, 26);
+        $f5g0    = self::mul($g->e0, $f->e5, 25);
         $f5g1_2  = self::mul($f5_2,  $g->e1, 25);
-        $f5g2    = self::mul($f->e5,  $g->e2, 26);
+        $f5g2    = self::mul($g->e2, $f->e5, 25);
         $f5g3_2  = self::mul($f5_2,  $g->e3, 25);
-        $f5g4    = self::mul($f->e5,  $g->e4, 26);
-        $f5g5_38 = self::mul($g5_19, $f5_2, 26);
+        $f5g4    = self::mul($g->e4, $f->e5, 25);
+        $f5g5_38 = self::mul($g5_19 << 1, $f->e5, 25);
         $f5g6_19 = self::mul($g6_19, $f->e5, 25);
-        $f5g7_38 = self::mul($g7_19, $f5_2, 26);
+        $f5g7_38 = self::mul($g7_19 << 1, $f->e5, 25);
         $f5g8_19 = self::mul($g8_19, $f->e5, 25);
-        $f5g9_38 = self::mul($g9_19, $f5_2, 26);
+        $f5g9_38 = self::mul($g9_19 << 1, $f->e5, 25);
         $f6g0    = self::mul($f->e6,  $g->e0, 26);
         $f6g1    = self::mul($f->e6,  $g->e1, 25);
         $f6g2    = self::mul($f->e6,  $g->e2, 26);
@@ -402,16 +401,16 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $f6g7_19 = self::mul($g7_19, $f->e6, 26);
         $f6g8_19 = self::mul($g8_19, $f->e6, 26);
         $f6g9_19 = self::mul($g9_19, $f->e6, 26);
-        $f7g0    = self::mul($f->e7,  $g->e0, 26);
+        $f7g0    = self::mul($g->e0, $f->e7, 25);
         $f7g1_2  = self::mul($f7_2,  $g->e1, 25);
-        $f7g2    = self::mul($f->e7,  $g->e2, 26);
-        $f7g3_38 = self::mul($g3_19, $f7_2, 26);
+        $f7g2    = self::mul($g->e2, $f->e7, 25);
+        $f7g3_38 = self::mul($g3_19 << 1, $f->e7, 25);
         $f7g4_19 = self::mul($g4_19, $f->e7, 26);
-        $f7g5_38 = self::mul($g5_19, $f7_2, 26);
+        $f7g5_38 = self::mul($g5_19 << 1, $f->e7, 25);
         $f7g6_19 = self::mul($g6_19, $f->e7, 25);
-        $f7g7_38 = self::mul($g7_19, $f7_2, 26);
+        $f7g7_38 = self::mul($g7_19 << 1, $f->e7, 25);
         $f7g8_19 = self::mul($g8_19, $f->e7, 25);
-        $f7g9_38 = self::mul($g9_19,$f7_2, 26);
+        $f7g9_38 = self::mul($g9_19 << 1, $f->e7, 25);
         $f8g0    = self::mul($f->e8,  $g->e0, 26);
         $f8g1    = self::mul($f->e8,  $g->e1, 25);
         $f8g2_19 = self::mul($g2_19, $f->e8, 26);
@@ -422,16 +421,16 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $f8g7_19 = self::mul($g7_19, $f->e8, 26);
         $f8g8_19 = self::mul($g8_19, $f->e8, 26);
         $f8g9_19 = self::mul($g9_19, $f->e8, 26);
-        $f9g0    = self::mul($f->e9,  $g->e0, 26);
-        $f9g1_38 = self::mul($g1_19, $f9_2, 26);
+        $f9g0    = self::mul($g->e0, $f->e9, 25);
+        $f9g1_38 = self::mul($g1_19 << 1, $f->e9, 25);
         $f9g2_19 = self::mul($g2_19, $f->e9, 25);
-        $f9g3_38 = self::mul($g3_19, $f9_2, 26);
+        $f9g3_38 = self::mul($g3_19 << 1, $f->e9, 25);
         $f9g4_19 = self::mul($g4_19, $f->e9, 25);
-        $f9g5_38 = self::mul($g5_19, $f9_2, 26);
+        $f9g5_38 = self::mul($g5_19 << 1, $f->e9, 25);
         $f9g6_19 = self::mul($g6_19, $f->e9, 25);
-        $f9g7_38 = self::mul($g7_19, $f9_2, 26);
+        $f9g7_38 = self::mul($g7_19 << 1, $f->e9, 25);
         $f9g8_19 = self::mul($g8_19, $f->e9, 25);
-        $f9g9_38 = self::mul($g9_19, $f9_2, 26);
+        $f9g9_38 = self::mul($g9_19 << 1, $f->e9, 25);
 
         $h0 = $f0g0 + $f1g9_38 + $f2g8_19 + $f3g7_38 + $f4g6_19 + $f5g5_38 + $f6g4_19 + $f7g3_38 + $f8g2_19 + $f9g1_38;
         $h1 = $f0g1 + $f1g0    + $f2g9_19 + $f3g8_19 + $f4g7_19 + $f5g6_19 + $f6g5_19 + $f7g4_19 + $f8g3_19 + $f9g2_19;
@@ -480,7 +479,7 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $h8 -= $carry8 << 26;
 
         $carry9 = ($h9 + (1 << 24)) >> 25;
-        $h0 += self::mul($carry9, 19, 5);
+        $h0 += (($carry9 << 4) + ($carry9 << 1) + $carry9);
         $h9 -= $carry9 << 25;
 
         $carry0 = ($h0 + (1 << 25)) >> 26;
@@ -539,69 +538,69 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $f2_2 = $f->e2 << 1;
         $f3_2 = $f->e3 << 1;
         $f4_2 = $f->e4 << 1;
-        $f5_2 = $f->e5 << 1;
-        $f6_2 = $f->e6 << 1;
-        $f7_2 = $f->e7 << 1;
-        $f5_38 = self::mul($f->e5, 38, 6);
-        $f6_19 = self::mul($f->e6, 19, 5);
-        $f7_38 = self::mul($f->e7, 38, 6);
-        $f8_19 = self::mul($f->e8, 19, 5);
-        $f9_38 = self::mul($f->e9, 38, 6);
-        $f0f0    = self::mul($f->e0,  $f->e0,  26);
-        $f0f1_2  = self::mul($f0_2,  $f->e1,  26);
-        $f0f2_2  = self::mul($f0_2,  $f->e2,  26);
-        $f0f3_2  = self::mul($f0_2,  $f->e3,  26);
-        $f0f4_2  = self::mul($f0_2,  $f->e4,  26);
-        $f0f5_2  = self::mul($f0_2,  $f->e5,  26);
-        $f0f6_2  = self::mul($f0_2,  $f->e6,  26);
-        $f0f7_2  = self::mul($f0_2,  $f->e7,  26);
-        $f0f8_2  = self::mul($f0_2,  $f->e8,  26);
-        $f0f9_2  = self::mul($f0_2,  $f->e9,  26);
-        $f1f1_2  = self::mul($f1_2,  $f->e1,  26);
-        $f1f2_2  = self::mul($f1_2,  $f->e2,  26);
-        $f1f3_4  = self::mul($f1_2,  $f3_2,  26);
-        $f1f4_2  = self::mul($f1_2,  $f->e4,  26);
-        $f1f5_4  = self::mul($f1_2,  $f5_2,  26);
-        $f1f6_2  = self::mul($f1_2,  $f->e6,  26);
-        $f1f7_4  = self::mul($f1_2,  $f7_2,  26);
-        $f1f8_2  = self::mul($f1_2,  $f->e8,  26);
-        $f1f9_76 = self::mul($f9_38, $f1_2,  27);
-        $f2f2    = self::mul($f->e2,  $f->e2,  27);
-        $f2f3_2  = self::mul($f2_2,  $f->e3,  27);
-        $f2f4_2  = self::mul($f2_2,  $f->e4,  27);
-        $f2f5_2  = self::mul($f2_2,  $f->e5,  27);
-        $f2f6_2  = self::mul($f2_2,  $f->e6,  27);
-        $f2f7_2  = self::mul($f2_2,  $f->e7,  27);
-        $f2f8_38 = self::mul($f8_19, $f2_2,  27);
-        $f2f9_38 = self::mul($f9_38, $f->e2,  26);
-        $f3f3_2  = self::mul($f3_2,  $f->e3,  26);
-        $f3f4_2  = self::mul($f3_2,  $f->e4,  26);
-        $f3f5_4  = self::mul($f3_2,  $f5_2,  26);
-        $f3f6_2  = self::mul($f3_2,  $f->e6,    26);
-        $f3f7_76 = self::mul($f7_38, $f3_2,  26);
-        $f3f8_38 = self::mul($f8_19, $f3_2,  26);
-        $f3f9_76 = self::mul($f9_38, $f3_2,  26);
-        $f4f4    = self::mul($f->e4,  $f->e4,  26);
-        $f4f5_2  = self::mul($f4_2,  $f->e5,  26);
-        $f4f6_38 = self::mul($f6_19, $f4_2,  27);
-        $f4f7_38 = self::mul($f7_38, $f->e4,  26);
-        $f4f8_38 = self::mul($f8_19, $f4_2,  27);
-        $f4f9_38 = self::mul($f9_38, $f->e4,  26);
-        $f5f5_38 = self::mul($f5_38, $f->e5,  26);
-        $f5f6_38 = self::mul($f6_19, $f5_2,  26);
-        $f5f7_76 = self::mul($f7_38, $f5_2,  26);
-        $f5f8_38 = self::mul($f8_19, $f5_2,  26);
-        $f5f9_76 = self::mul($f9_38, $f5_2,  26);
-        $f6f6_19 = self::mul($f6_19, $f->e6,  26);
-        $f6f7_38 = self::mul($f7_38, $f->e6,  26);
-        $f6f8_38 = self::mul($f8_19, $f6_2,  27);
-        $f6f9_38 = self::mul($f9_38, $f->e6,  26);
-        $f7f7_38 = self::mul($f7_38, $f->e7,  26);
-        $f7f8_38 = self::mul($f8_19, $f7_2,  26);
-        $f7f9_76 = self::mul($f9_38, $f7_2,  26);
-        $f8f8_19 = self::mul($f8_19, $f->e8,  26);
-        $f8f9_38 = self::mul($f9_38, $f->e8,  26);
-        $f9f9_38 = self::mul($f9_38, $f->e9,  26);
+        // 19*x = (x << 4) + (x << 1) + x; 38*x doubles that result.
+        $f5_38 = (($f->e5 << 4) + ($f->e5 << 1) + $f->e5) << 1;
+        $f6_19 = (($f->e6 << 4) + ($f->e6 << 1) + $f->e6);
+        $f7_38 = (($f->e7 << 4) + ($f->e7 << 1) + $f->e7) << 1;
+        $f8_19 = (($f->e8 << 4) + ($f->e8 << 1) + $f->e8);
+        $f9_38 = (($f->e9 << 4) + ($f->e9 << 1) + $f->e9) << 1;
+        // mul() processes bits 0 through size of its second operand.
+        // Keep all doubling in the first operand; odd limbs then need only size 25.
+        $f0f0    = self::mul($f->e0,  $f->e0, 26);
+        $f0f1_2  = self::mul($f0_2,  $f->e1, 25);
+        $f0f2_2  = self::mul($f0_2,  $f->e2, 26);
+        $f0f3_2  = self::mul($f0_2,  $f->e3, 25);
+        $f0f4_2  = self::mul($f0_2,  $f->e4, 26);
+        $f0f5_2  = self::mul($f0_2,  $f->e5, 25);
+        $f0f6_2  = self::mul($f0_2,  $f->e6, 26);
+        $f0f7_2  = self::mul($f0_2,  $f->e7, 25);
+        $f0f8_2  = self::mul($f0_2,  $f->e8, 26);
+        $f0f9_2  = self::mul($f0_2,  $f->e9, 25);
+        $f1f1_2  = self::mul($f1_2,  $f->e1, 25);
+        $f1f2_2  = self::mul($f->e2 << 1, $f->e1, 25);
+        $f1f3_4  = self::mul($f1_2 << 1, $f->e3, 25);
+        $f1f4_2  = self::mul($f->e4 << 1, $f->e1, 25);
+        $f1f5_4  = self::mul($f1_2 << 1, $f->e5, 25);
+        $f1f6_2  = self::mul($f->e6 << 1, $f->e1, 25);
+        $f1f7_4  = self::mul($f1_2 << 1, $f->e7, 25);
+        $f1f8_2  = self::mul($f->e8 << 1, $f->e1, 25);
+        $f1f9_76 = self::mul($f9_38 << 1, $f->e1, 25);
+        $f2f2    = self::mul($f->e2,  $f->e2, 26);
+        $f2f3_2  = self::mul($f2_2,  $f->e3, 25);
+        $f2f4_2  = self::mul($f2_2,  $f->e4, 26);
+        $f2f5_2  = self::mul($f2_2,  $f->e5, 25);
+        $f2f6_2  = self::mul($f2_2,  $f->e6, 26);
+        $f2f7_2  = self::mul($f2_2,  $f->e7, 25);
+        $f2f8_38 = self::mul($f8_19 << 1, $f->e2, 26);
+        $f2f9_38 = self::mul($f9_38, $f->e2, 26);
+        $f3f3_2  = self::mul($f3_2,  $f->e3, 25);
+        $f3f4_2  = self::mul($f->e4 << 1, $f->e3, 25);
+        $f3f5_4  = self::mul($f3_2 << 1, $f->e5, 25);
+        $f3f6_2  = self::mul($f->e6 << 1, $f->e3, 25);
+        $f3f7_76 = self::mul($f7_38 << 1, $f->e3, 25);
+        $f3f8_38 = self::mul($f8_19 << 1, $f->e3, 25);
+        $f3f9_76 = self::mul($f9_38 << 1, $f->e3, 25);
+        $f4f4    = self::mul($f->e4,  $f->e4, 26);
+        $f4f5_2  = self::mul($f4_2,  $f->e5, 25);
+        $f4f6_38 = self::mul($f6_19 << 1, $f->e4, 26);
+        $f4f7_38 = self::mul($f7_38, $f->e4, 26);
+        $f4f8_38 = self::mul($f8_19 << 1, $f->e4, 26);
+        $f4f9_38 = self::mul($f9_38, $f->e4, 26);
+        $f5f5_38 = self::mul($f5_38, $f->e5, 25);
+        $f5f6_38 = self::mul($f6_19 << 1, $f->e5, 25);
+        $f5f7_76 = self::mul($f7_38 << 1, $f->e5, 25);
+        $f5f8_38 = self::mul($f8_19 << 1, $f->e5, 25);
+        $f5f9_76 = self::mul($f9_38 << 1, $f->e5, 25);
+        $f6f6_19 = self::mul($f6_19, $f->e6, 26);
+        $f6f7_38 = self::mul($f7_38, $f->e6, 26);
+        $f6f8_38 = self::mul($f8_19 << 1, $f->e6, 26);
+        $f6f9_38 = self::mul($f9_38, $f->e6, 26);
+        $f7f7_38 = self::mul($f7_38, $f->e7, 25);
+        $f7f8_38 = self::mul($f8_19 << 1, $f->e7, 25);
+        $f7f9_76 = self::mul($f9_38 << 1, $f->e7, 25);
+        $f8f8_19 = self::mul($f8_19, $f->e8, 26);
+        $f8f9_38 = self::mul($f9_38, $f->e8, 26);
+        $f9f9_38 = self::mul($f9_38, $f->e9, 25);
         $h0 = $f0f0   + $f1f9_76 + $f2f8_38 + $f3f7_76 + $f4f6_38 + $f5f5_38;
         $h1 = $f0f1_2 + $f2f9_38 + $f3f8_38 + $f4f7_38 + $f5f6_38;
         $h2 = $f0f2_2 + $f1f1_2  + $f3f9_76 + $f4f8_38 + $f5f7_76 + $f6f6_19;
@@ -649,7 +648,7 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $h8 -= $carry8 << 26;
 
         $carry9 = ($h9 + (1 << 24)) >> 25;
-        $h0 += self::mul($carry9, 19, 5);
+        $h0 += (($carry9 << 4) + ($carry9 << 1) + $carry9);
         $h9 -= $carry9 << 25;
 
         $carry0 = ($h0 + (1 << 25)) >> 26;
@@ -680,69 +679,67 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $f2_2 = $f->e2 << 1;
         $f3_2 = $f->e3 << 1;
         $f4_2 = $f->e4 << 1;
-        $f5_2 = $f->e5 << 1;
-        $f6_2 = $f->e6 << 1;
-        $f7_2 = $f->e7 << 1;
-        $f5_38 = self::mul($f->e5, 38, 6); /* 1.959375*2^30 */
-        $f6_19 = self::mul($f->e6, 19, 5); /* 1.959375*2^30 */
-        $f7_38 = self::mul($f->e7, 38, 6); /* 1.959375*2^30 */
-        $f8_19 = self::mul($f->e8, 19, 5); /* 1.959375*2^30 */
-        $f9_38 = self::mul($f->e9, 38, 6); /* 1.959375*2^30 */
-        $f0f0 = self::mul($f->e0, $f->e0, 24);
-        $f0f1_2 = self::mul($f0_2, $f->e1, 24);
-        $f0f2_2 = self::mul($f0_2, $f->e2, 24);
-        $f0f3_2 = self::mul($f0_2, $f->e3, 24);
-        $f0f4_2 = self::mul($f0_2, $f->e4, 24);
-        $f0f5_2 = self::mul($f0_2, $f->e5, 24);
-        $f0f6_2 = self::mul($f0_2, $f->e6, 24);
-        $f0f7_2 = self::mul($f0_2, $f->e7, 24);
-        $f0f8_2 = self::mul($f0_2, $f->e8, 24);
-        $f0f9_2 = self::mul($f0_2, $f->e9, 24);
-        $f1f1_2 = self::mul($f1_2,  $f->e1, 24);
-        $f1f2_2 = self::mul($f1_2,  $f->e2, 24);
-        $f1f3_4 = self::mul($f1_2,  $f3_2, 24);
-        $f1f4_2 = self::mul($f1_2,  $f->e4, 24);
-        $f1f5_4 = self::mul($f1_2,  $f5_2, 24);
-        $f1f6_2 = self::mul($f1_2,  $f->e6, 24);
-        $f1f7_4 = self::mul($f1_2,  $f7_2, 24);
-        $f1f8_2 = self::mul($f1_2,  $f->e8, 24);
-        $f1f9_76 = self::mul($f9_38, $f1_2, 24);
-        $f2f2 = self::mul($f->e2,  $f->e2, 24);
-        $f2f3_2 = self::mul($f2_2,  $f->e3, 24);
-        $f2f4_2 = self::mul($f2_2,  $f->e4, 24);
-        $f2f5_2 = self::mul($f2_2,  $f->e5, 24);
-        $f2f6_2 = self::mul($f2_2,  $f->e6, 24);
-        $f2f7_2 = self::mul($f2_2,  $f->e7, 24);
-        $f2f8_38 = self::mul($f8_19, $f2_2, 25);
-        $f2f9_38 = self::mul($f9_38, $f->e2, 24);
-        $f3f3_2 = self::mul($f3_2,  $f->e3, 24);
-        $f3f4_2 = self::mul($f3_2,  $f->e4, 24);
-        $f3f5_4 = self::mul($f3_2,  $f5_2, 24);
-        $f3f6_2 = self::mul($f3_2,  $f->e6, 24);
-        $f3f7_76 = self::mul($f7_38, $f3_2, 24);
-        $f3f8_38 = self::mul($f8_19, $f3_2, 24);
-        $f3f9_76 = self::mul($f9_38, $f3_2, 24);
-        $f4f4 = self::mul($f->e4,  $f->e4, 24);
-        $f4f5_2 = self::mul($f4_2,  $f->e5, 24);
-        $f4f6_38 = self::mul($f6_19, $f4_2, 25);
-        $f4f7_38 = self::mul($f7_38, $f->e4, 24);
-        $f4f8_38 = self::mul($f8_19, $f4_2, 25);
-        $f4f9_38 = self::mul($f9_38, $f->e4, 24);
-        $f5f5_38 = self::mul($f5_38, $f->e5, 24);
-        $f5f6_38 = self::mul($f6_19, $f5_2, 24);
-        $f5f7_76 = self::mul($f7_38, $f5_2, 24);
-        $f5f8_38 = self::mul($f8_19, $f5_2, 24);
-        $f5f9_76 = self::mul($f9_38, $f5_2, 24);
-        $f6f6_19 = self::mul($f6_19, $f->e6, 24);
-        $f6f7_38 = self::mul($f7_38, $f->e6, 24);
-        $f6f8_38 = self::mul($f8_19, $f6_2, 25);
-        $f6f9_38 = self::mul($f9_38, $f->e6, 24);
-        $f7f7_38 = self::mul($f7_38, $f->e7, 24);
-        $f7f8_38 = self::mul($f8_19, $f7_2, 24);
-        $f7f9_76 = self::mul($f9_38, $f7_2, 24);
-        $f8f8_19 = self::mul($f8_19, $f->e8, 24);
-        $f8f9_38 = self::mul($f9_38, $f->e8, 24);
-        $f9f9_38 = self::mul($f9_38, $f->e9, 24);
+        // 19*x = (x << 4) + (x << 1) + x; 38*x doubles that result.
+        $f5_38 = (($f->e5 << 4) + ($f->e5 << 1) + $f->e5) << 1; /* 1.959375*2^30 */
+        $f6_19 = (($f->e6 << 4) + ($f->e6 << 1) + $f->e6); /* 1.959375*2^30 */
+        $f7_38 = (($f->e7 << 4) + ($f->e7 << 1) + $f->e7) << 1; /* 1.959375*2^30 */
+        $f8_19 = (($f->e8 << 4) + ($f->e8 << 1) + $f->e8); /* 1.959375*2^30 */
+        $f9_38 = (($f->e9 << 4) + ($f->e9 << 1) + $f->e9) << 1; /* 1.959375*2^30 */
+        $f0f0 = self::mul($f->e0, $f->e0, 26);
+        $f0f1_2 = self::mul($f0_2, $f->e1, 25);
+        $f0f2_2 = self::mul($f0_2, $f->e2, 26);
+        $f0f3_2 = self::mul($f0_2, $f->e3, 25);
+        $f0f4_2 = self::mul($f0_2, $f->e4, 26);
+        $f0f5_2 = self::mul($f0_2, $f->e5, 25);
+        $f0f6_2 = self::mul($f0_2, $f->e6, 26);
+        $f0f7_2 = self::mul($f0_2, $f->e7, 25);
+        $f0f8_2 = self::mul($f0_2, $f->e8, 26);
+        $f0f9_2 = self::mul($f0_2, $f->e9, 25);
+        $f1f1_2 = self::mul($f1_2,  $f->e1, 25);
+        $f1f2_2 = self::mul($f->e2 << 1, $f->e1, 25);
+        $f1f3_4 = self::mul($f1_2 << 1, $f->e3, 25);
+        $f1f4_2 = self::mul($f->e4 << 1, $f->e1, 25);
+        $f1f5_4 = self::mul($f1_2 << 1, $f->e5, 25);
+        $f1f6_2 = self::mul($f->e6 << 1, $f->e1, 25);
+        $f1f7_4 = self::mul($f1_2 << 1, $f->e7, 25);
+        $f1f8_2 = self::mul($f->e8 << 1, $f->e1, 25);
+        $f1f9_76 = self::mul($f9_38 << 1, $f->e1, 25);
+        $f2f2 = self::mul($f->e2,  $f->e2, 26);
+        $f2f3_2 = self::mul($f2_2,  $f->e3, 25);
+        $f2f4_2 = self::mul($f2_2,  $f->e4, 26);
+        $f2f5_2 = self::mul($f2_2,  $f->e5, 25);
+        $f2f6_2 = self::mul($f2_2,  $f->e6, 26);
+        $f2f7_2 = self::mul($f2_2,  $f->e7, 25);
+        $f2f8_38 = self::mul($f8_19 << 1, $f->e2, 26);
+        $f2f9_38 = self::mul($f9_38, $f->e2, 26);
+        $f3f3_2 = self::mul($f3_2,  $f->e3, 25);
+        $f3f4_2 = self::mul($f->e4 << 1, $f->e3, 25);
+        $f3f5_4 = self::mul($f3_2 << 1, $f->e5, 25);
+        $f3f6_2 = self::mul($f->e6 << 1, $f->e3, 25);
+        $f3f7_76 = self::mul($f7_38 << 1, $f->e3, 25);
+        $f3f8_38 = self::mul($f8_19 << 1, $f->e3, 25);
+        $f3f9_76 = self::mul($f9_38 << 1, $f->e3, 25);
+        $f4f4 = self::mul($f->e4,  $f->e4, 26);
+        $f4f5_2 = self::mul($f4_2,  $f->e5, 25);
+        $f4f6_38 = self::mul($f6_19 << 1, $f->e4, 26);
+        $f4f7_38 = self::mul($f7_38, $f->e4, 26);
+        $f4f8_38 = self::mul($f8_19 << 1, $f->e4, 26);
+        $f4f9_38 = self::mul($f9_38, $f->e4, 26);
+        $f5f5_38 = self::mul($f5_38, $f->e5, 25);
+        $f5f6_38 = self::mul($f6_19 << 1, $f->e5, 25);
+        $f5f7_76 = self::mul($f7_38 << 1, $f->e5, 25);
+        $f5f8_38 = self::mul($f8_19 << 1, $f->e5, 25);
+        $f5f9_76 = self::mul($f9_38 << 1, $f->e5, 25);
+        $f6f6_19 = self::mul($f6_19, $f->e6, 26);
+        $f6f7_38 = self::mul($f7_38, $f->e6, 26);
+        $f6f8_38 = self::mul($f8_19 << 1, $f->e6, 26);
+        $f6f9_38 = self::mul($f9_38, $f->e6, 26);
+        $f7f7_38 = self::mul($f7_38, $f->e7, 25);
+        $f7f8_38 = self::mul($f8_19 << 1, $f->e7, 25);
+        $f7f9_76 = self::mul($f9_38 << 1, $f->e7, 25);
+        $f8f8_19 = self::mul($f8_19, $f->e8, 26);
+        $f8f9_38 = self::mul($f9_38, $f->e8, 26);
+        $f9f9_38 = self::mul($f9_38, $f->e9, 25);
 
         $h0 = ($f0f0 + $f1f9_76 + $f2f8_38 + $f3f7_76 + $f4f6_38 + $f5f5_38) << 1;
         $h1 = ($f0f1_2 + $f2f9_38 + $f3f8_38 + $f4f7_38 + $f5f6_38) << 1;
@@ -791,7 +788,7 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $h8 -= $carry8 << 26;
 
         $carry9 = ($h9 + (1 << 24)) >> 25;
-        $h0 += self::mul($carry9, 19, 5);
+        $h0 += (($carry9 << 4) + ($carry9 << 1) + $carry9);
         $h9 -= $carry9 << 25;
 
         $carry0 = ($h0 + (1 << 25)) >> 26;
@@ -1018,7 +1015,7 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
             }
         }
         /** @var array<int, int> $r */
-        $r = array();
+        $r = [];
 
         for ($i = 0; $i < 256; ++$i) {
             $r[$i] = (
@@ -1463,7 +1460,7 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
     {
         static $base = null;
         if ($base === null) {
-            $base = array();
+            $base = [];
             /** @var int $i */
             foreach (self::BASE as $i => $bas) {
                 for ($j = 0; $j < 8; ++$j) {
@@ -1567,10 +1564,10 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         string $b
     ): ParagonIE_Sodium_Core_Curve25519_Ge_P2 {
         /** @var array<int, ParagonIE_Sodium_Core_Curve25519_Ge_Cached> $Ai */
-        $Ai = array();
+        $Ai = [];
 
         /** @var array<int, ParagonIE_Sodium_Core_Curve25519_Ge_Precomp> $Bi */
-        static $Bi = array();
+        static $Bi = [];
         if (!$Bi) {
             for ($i = 0; $i < 8; ++$i) {
                 $Bi[$i] = new ParagonIE_Sodium_Core_Curve25519_Ge_Precomp(
@@ -1660,7 +1657,7 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         $e = array_fill(0, 64, 0);
 
         /** @var ParagonIE_Sodium_Core_Curve25519_Ge_Cached[] $pi */
-        $pi = array();
+        $pi = [];
 
         $pi[0] = self::ge_p3_to_cached($p);
 
@@ -1743,7 +1740,7 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         string $a
     ): ParagonIE_Sodium_Core_Curve25519_Ge_P3 {
         /** @var array<int, int> $e */
-        $e = array();
+        $e = [];
         $r = new ParagonIE_Sodium_Core_Curve25519_Ge_P1p1();
 
         for ($i = 0; $i < 32; ++$i) {
@@ -2571,7 +2568,7 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
     public static function ge_mul_l(
         ParagonIE_Sodium_Core_Curve25519_Ge_P3 $A
     ): ParagonIE_Sodium_Core_Curve25519_Ge_P3 {
-        $aslide = array(
+        $aslide = [
             13, 0, 0, 0, 0, -1, 0, 0, 0, 0, -11, 0, 0, 0, 0, 0, 0, -5, 0, 0, 0,
             0, 0, 0, -3, 0, 0, 0, 0, -13, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 3, 0,
             0, 0, 0, -13, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0,
@@ -2584,10 +2581,10 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
-        );
+        ];
 
         /** @var array<int, ParagonIE_Sodium_Core_Curve25519_Ge_Cached> $Ai size 8 */
-        $Ai = array();
+        $Ai = [];
 
         $Ai[0] = self::ge_p3_to_cached($A);
         $t = self::ge_p3_dbl($A);
@@ -3090,46 +3087,47 @@ abstract class ParagonIE_Sodium_Core_Curve25519 extends ParagonIE_Sodium_Core_Cu
         #[SensitiveParameter]
         string $s
     ): string {
+        // Addition chain for L - 2: 249 squarings + 26 multiplications.
+        // https://github.com/verifyhash/curve25519-scalar-inv-275
+        // (doi:10.5281/zenodo.25033597)
         $_10 = self::sc25519_sq($s);
-        $_11 = self::sc25519_mul($s, $_10);
-        $_100 = self::sc25519_mul($s, $_11);
+        $_100 = self::sc25519_sq($_10);
         $_1000 = self::sc25519_sq($_100);
-        $_1010 = self::sc25519_mul($_10, $_1000);
-        $_1011 = self::sc25519_mul($s, $_1010);
         $_10000 = self::sc25519_sq($_1000);
-        $_10110 = self::sc25519_sq($_1011);
-        $_100000 = self::sc25519_mul($_1010, $_10110);
-        $_100110 = self::sc25519_mul($_10000, $_10110);
-        $_1000000 = self::sc25519_sq($_100000);
-        $_1010000 = self::sc25519_mul($_10000, $_1000000);
-        $_1010011 = self::sc25519_mul($_11, $_1010000);
-        $_1100011 = self::sc25519_mul($_10000, $_1010011);
-        $_1100111 = self::sc25519_mul($_100, $_1100011);
-        $_1101011 = self::sc25519_mul($_100, $_1100111);
-        $_10010011 = self::sc25519_mul($_1000000, $_1010011);
-        $_10010111 = self::sc25519_mul($_100, $_10010011);
-        $_10111101 = self::sc25519_mul($_100110, $_10010111);
-        $_11010011 = self::sc25519_mul($_10110, $_10111101);
-        $_11100111 = self::sc25519_mul($_1010000, $_10010111);
-        $_11101011 = self::sc25519_mul($_100, $_11100111);
-        $_11110101 = self::sc25519_mul($_1010, $_11101011);
+        $_100000 = self::sc25519_sq($_10000);
+        $_100001 = self::sc25519_mul($_100000, $s);
+        $_1000001 = self::sc25519_mul($_100000, $_100001);
+        $_10000010 = self::sc25519_sq($_1000001);
+        $_1001001 = self::sc25519_mul($_1000001, $_1000);
+        $_11001011 = self::sc25519_mul($_1001001, $_10000010);
+        $_101001101 = self::sc25519_mul($_10000010, $_11001011);
+        $_111001111 = self::sc25519_mul($_10000010, $_101001101);
+        $_111011111 = self::sc25519_mul($_10000, $_111001111);
+        $_1000000000 = self::sc25519_mul($_100001, $_111011111);
+        $_10000000000 = self::sc25519_sq($_1000000000);
+        $_10111001111 = self::sc25519_mul($_10000000000, $_111001111);
+        $_11111001111 = self::sc25519_mul($_1000000000, $_10111001111);
 
-        $recip = self::sc25519_mul($_1011, $_11110101);
-        $recip = self::sc25519_sqmul($recip, 126, $_1010011);
-        $recip = self::sc25519_sqmul($recip, 9, $_10);
-        $recip = self::sc25519_mul($recip, $_11110101);
-        $recip = self::sc25519_sqmul($recip, 7, $_1100111);
-        $recip = self::sc25519_sqmul($recip, 9, $_11110101);
-        $recip = self::sc25519_sqmul($recip, 11, $_10111101);
-        $recip = self::sc25519_sqmul($recip, 8, $_11100111);
-        $recip = self::sc25519_sqmul($recip, 9, $_1101011);
-        $recip = self::sc25519_sqmul($recip, 6, $_1011);
-        $recip = self::sc25519_sqmul($recip, 14, $_10010011);
-        $recip = self::sc25519_sqmul($recip, 10, $_1100011);
-        $recip = self::sc25519_sqmul($recip, 9, $_10010111);
-        $recip = self::sc25519_sqmul($recip, 10, $_11110101);
-        $recip = self::sc25519_sqmul($recip, 8, $_11010011);
-        return self::sc25519_sqmul($recip, 8, $_11101011);
+        $recip = $_10000000000;
+        for ($i = 0; $i < 117; ++$i) {
+            $recip = self::sc25519_sq($recip);
+        }
+        $recip = self::sc25519_sqmul($recip, 9, $_101001101);
+        $recip = self::sc25519_sqmul($recip, 9, $_111011111);
+        $recip = self::sc25519_sqmul($recip, 11, $_111001111);
+        $recip = self::sc25519_sqmul($recip, 7, $_11111001111);
+        $recip = self::sc25519_sqmul($recip, 5, $_100001);
+        $recip = self::sc25519_sqmul($recip, 5, $_10111001111);
+        $recip = self::sc25519_sqmul($recip, 4, $s);
+        $recip = self::sc25519_sqmul($recip, 7, $_101001101);
+        $recip = self::sc25519_sqmul($recip, 9, $_11001011);
+        $recip = self::sc25519_sqmul($recip, 13, $_1001001);
+        $recip = self::sc25519_sqmul($recip, 7, $_1000001);
+        $recip = self::sc25519_sqmul($recip, 6, $_101001101);
+        $recip = self::sc25519_sqmul($recip, 13, $_10111001111);
+        $recip = self::sc25519_sqmul($recip, 12, $_10111001111);
+        $recip = self::sc25519_sqmul($recip, 3, $_100001);
+        return self::sc25519_sqmul($recip, 5, $_11001011);
     }
 
     /**
