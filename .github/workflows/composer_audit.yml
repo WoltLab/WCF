@@ -1,0 +1,36 @@
+name: Composer Audit
+
+# Scheduled workflows only run from the default branch, therefore this file
+# checks out every maintained branch instead of relying on its own copy there.
+on:
+  schedule:
+  - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: "Audit Dependencies (${{ matrix.branch }})"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        branch:
+        - '6.2'
+        - '6.3'
+    steps:
+    - name: Set up PHP
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.4'
+        tools: composer:v2
+        coverage: none
+    - uses: actions/checkout@v6
+      with:
+        ref: ${{ matrix.branch }}
+    # Abandoned packages are reported only, they must not hide new advisories
+    # behind a permanently failing job.
+    - run: composer audit --locked --abandoned=report
+      working-directory: wcfsetup/install/files/lib/system/api
